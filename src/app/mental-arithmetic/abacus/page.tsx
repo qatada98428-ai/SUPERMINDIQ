@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   RotateCcw,
@@ -13,6 +13,8 @@ import {
   Zap,
   Calculator,
   X,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import {
   SorobanRodState,
@@ -49,11 +51,28 @@ export default function AbacusPage() {
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // Practice target mode (e.g. "مثل الرقم 4825 على العداد") with exact digit-place control
+  // Practice target mode (e.g. "مثل الرقم 4825 على العداد") with exact digit-place control & auto-next
   const [challengeDigits, setChallengeDigits] = useState<ChallengeDigitOption>(1);
   const [challengeTarget, setChallengeTarget] = useState<number | null>(null);
   const [challengeSuccess, setChallengeSuccess] = useState(false);
+  const [autoNextChallenge, setAutoNextChallenge] = useState(true);
+  const [challengeSolvedCount, setChallengeSolvedCount] = useState(0);
+  const [challengeRoundId, setChallengeRoundId] = useState(0);
   const [directInputVal, setDirectInputVal] = useState("");
+
+  const autoNextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const solvedRoundRef = useRef<number>(-1);
+
+  const clearAutoNextTimer = useCallback(() => {
+    if (autoNextTimerRef.current) {
+      clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearAutoNextTimer();
+  }, [clearAutoNextTimer]);
 
   const playClick = useCallback((freq = 520) => {
     if (soundEnabled) {
@@ -62,7 +81,7 @@ export default function AbacusPage() {
   }, [soundEnabled]);
 
   const handleRodsCountChange = (count: number) => {
-    const clamped = Math.max(3, Math.min(17, count));
+    const clamped = Math.max(1, Math.min(17, count));
     setNumRods(clamped);
     const currentVal = sorobanToNumber(rods);
     setRods(numberToSoroban(currentVal, clamped));
@@ -85,47 +104,73 @@ export default function AbacusPage() {
   };
 
   const resetAll = useCallback(() => {
+    clearAutoNextTimer();
     playClick(440);
     setRods(Array.from({ length: numRods }, () => ({ upper: false, lowers: 0 })));
     setChallengeSuccess(false);
-  }, [numRods, playClick]);
+  }, [numRods, playClick, clearAutoNextTimer]);
+
+  const startNewChallenge = useCallback(
+    (digitsOverride?: ChallengeDigitOption) => {
+      clearAutoNextTimer();
+      const d = digitsOverride ?? challengeDigits;
+      const minVal = d === 1 ? 1 : Math.pow(10, d - 1);
+      const maxVal = Math.pow(10, d) - 1;
+
+      // Auto-expand abacus rods if the selected digit place needs more columns
+      const requiredRods = Math.max(numRods, d);
+      if (requiredRods > numRods) {
+        setNumRods(requiredRods);
+      }
+      // Reset abacus to 0 so learner starts fresh for the new target
+      setRods(Array.from({ length: requiredRods }, () => ({ upper: false, lowers: 0 })));
+
+      let rnd = minVal;
+      for (let i = 0; i < 12; i++) {
+        rnd = Math.floor(Math.random() * (maxVal - minVal + 1)) + minVal;
+        if (rnd !== challengeTarget) break;
+      }
+
+      playClick(620);
+      setChallengeTarget(rnd);
+      setChallengeSuccess(false);
+      setChallengeRoundId((id) => id + 1);
+    },
+    [clearAutoNextTimer, challengeDigits, numRods, challengeTarget, playClick]
+  );
 
   const currentTotal = sorobanToNumber(rods);
 
-  // Check challenge target
+  // Check challenge target & trigger optional automatic next challenge
   useEffect(() => {
     if (challengeTarget !== null && currentTotal === challengeTarget) {
       setChallengeSuccess(true);
-      triggerClayCelebration("small");
-      if (soundEnabled) playSoundEffect("correct");
+      if (solvedRoundRef.current !== challengeRoundId) {
+        solvedRoundRef.current = challengeRoundId;
+        setChallengeSolvedCount((c) => c + 1);
+        triggerClayCelebration("small");
+        if (soundEnabled) playSoundEffect("correct");
+
+        if (autoNextChallenge) {
+          clearAutoNextTimer();
+          autoNextTimerRef.current = setTimeout(() => {
+            startNewChallenge(challengeDigits);
+          }, 1150);
+        }
+      }
     } else {
       setChallengeSuccess(false);
     }
-  }, [currentTotal, challengeTarget, soundEnabled]);
-
-  const startNewChallenge = (digitsOverride?: ChallengeDigitOption) => {
-    const d = digitsOverride ?? challengeDigits;
-    const minVal = d === 1 ? 1 : Math.pow(10, d - 1);
-    const maxVal = Math.pow(10, d) - 1;
-
-    // Auto-expand abacus rods if the selected digit place needs more columns
-    const requiredRods = Math.max(numRods, d);
-    if (requiredRods > numRods) {
-      setNumRods(requiredRods);
-    }
-    // Reset abacus to 0 so learner starts fresh for the new target
-    setRods(Array.from({ length: requiredRods }, () => ({ upper: false, lowers: 0 })));
-
-    let rnd = minVal;
-    for (let i = 0; i < 12; i++) {
-      rnd = Math.floor(Math.random() * (maxVal - minVal + 1)) + minVal;
-      if (rnd !== challengeTarget) break;
-    }
-
-    playClick(620);
-    setChallengeTarget(rnd);
-    setChallengeSuccess(false);
-  };
+  }, [
+    currentTotal,
+    challengeTarget,
+    challengeRoundId,
+    soundEnabled,
+    autoNextChallenge,
+    challengeDigits,
+    clearAutoNextTimer,
+    startNewChallenge,
+  ]);
 
   const handleSelectChallengeDigits = (digits: ChallengeDigitOption) => {
     setChallengeDigits(digits);
@@ -136,7 +181,11 @@ export default function AbacusPage() {
     e.preventDefault();
     const val = parseInt(directInputVal.trim(), 10);
     if (!isNaN(val) && val >= 0) {
-      setRods(numberToSoroban(val, numRods));
+      const neededDigits = Math.min(17, Math.max(numRods, String(val).length));
+      if (neededDigits > numRods) {
+        setNumRods(neededDigits);
+      }
+      setRods(numberToSoroban(val, neededDigits));
       playClick(540);
       setDirectInputVal("");
     }
@@ -273,13 +322,13 @@ export default function AbacusPage() {
         <>
       {/* Control Ribbon */}
       <div className="clay-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-5">
-        {/* Rods Selector (Starts at official 3 columns with quick presets & +/- expansion up to 17) */}
+        {/* Rods Selector (Flexible 1 to 17 columns with quick presets & +/- buttons) */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <span className="text-xs sm:text-sm font-extrabold text-[#1E1B3A] dark:text-white">عدد الأعمدة:</span>
           <div className="flex items-center gap-2 bg-[#F3F2FC] dark:bg-[#242146] p-1.5 rounded-2xl border border-[#E3DFF8] dark:border-[#363268]">
             <button
               onClick={() => handleRodsCountChange(numRods - 1)}
-              disabled={numRods <= 3}
+              disabled={numRods <= 1}
               className="clay-pill p-1.5 disabled:opacity-30"
               aria-label="تقليل"
             >
@@ -295,8 +344,8 @@ export default function AbacusPage() {
               <Plus className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex items-center gap-1.5">
-            {[3, 5, 7, 9, 13].map((preset) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[1, 2, 3, 5, 7, 9, 13, 17].map((preset) => (
               <button
                 key={preset}
                 type="button"
@@ -360,8 +409,11 @@ export default function AbacusPage() {
                   ({toArabicNumerals(challengeTarget)})
                 </span>
                 {challengeSuccess && (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-black mr-1">
-                    🎉 أحسنت! تمثيل صحيح 100%
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-black mr-1 animate-in fade-in zoom-in-95 duration-200">
+                    <span>🎉 أحسنت! تمثيل صحيح 100%</span>
+                    {autoNextChallenge && (
+                      <span className="text-[11px] opacity-85">• جاري عرض الرقم التالي...</span>
+                    )}
                   </span>
                 )}
               </div>
@@ -372,7 +424,31 @@ export default function AbacusPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {challengeSolvedCount > 0 && (
+              <span className="clay-pill px-3 py-2 text-xs font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50/90 dark:bg-emerald-950/40 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>تم حلها: {challengeSolvedCount}</span>
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                clearAutoNextTimer();
+                setAutoNextChallenge((v) => !v);
+              }}
+              className={`clay-pill px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 transition-all ${
+                autoNextChallenge
+                  ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/40"
+                  : "text-slate-500"
+              }`}
+              title="عند إتمام تمثيل الرقم الصحيح ينتقل العداد تلقائياً لرقم تحدٍ جديد"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{autoNextChallenge ? "تحدي جديد تلقائي: مفعّل" : "الانتقال التلقائي: متوقف"}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => startNewChallenge()}
@@ -385,6 +461,7 @@ export default function AbacusPage() {
               <button
                 type="button"
                 onClick={() => {
+                  clearAutoNextTimer();
                   setChallengeTarget(null);
                   setChallengeSuccess(false);
                 }}

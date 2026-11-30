@@ -135,7 +135,7 @@ export default function InteractiveSorobanBoard({
     const maxAbsDelta = Math.max(cur.maxAbsDelta, Math.abs(deltaY));
     const isUpper = rods[rodIdx]?.upper ?? false;
 
-    if (!isUpper && deltaY >= upperTravelPx * 0.42) {
+    if (!isUpper && deltaY >= upperTravelPx * 0.3) {
       onSetRodUpper(rodIdx, true);
       updateDrag({
         ...cur,
@@ -147,7 +147,7 @@ export default function InteractiveSorobanBoard({
       return;
     }
 
-    if (isUpper && deltaY <= -upperTravelPx * 0.42) {
+    if (isUpper && deltaY <= -upperTravelPx * 0.3) {
       onSetRodUpper(rodIdx, false);
       updateDrag({
         ...cur,
@@ -175,8 +175,15 @@ export default function InteractiveSorobanBoard({
     } catch {}
 
     const isUpper = rods[rodIdx]?.upper ?? false;
-    if (!cur.snapped && cur.maxAbsDelta < 7) {
-      onSetRodUpper(rodIdx, !isUpper);
+    if (!cur.snapped) {
+      if (cur.maxAbsDelta < 10) {
+        // Crisp single tap/click toggles upper 5-bead
+        onSetRodUpper(rodIdx, !isUpper);
+      } else if (!isUpper && cur.deltaY >= 8) {
+        onSetRodUpper(rodIdx, true);
+      } else if (isUpper && cur.deltaY <= -8) {
+        onSetRodUpper(rodIdx, false);
+      }
     }
     updateDrag(null);
   };
@@ -221,8 +228,8 @@ export default function InteractiveSorobanBoard({
     const maxAbsDelta = Math.max(cur.maxAbsDelta, Math.abs(deltaY));
     const currentLowers = rods[rodIdx]?.lowers ?? 0;
 
-    // Pushing an idle bead UP toward the beam
-    if (beadNum > currentLowers && deltaY <= -lowerTravelPx * 0.4) {
+    // Pushing an idle bead UP toward the beam (carries all idle beads above it together)
+    if (beadNum > currentLowers && deltaY <= -lowerTravelPx * 0.3) {
       onSetRodLowers(rodIdx, beadNum);
       updateDrag({
         ...cur,
@@ -234,8 +241,8 @@ export default function InteractiveSorobanBoard({
       return;
     }
 
-    // Pulling an active bead DOWN away from the beam
-    if (beadNum <= currentLowers && deltaY >= lowerTravelPx * 0.4) {
+    // Pulling an active bead DOWN away from the beam (carries all active beads below it together)
+    if (beadNum <= currentLowers && deltaY >= lowerTravelPx * 0.3) {
       onSetRodLowers(rodIdx, beadNum - 1);
       updateDrag({
         ...cur,
@@ -271,9 +278,18 @@ export default function InteractiveSorobanBoard({
     } catch {}
 
     const currentLowers = rods[rodIdx]?.lowers ?? 0;
-    if (!cur.snapped && cur.maxAbsDelta < 7) {
-      const nextCount = currentLowers === beadNum ? beadNum - 1 : beadNum;
-      onSetRodLowers(rodIdx, Math.max(0, Math.min(4, nextCount)));
+    if (!cur.snapped) {
+      if (cur.maxAbsDelta < 10) {
+        // Physical Soroban click:
+        // - Clicking an active bead (beadNum <= currentLowers) drops IT and all active beads below it -> beadNum - 1
+        // - Clicking an idle bead (beadNum > currentLowers) raises IT and all idle beads above it -> beadNum
+        const nextCount = beadNum <= currentLowers ? beadNum - 1 : beadNum;
+        onSetRodLowers(rodIdx, Math.max(0, Math.min(4, nextCount)));
+      } else if (beadNum > currentLowers && cur.deltaY <= -8) {
+        onSetRodLowers(rodIdx, beadNum);
+      } else if (beadNum <= currentLowers && cur.deltaY >= 8) {
+        onSetRodLowers(rodIdx, beadNum - 1);
+      }
     }
     updateDrag(null);
   };
@@ -312,7 +328,11 @@ export default function InteractiveSorobanBoard({
       {/* Inner Satin Recessed Deck */}
       <div
         className={`rounded-[24px] bg-gradient-to-b from-[#FCFBFF] via-[#F4F1FE] to-[#EBE6FC] dark:from-[#1B183C] dark:via-[#161333] dark:to-[#110E28] border border-white/60 dark:border-[#3D3776] shadow-[inset_0_6px_18px_rgba(55,35,145,0.14)] dark:shadow-[inset_0_6px_20px_rgba(4,2,15,0.75)] ${
-          isCompact ? "p-3 sm:p-5" : "p-4 sm:p-7"
+          isCompact
+            ? "p-3 sm:p-5"
+            : numRods <= 2
+            ? "py-5 px-8 sm:py-7 sm:px-14"
+            : "p-4 sm:p-7"
         }`}
       >
         <div className={isCompact ? "w-full" : "min-w-max mx-auto flex justify-center"}>
@@ -369,7 +389,7 @@ export default function InteractiveSorobanBoard({
                   <div
                     className={`${
                       isCompact ? "h-16" : "h-20 sm:h-24"
-                    } w-full flex flex-col justify-between items-center relative py-1`}
+                    } w-full flex flex-col justify-between items-center relative py-1 touch-none`}
                   >
                     {/* 3D Brushed Chrome Rod */}
                     <div
@@ -431,7 +451,7 @@ export default function InteractiveSorobanBoard({
                   <div
                     className={`${
                       isCompact ? "h-44" : "h-56 sm:h-64"
-                    } w-full flex flex-col justify-start items-center relative pt-2`}
+                    } w-full flex flex-col justify-start items-center relative pt-2 touch-none`}
                   >
                     {/* 3D Brushed Chrome Rod */}
                     <div
