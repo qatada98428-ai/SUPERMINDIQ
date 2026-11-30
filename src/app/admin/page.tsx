@@ -416,6 +416,54 @@ export default function AdminDashboardPage() {
         // Ignore if column-level grant restricts direct role column update
       }
 
+      // Keep public trainer_applications directory immediately synced when promoting/demoting a trainer
+      try {
+        const cleanPhone = unpackProfilePhoneColumn(targetUser.phone).cleanPhone || ext.phone || "";
+        const cleanEmail = (targetUser.email || "").trim().toLowerCase();
+        const phoneTail = cleanPhone.replace(/[^0-9]/g, "").slice(-9);
+        const existingApp = trainerApps.find((a) => {
+          const aEmail = (a.email || "").trim().toLowerCase();
+          const aPhoneTail = String(a.phone || "").replace(/[^0-9]/g, "").slice(-9);
+          return (
+            (cleanEmail && aEmail && cleanEmail === aEmail) ||
+            (phoneTail.length >= 8 && aPhoneTail && phoneTail === aPhoneTail) ||
+            a.name.trim() === targetUser.name.trim()
+          );
+        });
+
+        if (newRole === "trainer") {
+          if (existingApp) {
+            if (existingApp.status !== "active") {
+              await supabase
+                .from("trainer_applications")
+                .update({ status: "active", updated_at: new Date().toISOString() })
+                .eq("id", existingApp.id);
+            }
+          } else {
+            await supabase.from("trainer_applications").insert([
+              {
+                name: targetUser.name,
+                phone: cleanPhone || "07800000000",
+                email: targetUser.email || null,
+                country: ext.country || "العراق",
+                governorate: ext.governorate || "العراق",
+                bio: ext.bio || "مدرب معتمد في منصة برنامج العقل الخارق لتدريب السوروبان والحساب الذهني.",
+                photo_url: targetUser.avatar_url || ext.avatarUrl || null,
+                annual_fee_iqd: 25000,
+                status: "active",
+              },
+            ]);
+          }
+        } else if (existingApp && existingApp.status === "active") {
+          await supabase
+            .from("trainer_applications")
+            .update({ status: "expired", updated_at: new Date().toISOString() })
+            .eq("id", existingApp.id);
+        }
+      } catch {
+        // Ignore directory mirror errors cleanly
+      }
+
       if (user?.id) {
         try {
           await supabase.from("admin_audit_logs").insert([
@@ -437,11 +485,17 @@ export default function AdminDashboardPage() {
           // Ignore audit log error
         }
       }
+
+      await loadAdminData();
+    }
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("supermind:directory-updated"));
     }
 
     setUserActionNotice(
       newRole === "trainer"
-        ? `✅ تم تحديث وضع (${targetUser.name}) إلى مدرب بنجاح!`
+        ? `✅ تم ترقية (${targetUser.name}) إلى مدرب معتمد وإدراجه فوراً في دليل الاعتمادات والإحصائيات!`
         : `✅ تم إعادة وضع (${targetUser.name}) إلى طالب بنجاح!`
     );
     setTimeout(() => setUserActionNotice(""), 4000);
@@ -535,6 +589,9 @@ export default function AdminDashboardPage() {
       }
 
       await loadAdminData();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("supermind:directory-updated"));
+      }
     } catch (err) {
       console.error("Status update error:", err);
     }
@@ -562,6 +619,9 @@ export default function AdminDashboardPage() {
       setShowAddSupporter(false);
       playFx("fanfare");
       await loadAdminData();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("supermind:directory-updated"));
+      }
     } catch (err) {
       console.error("Add supporter error:", err);
     }
@@ -577,6 +637,9 @@ export default function AdminDashboardPage() {
       await supabase.from("supporters").delete().eq("id", id);
       playFx("click");
       await loadAdminData();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("supermind:directory-updated"));
+      }
     } catch (err) {
       console.error("Delete error:", err);
     }

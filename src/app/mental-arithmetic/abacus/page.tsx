@@ -10,6 +10,9 @@ import {
   VolumeX,
   Shuffle,
   HelpCircle,
+  Zap,
+  Calculator,
+  X,
 } from "lucide-react";
 import {
   SorobanRodState,
@@ -21,16 +24,33 @@ import { soundSynth } from "@/lib/audio-synthesizer";
 import { toArabicNumerals } from "@/lib/utils";
 import { triggerClayCelebration } from "@/lib/celebrations";
 import InteractiveSorobanBoard from "@/components/soroban/InteractiveSorobanBoard";
+import SorobanFlashCards from "@/components/soroban/SorobanFlashCards";
 import ClayIcon from "@/components/design-system/ClayIcon";
 
+type ChallengeDigitOption = 1 | 2 | 3 | 4 | 5;
+
+const CHALLENGE_DIGIT_OPTIONS: {
+  digits: ChallengeDigitOption;
+  label: string;
+  range: string;
+}[] = [
+  { digits: 1, label: "آحاد", range: "1 – 9" },
+  { digits: 2, label: "عشرات", range: "10 – 99" },
+  { digits: 3, label: "مئات", range: "100 – 999" },
+  { digits: 4, label: "ألوف", range: "4 خانات" },
+  { digits: 5, label: "عشرات الألوف", range: "5 خانات" },
+];
+
 export default function AbacusPage() {
+  const [activeMode, setActiveMode] = useState<"abacus" | "flash-cards">("abacus");
   const [numRods, setNumRods] = useState(3);
   const [rods, setRods] = useState<SorobanRodState[]>(
     Array.from({ length: 3 }, () => ({ upper: false, lowers: 0 }))
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // Practice target mode (e.g. "مثل الرقم 4825 على العداد")
+  // Practice target mode (e.g. "مثل الرقم 4825 على العداد") with exact digit-place control
+  const [challengeDigits, setChallengeDigits] = useState<ChallengeDigitOption>(1);
   const [challengeTarget, setChallengeTarget] = useState<number | null>(null);
   const [challengeSuccess, setChallengeSuccess] = useState(false);
   const [directInputVal, setDirectInputVal] = useState("");
@@ -83,11 +103,33 @@ export default function AbacusPage() {
     }
   }, [currentTotal, challengeTarget, soundEnabled]);
 
-  const startNewChallenge = () => {
-    const maxVal = Math.pow(10, Math.min(numRods, 4)) - 1;
-    const rnd = Math.floor(Math.random() * maxVal) + 1;
+  const startNewChallenge = (digitsOverride?: ChallengeDigitOption) => {
+    const d = digitsOverride ?? challengeDigits;
+    const minVal = d === 1 ? 1 : Math.pow(10, d - 1);
+    const maxVal = Math.pow(10, d) - 1;
+
+    // Auto-expand abacus rods if the selected digit place needs more columns
+    const requiredRods = Math.max(numRods, d);
+    if (requiredRods > numRods) {
+      setNumRods(requiredRods);
+    }
+    // Reset abacus to 0 so learner starts fresh for the new target
+    setRods(Array.from({ length: requiredRods }, () => ({ upper: false, lowers: 0 })));
+
+    let rnd = minVal;
+    for (let i = 0; i < 12; i++) {
+      rnd = Math.floor(Math.random() * (maxVal - minVal + 1)) + minVal;
+      if (rnd !== challengeTarget) break;
+    }
+
+    playClick(620);
     setChallengeTarget(rnd);
     setChallengeSuccess(false);
+  };
+
+  const handleSelectChallengeDigits = (digits: ChallengeDigitOption) => {
+    setChallengeDigits(digits);
+    startNewChallenge(digits);
   };
 
   const handleDirectNumberApply = (e: React.FormEvent) => {
@@ -169,16 +211,66 @@ export default function AbacusPage() {
             <span>{soundEnabled ? "صوت الخرزات (ناعم)" : "صامت"}</span>
           </button>
 
-          <button
-            onClick={resetAll}
-            className="clay-btn-amber flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-black"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>تصفير العداد (C)</span>
-          </button>
+          {activeMode === "abacus" && (
+            <button
+              onClick={resetAll}
+              className="clay-btn-amber flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-black"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>تصفير العداد (C)</span>
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Mode Switcher: Interactive Abacus vs. Soroban Flash Cards */}
+      <div className="clay-card p-2 sm:p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-[#F5F2FF] dark:bg-[#1B183B]">
+        <button
+          type="button"
+          onClick={() => {
+            playClick(540);
+            setActiveMode("abacus");
+          }}
+          className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 ${
+            activeMode === "abacus"
+              ? "clay-btn-purple !rounded-2xl shadow-md"
+              : "text-[#4E4680] dark:text-[#CFC9F5] hover:bg-white/70 dark:hover:bg-[#262250]"
+          }`}
+        >
+          <Calculator className="w-4 h-4 shrink-0" />
+          <span>العداد التفاعلي وتحدي التثبيت</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            playClick(620);
+            setActiveMode("flash-cards");
+          }}
+          className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 ${
+            activeMode === "flash-cards"
+              ? "clay-btn-purple !rounded-2xl shadow-md"
+              : "text-[#4E4680] dark:text-[#CFC9F5] hover:bg-white/70 dark:hover:bg-[#262250]"
+          }`}
+        >
+          <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>فلاش البطاقات (قراءة الأعمدة)</span>
+          <span
+            className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+              activeMode === "flash-cards"
+                ? "bg-amber-400 text-slate-950"
+                : "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
+            }`}
+          >
+            جديد ✨
+          </span>
+        </button>
+      </div>
+
+      {activeMode === "flash-cards" ? (
+        <SorobanFlashCards soundEnabled={soundEnabled} />
+      ) : (
+        <>
       {/* Control Ribbon */}
       <div className="clay-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-5">
         {/* Rods Selector (Starts at official 3 columns with quick presets & +/- expansion up to 17) */}
@@ -253,32 +345,91 @@ export default function AbacusPage() {
         </div>
       </div>
 
-      {/* Target Challenge Bar */}
-      <div className="clay-card-sm bg-gradient-to-l from-[#FFF8E6] via-white to-[#F2EEFF] dark:from-[#2A2218] dark:via-[#1C1A3A] dark:to-[#241E4A] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5">
-          <ClayIcon name="target" tone="peach" size="sm" />
-          {challengeTarget !== null ? (
-            <div>
-              <span className="font-bold">تحدي التثبيت: مثل الرقم التالي على العداد: </span>
-              <span className="clay-pill font-mono font-black text-base text-brand-700 dark:text-brand-200 px-3 py-0.5 mx-1">
-                {challengeTarget}
+      {/* Target Challenge Bar with Digit-Place Control */}
+      <div className="clay-card-sm bg-gradient-to-l from-[#FFF8E6] via-white to-[#F2EEFF] dark:from-[#2A2218] dark:via-[#1C1A3A] dark:to-[#241E4A] p-4 sm:p-5 space-y-3.5 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <ClayIcon name="target" tone="peach" size="sm" />
+            {challengeTarget !== null ? (
+              <div className="flex items-center flex-wrap gap-1.5">
+                <span className="font-bold">تحدي التثبيت: مثّل الرقم التالي على العداد:</span>
+                <span className="clay-pill font-mono font-black text-lg text-brand-700 dark:text-brand-200 px-3.5 py-0.5 tabular-nums">
+                  {challengeTarget.toLocaleString("en-US")}
+                </span>
+                <span className="text-[11px] font-bold text-[#6E6A94] dark:text-[#B3AED6]">
+                  ({toArabicNumerals(challengeTarget)})
+                </span>
+                {challengeSuccess && (
+                  <span className="text-emerald-600 dark:text-emerald-400 font-black mr-1">
+                    🎉 أحسنت! تمثيل صحيح 100%
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="font-bold">
+                اختر المنزلة المطلوبة (آحاد، عشرات، مئات...) لبدء تحدي تمثيل الأرقام بالأصابع
               </span>
-              {challengeSuccess && (
-                <span className="text-emerald-600 dark:text-emerald-400 font-black mr-2">🎉 أحسنت! تمثيل صحيح 100%</span>
-              )}
-            </div>
-          ) : (
-            <span className="font-bold">تريد اختبار مهارتك؟ اضغط لتوليد رقم عشوائي لتمثيله بالأصابع</span>
-          )}
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => startNewChallenge()}
+              className="clay-btn-purple px-5 py-2.5 font-extrabold flex items-center gap-1.5"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span>{challengeTarget !== null ? "رقم تحدٍ جديد" : "بدء تحدي التثبيت"}</span>
+            </button>
+            {challengeTarget !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  setChallengeTarget(null);
+                  setChallengeSuccess(false);
+                }}
+                className="clay-pill p-2.5 text-slate-500 hover:text-rose-600"
+                title="إغلاق التحدي"
+                aria-label="إغلاق التحدي"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <button
-          onClick={startNewChallenge}
-          className="clay-btn-purple px-5 py-2.5 font-extrabold flex items-center gap-1.5"
-        >
-          <Shuffle className="w-3.5 h-3.5" />
-          <span>{challengeTarget !== null ? "رقم تحدٍ جديد" : "بدء تحدي تمثيل الأرقام"}</span>
-        </button>
+        {/* Digit-Place Selector Pills */}
+        <div className="pt-3 border-t border-amber-200/70 dark:border-[#342F63] flex flex-wrap items-center gap-2">
+          <span className="text-[11px] sm:text-xs font-black text-[#4F4A75] dark:text-[#C5BFEE] ml-1">
+            اختر المنزلة (عدد الخانات):
+          </span>
+          {CHALLENGE_DIGIT_OPTIONS.map((opt) => {
+            const active = challengeDigits === opt.digits;
+            return (
+              <button
+                key={opt.digits}
+                type="button"
+                onClick={() => handleSelectChallengeDigits(opt.digits)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
+                  active
+                    ? "bg-amber-400 text-slate-950 shadow-sm ring-2 ring-amber-300/70"
+                    : "clay-pill text-[#524B80] dark:text-[#D5D0F2] hover:text-brand-600"
+                }`}
+              >
+                <span>{opt.label}</span>
+                <span
+                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
+                    active
+                      ? "bg-slate-950/15 text-slate-950"
+                      : "bg-brand-100/70 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300"
+                  }`}
+                >
+                  {opt.range}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Physical Touch-Draggable Soroban Board Frame */}
@@ -354,6 +505,8 @@ export default function AbacusPage() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

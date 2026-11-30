@@ -10,9 +10,6 @@ import {
   Monitor,
   Sparkles,
   ArrowUpRight,
-  Tv,
-  Maximize2,
-  Minimize2,
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
@@ -30,27 +27,22 @@ export default function PWAInstallBanner() {
     dismissBanner,
     isIOS,
     isAndroid,
-    isSmartScreen,
     isInAppBrowser,
-    isBoardModeActive,
-    toggleInteractiveBoardMode,
   } = usePWA();
   const { playFx } = useApp();
 
-  const [activeTab, setActiveTab] = useState<"smartboard" | "ios" | "android" | "desktop">("smartboard");
+  const [activeTab, setActiveTab] = useState<"ios" | "android" | "desktop">("android");
 
   // Sync tab on mount based on detected platform
   useEffect(() => {
-    if (isSmartScreen) {
-      setActiveTab("smartboard");
-    } else if (isIOS) {
+    if (isIOS) {
       setActiveTab("ios");
     } else if (isAndroid) {
       setActiveTab("android");
     } else {
       setActiveTab("desktop");
     }
-  }, [isSmartScreen, isIOS, isAndroid]);
+  }, [isIOS, isAndroid]);
 
   // If already running as an installed standalone app, do not render banner or modal
   if (isStandalone) return null;
@@ -61,7 +53,7 @@ export default function PWAInstallBanner() {
       {bannerVisible && (
         <aside
           role="region"
-          aria-label="تثبيت تطبيق المنصة والسبورات التفاعلية"
+          aria-label="تثبيت تطبيق المنصة"
           className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:end-6 sm:max-w-md z-50 animate-in slide-in-from-bottom-6 duration-300 pointer-events-auto"
         >
           <div className="clay-card !p-3.5 sm:!p-4 bg-gradient-to-br from-white/98 via-[#F9F8FE]/98 to-[#EDE8FD]/98 dark:from-[#1E1B3E]/98 dark:via-[#1A1738]/98 dark:to-[#262052]/98 border border-[#7C3AED]/30 dark:border-[#9061F9]/40 shadow-[0_20px_45px_-12px_rgba(99,68,245,0.35),0_0_0_1px_rgba(124,58,237,0.15)] rounded-3xl">
@@ -85,13 +77,11 @@ export default function PWAInstallBanner() {
                       تطبيق SUPER MIND
                     </h3>
                     <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
-                      {isSmartScreen ? "سبورات تفاعلية 🖥️" : isIOS ? "آيفون وآيباد 📱" : "تطبيق مجاني"}
+                      {isIOS ? "آيفون وآيباد 📱" : "تطبيق مجاني"}
                     </span>
                   </div>
                   <p className="text-xs text-[#5D5589] dark:text-[#C5BFEE] mt-0.5 leading-relaxed">
-                    {isSmartScreen
-                      ? "شاشات المدارس الذكية: ملء الشاشة الفوري ومنع السكون وتثبيت التطبيق!"
-                      : "سرعة أكبر، وصول فوري من الشاشة، وتدريب سلس بملء الشاشة!"}
+                    سرعة أكبر، وصول فوري من الشاشة، وتدريب سلس كتطبيق مستقل!
                   </p>
                 </div>
               </div>
@@ -121,9 +111,7 @@ export default function PWAInstallBanner() {
               >
                 <Download className="w-4 h-4 text-amber-300 animate-bounce" />
                 <span>
-                  {isSmartScreen
-                    ? "تثبيت / وضع الشاشة التفاعلية 🖥️"
-                    : isIOS
+                  {isIOS
                     ? "تثبيت على الآيفون والآيباد 📱"
                     : "تثبيت التطبيق الآن 📱"}
                 </span>
@@ -172,10 +160,10 @@ export default function PWAInstallBanner() {
                     id="pwa-guide-title"
                     className="text-base sm:text-lg font-black text-[#261E58] dark:text-[#F3F0FD]"
                   >
-                    تثبيت التطبيق والشاشات التفاعلية 📲
+                    تثبيت تطبيق SUPER MIND 📲
                   </h3>
                   <p className="text-xs text-[#6A629B] dark:text-[#C5BFEE]">
-                    دليل التثبيت للآيفون، الأندرويد، والسبورات الذكية في القاعات الدراسية
+                    دليل التثبيت للآيفون، الأندرويد، وأجهزة الكمبيوتر
                   </p>
                 </div>
               </div>
@@ -192,24 +180,8 @@ export default function PWAInstallBanner() {
               </button>
             </div>
 
-            {/* Device Switcher Tabs: 4 tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[#EDE8FD] dark:bg-[#25204F] border border-[#DDD6FE] dark:border-[#3D357A]">
-              <button
-                type="button"
-                onClick={() => {
-                  playFx("pop");
-                  setActiveTab("smartboard");
-                }}
-                className={`py-2 px-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                  activeTab === "smartboard"
-                    ? "bg-white dark:bg-brand-600 text-brand-700 dark:text-white shadow-sm"
-                    : "text-[#625992] dark:text-[#B6B0E3] hover:text-brand-600"
-                }`}
-              >
-                <Tv className="w-3.5 h-3.5 text-amber-500" />
-                <span>السبورات الذكية</span>
-              </button>
-
+            {/* Device Switcher Tabs: 3 tabs */}
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#EDE8FD] dark:bg-[#25204F] border border-[#DDD6FE] dark:border-[#3D357A]">
               <button
                 type="button"
                 onClick={() => {
@@ -259,120 +231,7 @@ export default function PWAInstallBanner() {
               </button>
             </div>
 
-            {/* TAB 1: Smart Boards & Interactive Screens (السبورات والشاشات التفاعلية) */}
-            {activeTab === "smartboard" && (
-              <div className="space-y-3.5 animate-in fade-in duration-200">
-                {/* 1-Click Interactive Fullscreen Mode Button */}
-                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 text-white shadow-md space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Tv className="w-5 h-5 text-amber-300" />
-                      <span className="font-black text-sm">وضع الشاشة التفاعلية الفوري 🖥️</span>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white">
-                      موصى به للمدارس
-                    </span>
-                  </div>
-                  <p className="text-xs text-white/90 leading-relaxed">
-                    يعمل فوراً على أي سبورة أو شاشة ذكية: يخفي أشرطة المتصفح ويمنع انطفاء أو سكون الشاشة أثناء الحصص والتدريب!
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playFx("pop");
-                      toggleInteractiveBoardMode();
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-white text-brand-700 hover:bg-amber-50 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-95"
-                  >
-                    {isBoardModeActive ? (
-                      <>
-                        <Minimize2 className="w-4 h-4 text-rose-600" />
-                        <span>الخروج من ملء الشاشة</span>
-                      </>
-                    ) : (
-                      <>
-                        <Maximize2 className="w-4 h-4 text-emerald-600" />
-                        <span>تشغيل وضع الشاشة التفاعلية الآن (ملء الشاشة ⛶)</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Method 1: Windows OPS PC Smart Boards */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-black text-[#261E58] dark:text-[#F3F0FD] flex items-center gap-1.5">
-                    <Monitor className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                    <span>أولاً: الشاشات التفاعلية بنظام Windows (كمبيوتر OPS المدمج):</span>
-                  </h4>
-                  <div className="clay-card-sm !p-3 bg-white dark:bg-[#201C46] space-y-2 text-xs text-slate-700 dark:text-slate-200">
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-200 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
-                        1
-                      </div>
-                      <div className="leading-relaxed">
-                        افتح المنصة عبر متصفح <strong>Microsoft Edge</strong> أو <strong>Google Chrome</strong> على الشاشة التفاعلية.
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-200 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
-                        2
-                      </div>
-                      <div className="leading-relaxed">
-                        اضغط على النقاط الثلاث <strong>(···)</strong> أعلى زاوية المتصفح ➔ اختر <strong>«التطبيقات» (Apps)</strong> ➔ اضغط على <strong>«تثبيت هذا الموقع كتطبيق» (Install this site as an app)</strong>.
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-200 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
-                        3
-                      </div>
-                      <div className="leading-relaxed">
-                        حدد خيار <strong>«إنشاء اختصار على سطح المكتب»</strong> وضع علامة صح على <strong>«التثبيت في شريط المهام»</strong> لفتح المنصة بنقرة واحدة دائماً.
-                      </div>
-                    </div>
-                    <div className="mt-2 p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span><strong>اختصار سريع للمعلم:</strong> اضغط زر <strong>F11</strong> على لوحة المفاتيح في أي وقت للتحويل الفوري إلى ملء الشاشة.</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Method 2: Android Smart Boards (Promethean, ViewSonic, IQBoard, Huawei) */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-black text-[#261E58] dark:text-[#F3F0FD] flex items-center gap-1.5">
-                    <Tv className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>ثانياً: الشاشات التفاعلية بنظام Android (مثل Promethean, ViewSonic, IQBoard):</span>
-                  </h4>
-                  <div className="clay-card-sm !p-3 bg-white dark:bg-[#201C46] space-y-2 text-xs text-slate-700 dark:text-slate-200">
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-200 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
-                        1
-                      </div>
-                      <div className="leading-relaxed">
-                        افتح متصفح Chrome بالشاشة ➔ اضغط على زر القائمة <strong>(⋮)</strong> في الزاوية.
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-200 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
-                        2
-                      </div>
-                      <div className="leading-relaxed">
-                        اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong> أو <strong>«تثبيت التطبيق»</strong> لتظهر أيقونة المنصة على واجهة الشاشة الذكية.
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-200 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
-                        3
-                      </div>
-                      <div className="leading-relaxed">
-                        إذا كان متصفح الشاشة مخصصاً لا يدعم التثبيت، استخدم زر <strong>«وضع الشاشة التفاعلية»</strong> بالأعلى وستعمل المنصة بدقة عالية كاملة!
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 2: iPhone & iPad (iOS Safari Guide) */}
+            {/* TAB 1: iPhone & iPad (iOS Safari Guide) */}
             {activeTab === "ios" && (
               <div className="space-y-3 animate-in fade-in duration-200">
                 {/* In-App Browser Warning (Critical for WhatsApp / Instagram / Telegram clicks) */}
@@ -520,33 +379,17 @@ export default function PWAInstallBanner() {
 
             {/* Bottom Actions */}
             <div className="flex flex-col sm:flex-row items-center gap-2 pt-2 border-t border-[#E6E1FA] dark:border-[#322C64]">
-              {activeTab === "smartboard" ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playFx("pop");
-                    toggleInteractiveBoardMode();
-                  }}
-                  className="clay-btn-purple w-full sm:flex-1 py-2.5 px-4 font-black text-xs sm:text-sm flex items-center justify-center gap-2 !rounded-xl"
-                >
-                  <Maximize2 className="w-4 h-4 text-amber-300" />
-                  <span>
-                    {isBoardModeActive ? "الخروج من وضع ملء الشاشة" : "تفعيل وضع الشاشة التفاعلية (ملء الشاشة ⛶)"}
-                  </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playFx("pop");
-                    installApp();
-                  }}
-                  className="clay-btn-purple w-full sm:flex-1 py-2.5 px-4 font-black text-xs sm:text-sm flex items-center justify-center gap-2 !rounded-xl"
-                >
-                  <Download className="w-4 h-4 text-amber-300" />
-                  <span>{activeTab === "ios" ? "إعادة محاولة التثبيت 📱" : "جرّب التثبيت المباشر الآن"}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playFx("pop");
+                  installApp();
+                }}
+                className="clay-btn-purple w-full sm:flex-1 py-2.5 px-4 font-black text-xs sm:text-sm flex items-center justify-center gap-2 !rounded-xl"
+              >
+                <Download className="w-4 h-4 text-amber-300" />
+                <span>{activeTab === "ios" ? "إعادة محاولة التثبيت 📱" : "جرّب التثبيت المباشر الآن"}</span>
+              </button>
 
               <button
                 type="button"

@@ -2232,6 +2232,28 @@ export async function fetchApprovedDirectoryFromCloud(): Promise<{
   schools: ApprovedSchoolDirectoryEntry[];
 }> {
   const localTrainers = getVerifiedTrainersForDirectory();
+
+  // 1. Primary live path: /api/directory (zero-cache, combines approved trainer_applications + verified profiles + approved schools)
+  if (typeof window !== "undefined") {
+    try {
+      const resp = await fetch("/api/directory", { cache: "no-store" });
+      if (resp.ok) {
+        const payload = (await resp.json()) as {
+          trainers?: ExtendedUserProfile[];
+          schools?: ApprovedSchoolDirectoryEntry[];
+          source?: string;
+        };
+        if (payload.source === "cloud") {
+          const cloudTrainers = Array.isArray(payload.trainers) ? payload.trainers : [];
+          const cloudSchools = Array.isArray(payload.schools) ? payload.schools : [];
+          return { trainers: cloudTrainers, schools: cloudSchools };
+        }
+      }
+    } catch {
+      // Fallback smoothly below
+    }
+  }
+
   const schools: ApprovedSchoolDirectoryEntry[] = [];
   const supabase = getSupabaseClient();
   if (!supabase) {

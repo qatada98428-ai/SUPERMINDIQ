@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   MapPin,
   Award,
+  Plus,
+  RefreshCw,
 } from "lucide-react";
 import {
   SCHOOLS_DIRECTORY,
@@ -28,71 +30,106 @@ export default function SchoolsDirectoryPage() {
   const { playFx } = useApp();
   const { user, profile } = useAuth();
   const [cloudSchools, setCloudSchools] = useState<ApprovedSchoolDirectoryEntry[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
-  useEffect(() => {
-    fetchApprovedDirectoryFromCloud().then(({ schools }) => {
-      if (schools) setCloudSchools(schools);
-    });
+  const loadSchools = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const { schools } = await fetchApprovedDirectoryFromCloud();
+      setCloudSchools(schools || []);
+    } finally {
+      setRefreshing(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadSchools();
+    const onUpdated = () => loadSchools();
+    const onFocus = () => loadSchools();
+    window.addEventListener("supermind:directory-updated", onUpdated);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("supermind:directory-updated", onUpdated);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [loadSchools]);
+
+  const realStaticSchools = SCHOOLS_DIRECTORY.filter((s) => !s.isPlaceholder);
+  const totalSchoolsCount = realStaticSchools.length + cloudSchools.length;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12">
-      {/* Header Banner */}
-      <section className="clay-banner-mint relative overflow-hidden text-[#0F2F2E] p-8 sm:p-12 lg:p-14">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
+      {/* Compact Header Banner */}
+      <section className="clay-banner-mint relative overflow-hidden text-[#0F2F2E] p-6 sm:p-9">
         <div className="absolute -top-16 -right-16 w-96 h-96 bg-white/30 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-96 h-96 bg-amber-300/20 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 text-[#0F766E] text-xs sm:text-sm font-black shadow-sm">
-            <School className="w-4 h-4 text-[#0F766E]" />
-            <span>المؤسسات والمدارس التي تعتمد برنامج العقل الخارق رسمياً</span>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="max-w-2xl space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/85 text-[#0F766E] text-xs font-black shadow-sm">
+                <School className="w-3.5 h-3.5 text-[#0F766E]" />
+                <span>المؤسسات والمدارس التي تعتمد برنامج العقل الخارق رسمياً</span>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black">
+                🏫 {totalSchoolsCount} مؤسسة معتمدة
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0F2F2E] leading-tight">
+              المدارس والمؤسسات التي تعتمد برنامج العقل الخارق
+            </h1>
+
+            <p className="text-[#114542] text-xs sm:text-sm font-medium leading-relaxed">
+              المدارس الأهلية المعتمدة التي تتبنى رسمياً مناهج وحقائب برنامج العقل الخارق وتدريس السوروبان والفلاش أنزان بإشراف وتأليف الأستاذ قتادة كريم.
+            </p>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#0F2F2E] leading-tight">
-            المدارس والمؤسسات التي تعتمد برنامج العقل الخارق
-          </h1>
-
-          <p className="text-[#114542] text-sm sm:text-base font-medium leading-relaxed">
-            المدارس الأهلية المعتمدة التي تعتمد وتتبنى رسمياً مناهج وحقائب برنامج العقل الخارق وتدريس السوروبان والفلاش أنزان بإشراف وتأليف الأستاذ قتادة كريم.
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-center">
+            <button
+              type="button"
+              onClick={() => loadSchools()}
+              disabled={refreshing}
+              title="تحديث القائمة"
+              className="p-2.5 rounded-xl bg-white/75 hover:bg-white text-[#0F2F2E] border border-emerald-200 transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+            </button>
+            <Link
+              href="/trainers"
+              className="px-4 py-2.5 rounded-xl bg-white/85 hover:bg-white text-[#0F2F2E] font-bold text-xs flex items-center gap-1.5 border border-emerald-200"
+            >
+              <Award className="w-4 h-4 text-amber-500" />
+              <span>الاعتمادات والمدربون</span>
+            </Link>
             <button
               type="button"
               onClick={() => {
                 playFx("pop");
                 setModalOpen(true);
               }}
-              className="clay-btn-purple px-6 py-3.5 font-black text-xs sm:text-sm flex items-center gap-2"
+              className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md flex items-center gap-1.5 transition-transform active:scale-95"
             >
-              <School className="w-4 h-4" />
-              <span>أدرج مدرستك في الدليل مباشرة (مراجعة واعتماد)</span>
+              <Plus className="w-4 h-4" />
+              <span>طلب اعتماد مدرسة</span>
             </button>
-
-            <Link
-              href="/trainers"
-              className="clay-btn-secondary px-5 py-3.5 font-bold text-xs sm:text-sm flex items-center gap-2"
-            >
-              <Award className="w-4 h-4 text-amber-500" />
-              <span>قسم الاعتمادات والمدربين</span>
-            </Link>
           </div>
         </div>
       </section>
 
-      {/* 3 Real Partner Schools Grid with Front Book Photo */}
+      {/* Accredited Partner Schools Grid (Real Accredited Schools Only) */}
       <section className="space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3.5">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             المؤسسات المعتمدة ونسخ المناهج الرسمية
           </h2>
           <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">
-            ● شركاء منهج معتمدون
+            ● {totalSchoolsCount} شركاء منهج معتمدون
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
           {cloudSchools.map((cs) => {
             const csWhatsapp = cs.phone
               ? `https://wa.me/${cs.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
@@ -102,7 +139,7 @@ export default function SchoolsDirectoryPage() {
             return (
               <div
                 key={cs.id}
-                className="bg-white dark:bg-slate-900 rounded-3xl p-6 border-2 border-emerald-500/70 shadow-xl flex flex-col justify-between space-y-5"
+                className="bg-white dark:bg-slate-900 rounded-3xl p-6 border-2 border-emerald-500/70 shadow-xl flex flex-col justify-between space-y-5 hover:-translate-y-0.5 transition-all"
               >
                 <div className="space-y-4">
                   <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border-2 border-emerald-400/70 flex items-center justify-center">
@@ -149,51 +186,7 @@ export default function SchoolsDirectoryPage() {
             );
           })}
 
-          {SCHOOLS_DIRECTORY.map((school: SchoolProfile) => {
-            if (school.isPlaceholder) {
-              return (
-                <div
-                  key={school.id}
-                  className="bg-slate-50/70 dark:bg-slate-900/60 rounded-3xl p-6 border-2 border-dashed border-emerald-300 dark:border-emerald-800 flex flex-col justify-between space-y-6"
-                >
-                  <div className="space-y-4">
-                    <div className="w-full aspect-[3/4] rounded-2xl border-2 border-dashed border-emerald-400/60 bg-white dark:bg-slate-800 flex flex-col items-center justify-center p-6 text-center text-slate-400 space-y-2">
-                      <Building2 className="w-10 h-10 text-emerald-500" />
-                      <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                        مساحة مخصصة لكتاب وشعار مدرستكم
-                      </span>
-                      <p className="text-[11px] text-slate-500 leading-relaxed">
-                        يتم وضع صورة غلاف المنهاج المخصص لمدرستكم واسمها وشعارها هنا.
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300">
-                        متاح للشراكة والاعتماد
-                      </span>
-                      <h3 className="text-base font-black text-slate-800 dark:text-slate-200">
-                        {school.name}
-                      </h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {school.bio}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playFx("click");
-                      setModalOpen(true);
-                    }}
-                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-sm"
-                  >
-                    <School className="w-4 h-4" />
-                    <span>أضف بيانات مدرستك للدليل مباشرة</span>
-                  </button>
-                </div>
-              );
-            }
+          {realStaticSchools.map((school: SchoolProfile) => {
 
             const directWhatsapp = `https://wa.me/${school.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
               `مرحباً إدارة ${school.name}، أود الاستفسار عن منهاج العقل الخارق المعتمد لديكم.`
@@ -272,17 +265,30 @@ export default function SchoolsDirectoryPage() {
         </div>
       </section>
 
-      {/* Policy Guarantee Banner */}
-      <section className="bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6 sm:p-8 rounded-3xl border border-emerald-200/80 dark:border-slate-800 flex items-start gap-4">
-        <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-1" />
-        <div className="space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          <div className="font-bold text-slate-900 dark:text-white">
-            شراكة تعليمية رسمية ومناهج معتمدة:
+      {/* Subtle Bottom Accreditation Invitation Strip */}
+      <section className="rounded-3xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              هل تمثل إدارة مدرسة أو مركزاً تعليمياً وترغب باعتماد منهاج العقل الخارق؟
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              قدّم بيانات مدرستك خلال دقيقة واحدة، وفور المراجعة والاعتماد تظهر رسمياً في الدليل للجميع.
+            </p>
           </div>
-          <p>
-            تلتزم منصة العقل الخارق بتزويد المدارس الشريكة بكافة مستلزمات التدريب الصفي، وتدريب الأساتذة، ومتابعة المسابقات المدرسية لضمان تفوق الطلاب في الرياضيات الذهنية.
-          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            playFx("pop");
+            setModalOpen(true);
+          }}
+          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-1.5 shadow-xs shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>طلب اعتماد مدرسة</span>
+        </button>
       </section>
 
       <DirectoryApplicationModal
