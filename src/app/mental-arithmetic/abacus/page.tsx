@@ -227,7 +227,7 @@ export default function AbacusPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-4 sm:space-y-5">
       {/* Breadcrumb & Clay Header */}
       <div className="clay-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -321,7 +321,7 @@ export default function AbacusPage() {
       ) : (
         <>
       {/* Control Ribbon */}
-      <div className="clay-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-5">
+      <div className="clay-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         {/* Rods Selector (Flexible 1 to 17 columns with quick presets & +/- buttons) */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <span className="text-xs sm:text-sm font-extrabold text-[#1E1B3A] dark:text-white">عدد الأعمدة:</span>
@@ -379,19 +379,6 @@ export default function AbacusPage() {
             تمثيل
           </button>
         </form>
-
-        {/* Live Total Readout */}
-        <div className="clay-banner-lavender text-white px-6 py-2.5 !rounded-2xl flex items-center gap-3">
-          <span className="text-xs text-white/85 font-bold">القيمة المسجلة:</span>
-          <div className="flex items-baseline gap-2 font-mono">
-            <span className="text-2xl sm:text-3xl font-black text-amber-300 tabular-nums">
-              {currentTotal.toLocaleString("en-US")}
-            </span>
-            <span className="text-xs text-white/80">
-              ({toArabicNumerals(currentTotal)})
-            </span>
-          </div>
-        </div>
       </div>
 
       {/* Target Challenge Bar with Digit-Place Control */}
@@ -509,35 +496,8 @@ export default function AbacusPage() {
         </div>
       </div>
 
-      {/* Physical Touch-Draggable Soroban Board Frame */}
-      <div className="space-y-3">
-        {/* Quick Action Ribbon Directly Adjacent to the Abacus */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-50/90 via-white to-purple-50/90 dark:from-[#241E3A] dark:via-[#1E1B38] dark:to-[#17142E] border-2 border-amber-400/50 dark:border-amber-500/40 shadow-md">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-base font-black shadow-sm">
-              🧮
-            </span>
-            <div>
-              <div className="text-xs sm:text-sm font-black text-[#1E1B3A] dark:text-white">
-                منطقة المعداد الحر المباشر
-              </div>
-              <div className="text-[11px] text-[#6E6A94] dark:text-[#B3AED6]">
-                انقر واسحب الخرزات بحرية، أو اضغط زر التصفير المجاور للبدء من جديد
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={resetAll}
-            className="clay-btn-amber flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-black shadow-lg hover:scale-105 active:scale-95 transition-all !rounded-2xl"
-            title="تصفير جميع خرزات المعداد وإعادة القيمة للصفر (اختصار لوحة المفاتيح: C أو Esc)"
-          >
-            <RotateCcw className="w-4 h-4 text-slate-950" />
-            <span>تصفير المعداد (مسح الكل) 🔄</span>
-          </button>
-        </div>
-
+      {/* Physical Touch-Draggable Soroban Board Frame (with Live Value & Target right on top of the Abacus) */}
+      <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-[11px] sm:text-xs font-bold text-[#6E6A94] dark:text-[#B3AED6]">
           <span>💡 اسحب الخرزات ثلاثية الأبعاد بإصبعك أو بالماوس للأعلى والأسفل بسلاسة (أو انقر عليها)</span>
           <span>🟡 النقطة الذهبية المرجعية تقع على عمود المئات</span>
@@ -549,6 +509,37 @@ export default function AbacusPage() {
           getPlaceName={getPlaceName}
           onReset={resetAll}
           variant="full"
+          headerCenter={
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+              {/* Live Total Readout directly on the Abacus frame */}
+              <div className="px-4 py-1.5 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center gap-2.5 shadow-inner">
+                <span className="text-xs text-white/90 font-bold">القيمة المسجلة:</span>
+                <span className="font-mono text-2xl sm:text-3xl font-black text-amber-300 tabular-nums leading-none">
+                  {currentTotal.toLocaleString("en-US")}
+                </span>
+                <span className="text-xs text-white/85 font-mono">
+                  ({toArabicNumerals(currentTotal)})
+                </span>
+              </div>
+
+              {/* Active Challenge Target right beside the live value on the Abacus */}
+              {challengeTarget !== null && (
+                <div
+                  className={`px-3.5 py-1.5 rounded-2xl border flex items-center gap-2 transition-all ${
+                    challengeSuccess
+                      ? "bg-emerald-400/25 border-emerald-300/70 text-emerald-100"
+                      : "bg-amber-400/20 border-amber-300/60 text-amber-100"
+                  }`}
+                >
+                  <span className="text-xs font-bold">المطلوب:</span>
+                  <span className="font-mono text-xl sm:text-2xl font-black text-white tabular-nums leading-none">
+                    {challengeTarget.toLocaleString("en-US")}
+                  </span>
+                  {challengeSuccess && <span className="text-sm">🎉</span>}
+                </div>
+              )}
+            </div>
+          }
         />
       </div>
 

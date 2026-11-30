@@ -10,6 +10,7 @@ interface InteractiveSorobanBoardProps {
   getPlaceName: (powerOfTen: number) => string;
   variant?: "compact" | "full";
   onReset?: () => void;
+  headerCenter?: React.ReactNode;
 }
 
 interface ActiveDrag {
@@ -89,6 +90,7 @@ export default function InteractiveSorobanBoard({
   getPlaceName,
   variant = "full",
   onReset,
+  headerCenter,
 }: InteractiveSorobanBoardProps) {
   const isCompact = variant === "compact";
   const [drag, setDrag] = useState<ActiveDrag | null>(null);
@@ -306,22 +308,33 @@ export default function InteractiveSorobanBoard({
           : "relative rounded-[34px] bg-gradient-to-br from-[#6D50F6] via-[#5335DE] to-[#391FB8] p-3 sm:p-5 shadow-[0_22px_45px_-12px_rgba(68,42,198,0.48),inset_0_3px_6px_rgba(255,255,255,0.42),inset_0_-6px_12px_rgba(24,10,92,0.6)] overflow-x-auto select-none"
       }
     >
-      {/* Physical-Style Quick Zeroing Bar on Abacus Top Frame */}
-      {onReset && (
-        <div dir="rtl" className="flex items-center justify-between px-2 pb-2.5 text-white">
+      {/* Physical-Style Quick Zeroing Bar & Live Value on Abacus Top Frame */}
+      {(onReset || headerCenter) && (
+        <div
+          dir="rtl"
+          className="flex flex-wrap items-center justify-between gap-2.5 px-2 pb-3 text-white"
+        >
           <div className="flex items-center gap-1.5 text-xs font-black text-white/90">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span>السوروبان الياباني 1:4</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onReset}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md border border-white/40 active:scale-95 transition-all"
-            title="تصفير سريع لجميع خرزات المعداد (C)"
-          >
-            <span>تصفير المعداد 🔄</span>
-          </button>
+          {headerCenter && (
+            <div className="flex items-center justify-center flex-wrap gap-2">
+              {headerCenter}
+            </div>
+          )}
+
+          {onReset && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md border border-white/40 active:scale-95 transition-all"
+              title="تصفير سريع لجميع خرزات المعداد (C)"
+            >
+              <span>تصفير المعداد 🔄</span>
+            </button>
+          )}
         </div>
       )}
 
