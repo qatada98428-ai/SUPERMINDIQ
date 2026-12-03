@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { getAssetById } from "@/lib/challenge-l1/assets";
 
 export type AccessibleColorToken =
@@ -13,7 +13,7 @@ export type AccessibleColorToken =
   | "teal";
 
 /**
- * Color-blind-safe palette paired with subtle inner pattern cues so
+ * Color-blind-safe palette paired with distinct shapes/symbols so
  * questions never rely on color alone (VISUAL-SYSTEM.md).
  */
 export const ACCESSIBLE_COLOR_MAP: Record<
@@ -38,24 +38,31 @@ export interface ChallengeGlyphProps {
   className?: string;
 }
 
+const EXTRA_LABELS: Record<string, { labelAr: string; defaultFill: string }> = {
+  bicycle: { labelAr: "دراجة هوائية", defaultFill: "#10B981" },
+  tricycle: { labelAr: "دراجة ثلاثية", defaultFill: "#F97316" },
+};
+
 /**
- * Renders crisp, original parametric SVG glyphs for every registered asset ID
- * in CHALLENGE_L1_ASSETS. Seamlessly upgrades to approved `.webp` when present
- * and approved in the asset registry without altering generator contracts.
+ * Renders original, storybook-quality Claymorphism vector illustrations for
+ * every asset used across SUPER MIND CHALLENGE L1 (no emojis, no primitive blocks).
+ * Seamlessly supports future approved WebP art via ASSET-REGISTRY.
  */
 export function ChallengeGlyph({
   assetId,
-  size = 44,
+  size = 48,
   fill,
-  stroke = "#1E1B3A",
+  stroke = "#231942",
   rotationDeg = 0,
   className = "",
 }: ChallengeGlyphProps) {
+  const uid = useId().replace(/:/g, "");
   const entry = getAssetById(assetId);
-  const color = fill || entry?.defaultFill || "#6344F5";
-  const label = entry?.labelAr || assetId;
+  const extra = EXTRA_LABELS[assetId];
+  const color = fill || entry?.defaultFill || extra?.defaultFill || "#6344F5";
+  const label = entry?.labelAr || extra?.labelAr || assetId;
 
-  // If a custom approved WebP asset exists in the future, render it cleanly
+  // Seamless upgrade path once a custom WebP illustration is approved
   if (entry && entry.approved && entry.format === "webp" && entry.source) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
@@ -70,157 +77,397 @@ export function ChallengeGlyph({
     );
   }
 
-  const renderShape = () => {
+  const gradId = `g_${uid}`;
+  const shineId = `s_${uid}`;
+
+  const renderIllustration = () => {
     switch (assetId) {
-      case "circle":
-        return (
-          <>
-            <circle cx="24" cy="24" r="17" fill={color} stroke={stroke} strokeWidth="2.5" />
-            <ellipse cx="19" cy="17" rx="5" ry="3" fill="#FFFFFF" fillOpacity="0.45" />
-          </>
-        );
-      case "square":
-        return (
-          <>
-            <rect x="7" y="7" width="34" height="34" rx="6" fill={color} stroke={stroke} strokeWidth="2.5" />
-            <rect x="11" y="11" width="12" height="5" rx="2.5" fill="#FFFFFF" fillOpacity="0.4" />
-          </>
-        );
-      case "rectangle":
-        return (
-          <>
-            <rect x="4" y="12" width="40" height="24" rx="5" fill={color} stroke={stroke} strokeWidth="2.5" />
-            <rect x="8" y="16" width="14" height="4" rx="2" fill="#FFFFFF" fillOpacity="0.4" />
-          </>
-        );
-      case "triangle":
-        return (
-          <>
-            <polygon points="24,6 42,40 6,40" fill={color} stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
-            <polygon points="24,13 31,27 17,27" fill="#FFFFFF" fillOpacity="0.22" />
-          </>
-        );
-      case "cube":
-        return (
-          <g stroke={stroke} strokeWidth="2" strokeLinejoin="round">
-            <polygon points="24,5 41,14 24,23 7,14" fill={color} />
-            <polygon points="7,14 24,23 24,42 7,33" fill={color} fillOpacity="0.82" />
-            <polygon points="41,14 24,23 24,42 41,33" fill={color} fillOpacity="0.62" />
-          </g>
-        );
-      case "arrow":
-        return (
-          <path
-            d="M8 24 H34 M25 14 L37 24 L25 34"
-            fill="none"
-            stroke={color}
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        );
       case "apple":
         return (
           <>
+            <defs>
+              <radialGradient id={gradId} cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#FF8FA3" />
+                <stop offset="45%" stopColor="#F43F5E" />
+                <stop offset="100%" stopColor="#BE123C" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="15" ry="3.5" fill="#1E1B3A" fillOpacity="0.14" />
             <path
-              d="M24 14 C16 12 9 18 10 27 C11 36 17 42 22 41 C23.5 40.7 24.5 40.7 26 41 C31 42 37 36 38 27 C39 18 32 12 24 14 Z"
-              fill={color}
+              d="M32 19 C22 15 11 22 12 35 C13 48 21 55 29 54 C31 53.6 33 53.6 35 54 C43 55 51 48 52 35 C53 22 42 15 32 19 Z"
+              fill={`url(#${gradId})`}
               stroke={stroke}
-              strokeWidth="2.2"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
             />
-            <path d="M24 14 Q25 8 29 7" fill="none" stroke="#78350F" strokeWidth="2.5" strokeLinecap="round" />
-            <ellipse cx="29" cy="11" rx="5" ry="2.5" transform="rotate(-20 29 11)" fill="#10B981" stroke={stroke} strokeWidth="1.5" />
-            <ellipse cx="17" cy="22" rx="3" ry="5" fill="#FFFFFF" fillOpacity="0.35" />
+            <path d="M32 19 Q33 10 38 8" fill="none" stroke="#78350F" strokeWidth="3.2" strokeLinecap="round" />
+            <path
+              d="M33 14 C38 7 47 8 48 14 C44 19 37 18 33 14 Z"
+              fill="#22C55E"
+              stroke={stroke}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <ellipse cx="22" cy="30" rx="4.5" ry="7.5" transform="rotate(-18 22 30)" fill="#FFFFFF" fillOpacity="0.42" />
+            <circle cx="20" cy="40" r="2" fill="#FFFFFF" fillOpacity="0.35" />
           </>
         );
+
       case "pear":
         return (
           <>
+            <defs>
+              <radialGradient id={gradId} cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#BBF7D0" />
+                <stop offset="45%" stopColor="#22C55E" />
+                <stop offset="100%" stopColor="#15803D" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="14" ry="3.5" fill="#1E1B3A" fillOpacity="0.14" />
             <path
-              d="M24 11 C19 11 18 18 15 24 C12 30 14 41 24 41 C34 41 36 30 33 24 C30 18 29 11 24 11 Z"
-              fill={color}
+              d="M32 14 C25 14 23 23 19 31 C14 40 16 54 32 54 C48 54 50 40 45 31 C41 23 39 14 32 14 Z"
+              fill={`url(#${gradId})`}
               stroke={stroke}
-              strokeWidth="2.2"
+              strokeWidth="2.4"
             />
-            <path d="M24 11 L25 6" stroke="#78350F" strokeWidth="2.4" strokeLinecap="round" />
-            <ellipse cx="19" cy="30" rx="2.5" ry="4.5" fill="#FFFFFF" fillOpacity="0.35" />
+            <path d="M32 14 Q33 8 36 6" fill="none" stroke="#78350F" strokeWidth="3" strokeLinecap="round" />
+            <ellipse cx="25" cy="40" rx="3.8" ry="6.5" transform="rotate(-12 25 40)" fill="#FFFFFF" fillOpacity="0.38" />
           </>
         );
+
+      case "fruit-basket":
+        return (
+          <>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FBBF24" />
+                <stop offset="100%" stopColor="#B45309" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="20" ry="3.5" fill="#1E1B3A" fillOpacity="0.14" />
+            {/* Handle */}
+            <path d="M16 28 C16 10 48 10 48 28" fill="none" stroke="#92400E" strokeWidth="4.2" strokeLinecap="round" />
+            {/* Basket body */}
+            <path
+              d="M10 28 H54 L48 53 C47 55 44 56 41 56 H23 C20 56 17 55 16 53 Z"
+              fill={`url(#${gradId})`}
+              stroke={stroke}
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            {/* Woven lines */}
+            <path d="M14 37 H50 M16 46 H48" stroke="#78350F" strokeWidth="1.8" strokeOpacity="0.55" />
+            <path d="M22 28 L24 55 M32 28 V55 M42 28 L40 55" stroke="#78350F" strokeWidth="1.8" strokeOpacity="0.45" />
+            {/* Top rim */}
+            <rect x="8" y="25" width="48" height="7" rx="3.5" fill="#FDE68A" stroke={stroke} strokeWidth="2.2" />
+          </>
+        );
+
       case "ball":
         return (
           <>
-            <circle cx="24" cy="24" r="17" fill={color} stroke={stroke} strokeWidth="2.4" />
-            <path d="M11 14 Q24 22 37 14" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeOpacity="0.7" />
-            <path d="M11 34 Q24 26 37 34" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeOpacity="0.7" />
+            <defs>
+              <radialGradient id={gradId} cx="32%" cy="28%" r="72%">
+                <stop offset="0%" stopColor="#93C5FD" />
+                <stop offset="48%" stopColor="#3B82F6" />
+                <stop offset="100%" stopColor="#1D4ED8" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="15" ry="3.5" fill="#1E1B3A" fillOpacity="0.14" />
+            <circle cx="32" cy="31" r="22" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.4" />
+            <path d="M13 21 Q32 31 51 21" fill="none" stroke="#FDE047" strokeWidth="4" strokeLinecap="round" />
+            <path d="M13 41 Q32 31 51 41" fill="none" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeOpacity="0.85" />
+            <ellipse cx="23" cy="20" rx="5.5" ry="3.2" transform="rotate(-25 23 20)" fill="#FFFFFF" fillOpacity="0.5" />
           </>
         );
-      case "toy-car":
-        return (
-          <g stroke={stroke} strokeWidth="2" strokeLinejoin="round">
-            <path d="M7 28 L11 18 H34 L39 28 H42 V34 H6 V28 Z" fill={color} />
-            <rect x="14" y="20" width="9" height="6" rx="1.5" fill="#E0F2FE" />
-            <rect x="25" y="20" width="8" height="6" rx="1.5" fill="#E0F2FE" />
-            <circle cx="14" cy="35" r="4.5" fill="#1E293B" />
-            <circle cx="34" cy="35" r="4.5" fill="#1E293B" />
-          </g>
-        );
+
       case "coin":
         return (
           <>
-            <circle cx="24" cy="24" r="16" fill={color} stroke={stroke} strokeWidth="2.4" />
-            <circle cx="24" cy="24" r="11" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeDasharray="3 2" />
-            <circle cx="24" cy="24" r="4" fill="#FFFFFF" fillOpacity="0.65" />
+            <defs>
+              <radialGradient id={gradId} cx="32%" cy="28%" r="72%">
+                <stop offset="0%" stopColor="#FEF08A" />
+                <stop offset="50%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#B45309" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="14" ry="3.2" fill="#1E1B3A" fillOpacity="0.14" />
+            <circle cx="32" cy="31" r="21" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.4" />
+            <circle cx="32" cy="31" r="15" fill="none" stroke="#FEF9C3" strokeWidth="2" strokeDasharray="4 2.5" />
+            <polygon
+              points="32,19 35.4,26.2 43.2,27.2 37.5,32.6 39,40.4 32,36.6 25,40.4 26.5,32.6 20.8,27.2 28.6,26.2"
+              fill="#FEF9C3"
+              stroke="#92400E"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
           </>
         );
-      case "cup":
-      case "juice-glass":
-        return (
-          <g stroke={stroke} strokeWidth="2.2" strokeLinejoin="round">
-            <polygon points="12,10 36,10 32,40 16,40" fill="#E0F2FE" />
-            <polygon points="14,20 34,20 31.5,39 16.5,39" fill={color} />
-          </g>
-        );
+
       case "gift-box":
-      case "treasure-chest":
-        return (
-          <g stroke={stroke} strokeWidth="2.2" strokeLinejoin="round">
-            <rect x="8" y="16" width="32" height="24" rx="4" fill={color} />
-            <rect x="6" y="12" width="36" height="7" rx="3" fill={color} />
-            <rect x="21" y="12" width="6" height="28" fill="#FDE047" />
-          </g>
-        );
-      case "pencil":
-        return (
-          <g stroke={stroke} strokeWidth="2" strokeLinejoin="round">
-            <rect x="10" y="18" width="24" height="10" rx="2" fill={color} />
-            <polygon points="34,18 43,23 34,28" fill="#FDE68A" />
-            <polygon points="40,21.3 43,23 40,24.7" fill="#1E293B" />
-            <rect x="6" y="18" width="5" height="10" rx="2" fill="#FDA4AF" />
-          </g>
-        );
-      case "robot":
-        return (
-          <g stroke={stroke} strokeWidth="2.2" strokeLinejoin="round">
-            <line x1="24" y1="6" x2="24" y2="12" />
-            <circle cx="24" cy="5" r="2.5" fill="#F59E0B" />
-            <rect x="10" y="12" width="28" height="24" rx="7" fill={color} />
-            <circle cx="18" cy="22" r="3" fill="#FFFFFF" />
-            <circle cx="30" cy="22" r="3" fill="#FFFFFF" />
-            <rect x="17" y="29" width="14" height="3.5" rx="1.75" fill="#FDE047" />
-          </g>
-        );
-      default:
-        // Clean Claymorphism badge fallback for animals/clothing/characters until WebP art is approved
         return (
           <>
-            <rect x="6" y="6" width="36" height="36" rx="12" fill={color} stroke={stroke} strokeWidth="2.3" />
-            <ellipse cx="18" cy="14" rx="7" ry="3" fill="#FFFFFF" fillOpacity="0.35" />
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#A78BFA" />
+                <stop offset="100%" stopColor="#6344F5" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="58" rx="18" ry="3.5" fill="#1E1B3A" fillOpacity="0.14" />
+            {/* Bow */}
+            <path d="M32 18 C24 8 15 11 19 18 C22 21 28 19 32 18 Z" fill="#FBBF24" stroke={stroke} strokeWidth="2" />
+            <path d="M32 18 C40 8 49 11 45 18 C42 21 36 19 32 18 Z" fill="#FBBF24" stroke={stroke} strokeWidth="2" />
+            {/* Box */}
+            <rect x="12" y="25" width="40" height="30" rx="5" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.4" />
+            {/* Lid */}
+            <rect x="9" y="18" width="46" height="9" rx="4" fill="#8B5CF6" stroke={stroke} strokeWidth="2.4" />
+            {/* Ribbon */}
+            <rect x="28" y="18" width="8" height="37" fill="#FDE047" stroke={stroke} strokeWidth="1.8" />
+          </>
+        );
+
+      case "cup":
+        return (
+          <>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#67E8F9" />
+                <stop offset="100%" stopColor="#0284C7" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="14" ry="3.2" fill="#1E1B3A" fillOpacity="0.14" />
+            <path d="M46 25 C55 25 55 41 44 42" fill="none" stroke="#0284C7" strokeWidth="4.5" strokeLinecap="round" />
+            <path
+              d="M15 18 H48 L43 52 C42.5 54 40.5 55 38 55 H25 C22.5 55 20.5 54 20 52 Z"
+              fill={`url(#${gradId})`}
+              stroke={stroke}
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <ellipse cx="31.5" cy="18" rx="16.5" ry="4" fill="#E0F2FE" stroke={stroke} strokeWidth="2.2" />
+            <rect x="21" y="26" width="4.5" height="19" rx="2.2" fill="#FFFFFF" fillOpacity="0.4" />
+          </>
+        );
+
+      case "toy-car":
+        return (
+          <>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#60A5FA" />
+                <stop offset="100%" stopColor="#2563EB" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="55" rx="24" ry="3.5" fill="#1E1B3A" fillOpacity="0.14" />
+            {/* Cabin */}
+            <path
+              d="M16 32 L21 19 C22 17 24 16 27 16 H39 C42 16 44 17 45 19 L50 32 Z"
+              fill="#3B82F6"
+              stroke={stroke}
+              strokeWidth="2.3"
+              strokeLinejoin="round"
+            />
+            {/* Windows */}
+            <path d="M23 21 H31 V30 H19 Z" fill="#E0F2FE" stroke={stroke} strokeWidth="1.6" />
+            <path d="M34 21 H42 L46 30 H34 Z" fill="#E0F2FE" stroke={stroke} strokeWidth="1.6" />
+            {/* Car Body */}
+            <rect x="7" y="30" width="50" height="16" rx="7" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.4" />
+            {/* Headlight & Bumper */}
+            <circle cx="53" cy="37" r="3" fill="#FEF08A" stroke={stroke} strokeWidth="1.4" />
+            <circle cx="11" cy="37" r="2.6" fill="#FB7185" stroke={stroke} strokeWidth="1.4" />
+            {/* Wheels (clearly visible!) */}
+            <circle cx="19" cy="47" r="7" fill="#1E293B" stroke={stroke} strokeWidth="2" />
+            <circle cx="19" cy="47" r="3" fill="#E2E8F0" />
+            <circle cx="45" cy="47" r="7" fill="#1E293B" stroke={stroke} strokeWidth="2" />
+            <circle cx="45" cy="47" r="3" fill="#E2E8F0" />
+          </>
+        );
+
+      case "bicycle":
+        return (
+          <>
+            <ellipse cx="32" cy="56" rx="23" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            {/* Two clear wheels */}
+            <circle cx="16" cy="44" r="10" fill="#ECFDF5" stroke="#1E293B" strokeWidth="3.2" />
+            <circle cx="16" cy="44" r="3" fill="#10B981" />
+            <circle cx="48" cy="44" r="10" fill="#ECFDF5" stroke="#1E293B" strokeWidth="3.2" />
+            <circle cx="48" cy="44" r="3" fill="#10B981" />
+            {/* Frame */}
+            <path
+              d="M16 44 L29 28 H42 L48 44 M29 28 L33 44 H16 M42 28 L40 20 H47"
+              fill="none"
+              stroke="#059669"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Seat */}
+            <line x1="25" y1="26" x2="33" y2="26" stroke={stroke} strokeWidth="4" strokeLinecap="round" />
+          </>
+        );
+
+      case "tricycle":
+        return (
+          <>
+            <ellipse cx="32" cy="56" rx="24" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            {/* Rear pair of wheels (clearly 2 at back + 1 big front = 3!) */}
+            <circle cx="13" cy="45" r="7.5" fill="#FFF7ED" stroke="#1E293B" strokeWidth="2.8" />
+            <circle cx="13" cy="45" r="2.2" fill="#F97316" />
+            <circle cx="24" cy="47" r="7.5" fill="#FFF7ED" stroke="#1E293B" strokeWidth="2.8" />
+            <circle cx="24" cy="47" r="2.2" fill="#F97316" />
+            {/* Big front wheel */}
+            <circle cx="48" cy="43" r="10.5" fill="#FFF7ED" stroke="#1E293B" strokeWidth="3.2" />
+            <circle cx="48" cy="43" r="3" fill="#F97316" />
+            {/* Frame */}
+            <path
+              d="M16 44 L28 31 H42 L48 43 M42 31 L40 19 H49"
+              fill="none"
+              stroke="#EA580C"
+              strokeWidth="3.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <rect x="21" y="27" width="12" height="5" rx="2.5" fill="#7C3AED" stroke={stroke} strokeWidth="1.8" />
+          </>
+        );
+
+      case "sheep":
+        return (
+          <>
+            <ellipse cx="32" cy="57" rx="20" ry="3.2" fill="#1E1B3A" fillOpacity="0.13" />
+            {/* 4 clear legs */}
+            <rect x="17" y="42" width="4.5" height="13" rx="2" fill="#334155" stroke={stroke} strokeWidth="1.6" />
+            <rect x="24" y="43" width="4.5" height="12" rx="2" fill="#1E293B" stroke={stroke} strokeWidth="1.6" />
+            <rect x="36" y="42" width="4.5" height="13" rx="2" fill="#334155" stroke={stroke} strokeWidth="1.6" />
+            <rect x="43" y="43" width="4.5" height="12" rx="2" fill="#1E293B" stroke={stroke} strokeWidth="1.6" />
+            {/* Fluffy wool cloud */}
+            <g fill="#FFFFFF" stroke={stroke} strokeWidth="2.2">
+              <circle cx="21" cy="31" r="10" />
+              <circle cx="31" cy="24" r="11" />
+              <circle cx="41" cy="30" r="10" />
+              <circle cx="32" cy="36" r="11" />
+            </g>
+            {/* Friendly face */}
+            <ellipse cx="48" cy="28" rx="8.5" ry="7.5" fill="#475569" stroke={stroke} strokeWidth="2.2" />
+            <ellipse cx="43" cy="23" rx="3.5" ry="2" transform="rotate(-30 43 23)" fill="#64748B" stroke={stroke} strokeWidth="1.6" />
+            <circle cx="51" cy="26.5" r="1.8" fill="#FFFFFF" />
+            <circle cx="51.6" cy="26.5" r="0.9" fill="#0F172A" />
+          </>
+        );
+
+      case "bird":
+        return (
+          <>
+            <defs>
+              <radialGradient id={gradId} cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#7DD3FC" />
+                <stop offset="55%" stopColor="#0EA5E9" />
+                <stop offset="100%" stopColor="#0369A1" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="14" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            {/* 2 clear legs */}
+            <path d="M27 45 V54 M24 54 H30 M37 45 V54 M34 54 H40" stroke="#D97706" strokeWidth="2.8" strokeLinecap="round" />
+            {/* Tail */}
+            <polygon points="10,27 20,31 14,39" fill="#0284C7" stroke={stroke} strokeWidth="2" strokeLinejoin="round" />
+            {/* Round body */}
+            <ellipse cx="32" cy="33" rx="16" ry="14" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.3" />
+            {/* Wing */}
+            <path d="M24 31 C20 39 32 43 37 35 C34 31 28 29 24 31 Z" fill="#38BDF8" stroke={stroke} strokeWidth="2" />
+            {/* Beak & Eye */}
+            <polygon points="46,27 56,30 46,34" fill="#F59E0B" stroke={stroke} strokeWidth="2" strokeLinejoin="round" />
+            <circle cx="41" cy="27" r="3" fill="#FFFFFF" />
+            <circle cx="42" cy="27" r="1.5" fill="#0F172A" />
+          </>
+        );
+
+      case "robot":
+        return (
+          <>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#A78BFA" />
+                <stop offset="100%" stopColor="#6344F5" />
+              </linearGradient>
+              <linearGradient id={shineId} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#E0F2FE" />
+                <stop offset="100%" stopColor="#BAE6FD" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="58" rx="16" ry="3" fill="#1E1B3A" fillOpacity="0.14" />
+            <line x1="32" y1="8" x2="32" y2="16" stroke={stroke} strokeWidth="2.8" strokeLinecap="round" />
+            <circle cx="32" cy="7" r="3.8" fill="#FBBF24" stroke={stroke} strokeWidth="2" />
+            {/* Ears */}
+            <rect x="8" y="25" width="6" height="12" rx="3" fill="#F59E0B" stroke={stroke} strokeWidth="2" />
+            <rect x="50" y="25" width="6" height="12" rx="3" fill="#F59E0B" stroke={stroke} strokeWidth="2" />
+            {/* Head */}
+            <rect x="13" y="16" width="38" height="32" rx="10" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.4" />
+            {/* Visor */}
+            <rect x="18" y="22" width="28" height="13" rx="5.5" fill={`url(#${shineId})`} stroke={stroke} strokeWidth="1.8" />
+            {/* Eyes */}
+            <circle cx="25.5" cy="28.5" r="3" fill="#1E1B3A" />
+            <circle cx="24.7" cy="27.7" r="1" fill="#FFFFFF" />
+            <circle cx="38.5" cy="28.5" r="3" fill="#1E1B3A" />
+            <circle cx="37.7" cy="27.7" r="1" fill="#FFFFFF" />
+            {/* Smile */}
+            <path d="M25 41 Q32 45 39 41" fill="none" stroke="#FDE047" strokeWidth="2.8" strokeLinecap="round" />
+          </>
+        );
+
+      case "cube":
+        return (
+          <g stroke={stroke} strokeWidth="2.2" strokeLinejoin="round">
+            <polygon points="32,8 54,20 32,32 10,20" fill="#A78BFA" />
+            <polygon points="10,20 32,32 32,55 10,43" fill="#7C5CFC" />
+            <polygon points="54,20 32,32 32,55 54,43" fill="#5032DC" />
+            <polygon points="32,12 48,20 32,28 16,20" fill="#FFFFFF" fillOpacity="0.22" stroke="none" />
+          </g>
+        );
+
+      case "square":
+        return (
+          <>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FDE68A" />
+                <stop offset="100%" stopColor="#F59E0B" />
+              </linearGradient>
+            </defs>
+            <rect x="10" y="10" width="44" height="44" rx="10" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2.5" />
+            <rect x="15" y="15" width="16" height="6" rx="3" fill="#FFFFFF" fillOpacity="0.45" />
+          </>
+        );
+
+      case "circle":
+        return (
+          <>
+            <circle cx="32" cy="32" r="22" fill={color} stroke={stroke} strokeWidth="2.5" />
+            <ellipse cx="25" cy="22" rx="7" ry="4" fill="#FFFFFF" fillOpacity="0.42" />
+          </>
+        );
+
+      case "triangle":
+        return (
+          <polygon
+            points="32,9 54,52 10,52"
+            fill={color}
+            stroke={stroke}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+        );
+
+      default:
+        return (
+          <>
+            <rect x="9" y="9" width="46" height="46" rx="14" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <ellipse cx="23" cy="19" rx="9" ry="4" fill="#FFFFFF" fillOpacity="0.35" />
             <text
-              x="24"
-              y="29"
+              x="32"
+              y="38"
               textAnchor="middle"
               fill="#FFFFFF"
-              fontSize="13"
+              fontSize="16"
               fontWeight="900"
               fontFamily="sans-serif"
             >
@@ -235,14 +482,14 @@ export function ChallengeGlyph({
     <svg
       width={size}
       height={size}
-      viewBox="0 0 48 48"
+      viewBox="0 0 64 64"
       role="img"
       aria-label={label}
       style={{ transform: rotationDeg ? `rotate(${rotationDeg}deg)` : undefined }}
       className={`inline-block shrink-0 select-none ${className}`}
     >
       <title>{label}</title>
-      {renderShape()}
+      {renderIllustration()}
     </svg>
   );
 }

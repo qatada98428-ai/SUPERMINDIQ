@@ -349,10 +349,13 @@ export function validateChallengeQuestion(
 
 /**
  * Strips sensitive fields before sending a question to a browser in Exam Mode.
- * Enforces `publicExamExclude: ["correctOptionId", "explanation", "seed"]`.
+ * Enforces `publicExamExclude: ["correctOptionId", "explanation", "seed"]`
+ * and assigns an independent opaque public ID so `seed` can never be derived
+ * from client-visible identifiers or non-cryptographic hashes.
  */
 export function toPublicExamQuestion(
-  question: ChallengeQuestionInternal
+  question: ChallengeQuestionInternal,
+  opaquePublicId?: string
 ): ChallengeQuestionPublic {
   const {
     correctOptionId: _c,
@@ -368,9 +371,12 @@ export function toPublicExamQuestion(
     JSON.stringify(publicFields)
   ) as ChallengeQuestionPublic;
 
-  // Never allow raw seed to leak through question.id
-  if (rawSeed && rawSeed.trim().length > 0 && sanitized.id.includes(rawSeed)) {
-    sanitized.id = `pub_${sanitized.fingerprint.display}`;
+  // Always replace internal id with an independent opaque public ID when provided,
+  // or strip any seed substring defensively.
+  if (opaquePublicId && opaquePublicId.trim().length > 0) {
+    sanitized.id = opaquePublicId.trim();
+  } else if (rawSeed && rawSeed.trim().length > 0 && sanitized.id.includes(rawSeed)) {
+    sanitized.id = `exam_q_${sanitized.templateId.toLowerCase()}_${sanitized.points}`;
   }
 
   for (const forbidden of PUBLIC_EXAM_EXCLUDED_FIELDS) {
