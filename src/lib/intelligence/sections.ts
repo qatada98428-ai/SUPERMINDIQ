@@ -57,8 +57,8 @@ export const INTELLIGENCE_SECTIONS: readonly IntelligenceSectionConfig[] = [
       "رحلة تعليمية متدرجة تنمّي التفكير العددي والبصري والمكاني والمنطقي ومهارات الاستدلال، عبر دروس بصرية واضحة وتدريبات تفاعلية ومستويات متناسبة مع كل مرحلة.",
     descriptionEn:
       "A structured learning path developing numerical, visual, spatial, and logical reasoning through visual lessons, interactive drills, and progressive levels.",
-    statusBadgeAr: "تأسيس المنهج • معاينة أولية متاحة",
-    statusBadgeEn: "Curriculum Setup • Early Preview Available",
+    statusBadgeAr: "تحدٍ تفاعلي جاهز الآن",
+    statusBadgeEn: "Interactive Challenge Ready",
     statusTone: "purple",
     highlightsAr: [
       "دروس بصرية مبسطة وخطوات شرح واضحة",
@@ -70,8 +70,8 @@ export const INTELLIGENCE_SECTIONS: readonly IntelligenceSectionConfig[] = [
       "Age-calibrated progressive interactive practice",
       "Guided hints that build independent thinking",
     ],
-    ctaAr: "استكشاف المسار التعليمي",
-    ctaEn: "Explore Learning Path",
+    ctaAr: "ابدأ التحدي الآن",
+    ctaEn: "Start Challenge Now",
     theme: {
       cardBg:
         "bg-gradient-to-br from-[#FAF8FF] via-white to-[#EFEAFF] dark:from-[#221D4A] dark:via-[#1B183B] dark:to-[#28205A]",

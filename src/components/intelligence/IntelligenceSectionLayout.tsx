@@ -16,6 +16,7 @@ import { useApp } from "@/context/AppContext";
 export interface IntelligenceSectionLayoutProps {
   slug: IntelligenceSectionSlug;
   heroAction?: React.ReactNode;
+  compactMode?: boolean;
   children: React.ReactNode;
 }
 
@@ -27,6 +28,7 @@ export interface IntelligenceSectionLayoutProps {
 export function IntelligenceSectionLayout({
   slug,
   heroAction,
+  compactMode = false,
   children,
 }: IntelligenceSectionLayoutProps) {
   const { language, playFx } = useApp();
@@ -94,7 +96,8 @@ export function IntelligenceSectionLayout({
           </nav>
         </div>
 
-        {/* Section Signature Hero Banner */}
+        {/* Section Signature Hero Banner (hidden in focused compact gameplay mode) */}
+        {!compactMode && (
         <section
           style={{ backgroundImage: theme.heroFallbackStyle }}
           className={`relative overflow-hidden rounded-[30px] ${theme.heroBg} text-white p-6 sm:p-9 shadow-[0_22px_45px_-14px_rgba(68,52,138,0.42)] border border-white/25`}
@@ -133,6 +136,7 @@ export function IntelligenceSectionLayout({
             </div>
           </div>
         </section>
+        )}
 
         {/* Extensible Section Content */}
         <div className="space-y-6">{children}</div>
