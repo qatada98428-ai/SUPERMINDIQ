@@ -686,10 +686,10 @@ export default function SudokuPage() {
           row = Math.min(selectedSize - 1, row + 1);
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
-          col = isAr ? Math.min(selectedSize - 1, col + 1) : Math.max(0, col - 1);
+          col = Math.max(0, col - 1);
         } else if (e.key === "ArrowRight") {
           e.preventDefault();
-          col = isAr ? Math.max(0, col - 1) : Math.min(selectedSize - 1, col + 1);
+          col = Math.min(selectedSize - 1, col + 1);
         } else {
           return;
         }
@@ -790,8 +790,8 @@ export default function SudokuPage() {
 
   return (
     <ModuleLockedGate moduleId="sudoku" moduleNameAr="أكاديمية السودوكو" moduleIcon="🔢">
-      <div className="min-h-screen bg-[#FAF8FF] dark:bg-[#0F0D1E] text-slate-800 dark:text-slate-100 py-8 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto space-y-7">
+      <div className="min-h-screen bg-[#FAF8FF] dark:bg-[#0F0D1E] text-slate-800 dark:text-slate-100 py-4 sm:py-6 px-3 sm:px-6">
+        <div className="max-w-5xl mx-auto space-y-4 sm:space-y-5">
           {/* Header Breadcrumb & Quick Action Controls */}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -931,117 +931,89 @@ export default function SudokuPage() {
           {/* TAB 1 & 2 & 3: SUDOKU GAMEPLAY CANVAS (CLASSIC / DAILY / KILLER) */}
           {/* ============================================================= */}
           {(activeTab === "play" || activeTab === "daily" || activeTab === "killer") && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-              {/* Left Column: Board Canvas (7 cols) */}
-              <div className="lg:col-span-7 bg-white dark:bg-[#1C1A3A] p-4 sm:p-6 rounded-3xl shadow-xl border border-purple-100 dark:border-purple-900/50 space-y-4">
-                {/* Header Controls: Modes, Difficulties, Timers, Mistakes */}
-                <div className="space-y-3 border-b border-purple-50 dark:border-purple-900/30 pb-3.5">
-                  {/* Row 1: Mode specifics */}
-                  {activeTab === "play" && (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      {/* Grid Size Switcher */}
-                      <div className="flex items-center gap-1 bg-purple-50 dark:bg-purple-900/30 p-1 rounded-xl">
-                        {[
-                          { sz: 4 as SudokuSize, label: isAr ? "4×4 براعم" : "4x4 Mini" },
-                          { sz: 6 as SudokuSize, label: isAr ? "6×6 أطفال" : "6x6 Midi" },
-                          { sz: 9 as SudokuSize, label: isAr ? "9×9 كلاسيك" : "9x9 Classic" },
-                        ].map((item) => (
-                          <button
-                            key={item.sz}
-                            type="button"
-                            onClick={() => handleSizeChange(item.sz)}
-                            className={`px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all ${
-                              selectedSize === item.sz
-                                ? "bg-purple-600 text-white shadow-sm"
-                                : "text-purple-700 dark:text-purple-300 hover:bg-white/50"
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
+            <div className="space-y-4">
+              {/* Compact Full-Width Top Control Bar (keeps Board & Keypad horizontally level & close on all screen shapes) */}
+              <div className="bg-white dark:bg-[#1C1A3A] p-3 sm:p-4 rounded-3xl shadow-md border border-purple-100 dark:border-purple-900/50 space-y-2.5">
+                {/* Row 1: Mode specifics + Timer + Mistakes + New/Reset */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activeTab === "play" && (
+                      <>
+                        {/* Grid Size Switcher */}
+                        <div className="flex items-center gap-1 bg-purple-50 dark:bg-purple-900/30 p-1 rounded-xl">
+                          {[
+                            { sz: 4 as SudokuSize, label: isAr ? "4×4 براعم" : "4x4 Mini" },
+                            { sz: 6 as SudokuSize, label: isAr ? "6×6 أطفال" : "6x6 Midi" },
+                            { sz: 9 as SudokuSize, label: isAr ? "9×9 كلاسيك" : "9x9 Classic" },
+                          ].map((item) => (
+                            <button
+                              key={item.sz}
+                              type="button"
+                              onClick={() => handleSizeChange(item.sz)}
+                              className={`px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all ${
+                                selectedSize === item.sz
+                                  ? "bg-purple-600 text-white shadow-sm"
+                                  : "text-purple-700 dark:text-purple-300 hover:bg-white/50"
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
 
-                      {/* Sudoku X (Diagonal Mode) Toggle */}
-                      <button
-                        type="button"
-                        onClick={handleDiagonalToggle}
-                        className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all flex items-center gap-1.5 border ${
-                          isDiagonalMode
-                            ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm ring-2 ring-indigo-400 border-indigo-400"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-indigo-50"
-                        }`}
-                        title={isAr ? "تفعيل شرط القطرين (سودوكو X)" : "Toggle Diagonal Sudoku X"}
-                      >
-                        <span>❌</span>
-                        <span>{isAr ? "نمط X القطري" : "Sudoku X"}</span>
-                      </button>
-                    </div>
-                  )}
+                        {/* Sudoku X (Diagonal Mode) Toggle */}
+                        <button
+                          type="button"
+                          onClick={handleDiagonalToggle}
+                          className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all flex items-center gap-1.5 border ${
+                            isDiagonalMode
+                              ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm ring-2 ring-indigo-400 border-indigo-400"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-indigo-50"
+                          }`}
+                          title={isAr ? "تفعيل شرط القطرين (سودوكو X)" : "Toggle Diagonal Sudoku X"}
+                        >
+                          <span>❌</span>
+                          <span>{isAr ? "نمط X القطري" : "Sudoku X"}</span>
+                        </button>
+                      </>
+                    )}
 
-                  {/* Daily Banner Info */}
-                  {activeTab === "daily" && (
-                    <div className="p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 border border-amber-300/80 dark:border-amber-700/60 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-amber-600" />
-                        <span className="font-black text-slate-800 dark:text-slate-100">
-                          لغز اليوم: {todayStr}
-                        </span>
+                    {/* Daily Banner Info */}
+                    {activeTab === "daily" && (
+                      <div className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 border border-amber-300/80 dark:border-amber-700/60 flex items-center gap-3 text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-4 h-4 text-amber-600" />
+                          <span className="font-black text-slate-800 dark:text-slate-100">
+                            لغز اليوم: {todayStr}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-amber-800 dark:text-amber-200 font-black">
+                          <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
+                          <span>سلسلة: {currentStreak}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1 text-amber-800 dark:text-amber-200 font-black">
-                        <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
-                        <span>سلسلة الأيام: {currentStreak}</span>
-                      </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Killer Sudoku Banner Info */}
-                  {activeTab === "killer" && (
-                    <div className="p-3 rounded-2xl bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/40 dark:to-indigo-950/40 border border-purple-300/80 dark:border-purple-700/60 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
+                    {/* Killer Sudoku Banner Info */}
+                    {activeTab === "killer" && (
+                      <div className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/40 dark:to-indigo-950/40 border border-purple-300/80 dark:border-purple-700/60 flex items-center gap-2 text-xs">
                         <Target className="w-4 h-4 text-purple-600" />
                         <span className="font-black text-slate-800 dark:text-slate-100">
                           سودوكو القاتل 6×6 — اجمع أرقام الأقفاص بدون تكرار!
                         </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 dark:bg-purple-900/60 dark:text-purple-200">
+                          18 قفصاً
+                        </span>
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 dark:bg-purple-900/60 dark:text-purple-200">
-                        18 قفصاً
-                      </span>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
-                  {/* 6 Difficulty Levels Strip (Available in Play mode) */}
-                  {activeTab === "play" && (
-                    <div className="flex items-center gap-1 overflow-x-auto pb-1 pt-0.5">
-                      {SUDOKU_DIFFICULTIES.map((d) => {
-                        const isSelected = difficulty === d.id;
-                        return (
-                          <button
-                            key={d.id}
-                            type="button"
-                            onClick={() => handleDifficultyChange(d.id)}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1 shrink-0 ${
-                              isSelected
-                                ? "bg-brand-600 text-white shadow-sm ring-1 ring-brand-400"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                            }`}
-                            title={d.descriptionAr}
-                          >
-                            <span>{d.icon}</span>
-                            <span>{d.labelAr}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Timer, Pause & Mistakes Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    {/* Timer + Pause Button */}
-                    <div className="flex items-center gap-1.5">
-                      <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-900/40 font-mono font-bold text-xs text-purple-700 dark:text-purple-300">
+                  {/* Timer, Mistakes & Quick Reset/New */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-900/40 font-mono font-bold text-xs text-purple-700 dark:text-purple-300">
                         <span>⏱ {formatTime(timerSeconds)}</span>
                       </div>
-
                       <button
                         type="button"
                         onClick={() => {
@@ -1055,20 +1027,17 @@ export default function SudokuPage() {
                       </button>
                     </div>
 
-                    {/* Mistakes Counter & Allowed Limit Selector */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1">
                       <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 font-bold text-xs text-rose-700 dark:text-rose-300">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           {maxMistakes === null || practiceMode
                             ? `أخطاء: ${mistakes} (حر)`
-                            : `الأخطاء: ${mistakes} / ${maxMistakes}`}
+                            : `${mistakes} / ${maxMistakes}`}
                         </span>
                       </div>
 
-                      {/* Mistakes Limit Options */}
                       <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px] font-black border border-slate-200 dark:border-slate-700">
-                        <span className="text-[10px] text-slate-400 px-1 hidden sm:inline">{isAr ? "الحد:" : "Limit:"}</span>
                         {[
                           { val: 3, label: "3" },
                           { val: 5, label: "5" },
@@ -1095,43 +1064,61 @@ export default function SudokuPage() {
                         ))}
                       </div>
                     </div>
-                  </div>
-                </div>
 
-                {/* Generator Action Bar */}
-                <div className="flex items-center justify-between gap-2 bg-[#FAF8FF] dark:bg-[#141228] p-2.5 rounded-2xl border border-purple-100 dark:border-purple-900/40 text-xs">
-                  <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 font-bold">
-                    <Sparkles className="w-4 h-4 text-purple-600" />
-                    <span className="hidden sm:inline">الحالة:</span>
-                    <span className="text-purple-700 dark:text-purple-300 font-black">
-                      {isCompleted ? "مكتمل بنجاح 🏆" : isPaused ? "متوقف مؤقتاً ⏸️" : "جاهز للعب"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {activeTab === "play" && (
+                    <div className="flex items-center gap-1.5">
+                      {activeTab === "play" && (
+                        <button
+                          type="button"
+                          onClick={handleNewRandomPuzzle}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95"
+                        >
+                          <Dices className="w-3.5 h-3.5" />
+                          <span>{isAr ? "لغز جديد" : "New"}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={handleNewRandomPuzzle}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95"
+                        onClick={handleResetCurrentPuzzle}
+                        className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 font-bold text-xs transition-all border border-slate-200 dark:border-slate-700"
+                        title={isAr ? "إعادة ضبط نفس اللغز" : "Reset Board"}
                       >
-                        <Dices className="w-3.5 h-3.5" />
-                        <span>{isAr ? "لغز جديد" : "New"}</span>
+                        <RefreshCw className="w-4 h-4" />
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleResetCurrentPuzzle}
-                      className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 font-bold text-xs transition-all border border-slate-200 dark:border-slate-700"
-                      title={isAr ? "إعادة ضبط نفس اللغز" : "Reset Board"}
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                    </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Conflict Alert Banner (Toast) */}
+                {/* Row 2: 6 Difficulty Levels Strip (Available in Play mode) */}
+                {activeTab === "play" && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-purple-50 dark:border-purple-900/30">
+                    {SUDOKU_DIFFICULTIES.map((d) => {
+                      const isSelected = difficulty === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => handleDifficultyChange(d.id)}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1 shrink-0 ${
+                            isSelected
+                              ? "bg-brand-600 text-white shadow-sm ring-1 ring-brand-400"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                          }`}
+                          title={d.descriptionAr}
+                        >
+                          <span>{d.icon}</span>
+                          <span>{d.labelAr}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Tight Side-by-Side Play Arena: Board + Sticky Keypad level with each other */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-start">
+                {/* Board Column (7 cols on md+ / rectangular screens) */}
+                <div className="md:col-span-7 bg-white dark:bg-[#1C1A3A] p-3 sm:p-4 lg:p-5 rounded-3xl shadow-xl border border-purple-100 dark:border-purple-900/50 space-y-3">
+                  {/* Conflict Alert Banner (Toast) */}
                 {conflictAlert && (
                   <div className="p-3 rounded-2xl bg-rose-500 text-white flex items-center justify-between shadow-lg animate-pulse text-xs font-bold">
                     <div className="flex items-center gap-2">
@@ -1171,7 +1158,8 @@ export default function SudokuPage() {
                   )}
 
                   <div
-                    className="grid bg-[#231A4C] p-2 sm:p-3 rounded-2xl sm:rounded-3xl shadow-2xl border-4 border-purple-600/70 select-none overflow-hidden w-full max-w-[360px] sm:max-w-[420px] aspect-square mx-auto"
+                    dir="ltr"
+                    className="grid bg-[#231A4C] p-2 sm:p-2.5 rounded-2xl sm:rounded-3xl shadow-2xl border-4 border-purple-600/70 select-none overflow-hidden w-full max-w-[380px] sm:max-w-[430px] md:w-[min(100%,440px,62vh)] aspect-square mx-auto"
                     style={{
                       gridTemplateColumns: `repeat(${selectedSize}, minmax(0, 1fr))`,
                       gridTemplateRows: `repeat(${selectedSize}, minmax(0, 1fr))`,
@@ -1283,9 +1271,9 @@ export default function SudokuPage() {
                               type="button"
                               onClick={() => handleCellClick(rIdx, cIdx)}
                               className={`w-full h-full aspect-square flex items-center justify-center font-black transition-all relative border border-slate-300/60 dark:border-slate-800/80 ${cellBg} ${
-                                borderRight ? "border-r-2 sm:border-r-4 border-r-purple-950 dark:border-r-purple-400" : ""
+                                borderRight ? "border-r-[3px] sm:border-r-[4px] border-r-[#231A4C] dark:border-r-purple-400" : ""
                               } ${
-                                borderBottom ? "border-b-2 sm:border-b-4 border-b-purple-950 dark:border-b-purple-400" : ""
+                                borderBottom ? "border-b-[3px] sm:border-b-[4px] border-b-[#231A4C] dark:border-b-purple-400" : ""
                               } ${cage ? cage.colorClass : ""} ${
                                 isInitial
                                   ? "text-slate-900 dark:text-slate-100 font-black"
@@ -1326,8 +1314,8 @@ export default function SudokuPage() {
                   </div>
                 </div>
 
-                {/* Mobile & Tablet In-Canvas Quick Keypad & Tools (visible on < lg screens) */}
-                <div className="block lg:hidden space-y-2.5 pt-1 border-t border-purple-50 dark:border-purple-900/30">
+                {/* Mobile & Narrow-Screen Sticky Quick Keypad & Tools (visible on < md screens) */}
+                <div className="block md:hidden sticky bottom-2 z-20 space-y-2 p-2.5 rounded-2xl bg-white/95 dark:bg-[#1C1A3A]/95 backdrop-blur-md shadow-xl border border-purple-200/80 dark:border-purple-800/70">
                   {/* Quick Keypad Row */}
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] text-slate-500 font-bold px-1">
@@ -1341,6 +1329,7 @@ export default function SudokuPage() {
                     </div>
 
                     <div
+                      dir="ltr"
                       className="grid gap-1 sm:gap-1.5"
                       style={{
                         gridTemplateColumns: `repeat(${selectedSize}, minmax(0, 1fr))`,
@@ -1471,10 +1460,10 @@ export default function SudokuPage() {
                 )}
               </div>
 
-              {/* Right Column: Keypad & Tools on Desktop (hidden on mobile, shown on lg+) */}
-              <div className="hidden lg:block lg:col-span-5 space-y-4">
-                <div className="bg-white dark:bg-[#1C1A3A] p-4 sm:p-5 rounded-3xl shadow-xl border border-purple-100 dark:border-purple-900/50 space-y-3.5">
-                  {/* Keypad with Remaining Digits Counter - AT THE TOP OF DESKTOP SIDEBAR */}
+              {/* Side Sticky Keypad & Tools on Tablet Landscape / Rectangular / Desktop (md+) */}
+              <div className="hidden md:block md:col-span-5 md:sticky md:top-20 space-y-3.5">
+                <div className="bg-white dark:bg-[#1C1A3A] p-3.5 sm:p-4 lg:p-5 rounded-3xl shadow-xl border border-purple-100 dark:border-purple-900/50 space-y-3">
+                  {/* Keypad with Remaining Digits Counter - PINNED RIGHT BESIDE THE BOARD */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-slate-500 font-bold px-1">
                       <span className="text-slate-800 dark:text-slate-200 font-black">{isAr ? "لوحة الأرقام السريعة" : "Quick Keypad"}</span>
@@ -1487,6 +1476,7 @@ export default function SudokuPage() {
                     </div>
 
                     <div
+                      dir="ltr"
                       className="grid gap-2"
                       style={{
                         gridTemplateColumns: `repeat(${selectedSize === 4 ? 4 : 3}, minmax(0, 1fr))`,
@@ -1629,6 +1619,7 @@ export default function SudokuPage() {
                   </div>
                 )}
               </div>
+              </div>
             </div>
           )}
 
@@ -1691,6 +1682,7 @@ export default function SudokuPage() {
                   {/* 4x4 Interactive Mini Canvas */}
                   <div className="flex justify-center py-2">
                     <div
+                      dir="ltr"
                       className="grid bg-[#231A4C] p-3 rounded-3xl shadow-2xl border-4 border-purple-500/60 select-none overflow-hidden w-full max-w-[340px] aspect-square mx-auto"
                       style={{
                         gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
