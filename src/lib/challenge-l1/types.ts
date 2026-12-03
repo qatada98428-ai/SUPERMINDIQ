@@ -69,7 +69,12 @@ export type VisualComponentKind =
   | "ClockScene"
   | "QueueScene"
   | "EventCards"
-  | "ChoiceScene";
+  | "ChoiceScene"
+  | "MirrorBox"
+  | "NumberGrid"
+  | "NumberLineJump"
+  | "PerimeterLoops"
+  | "EquationStrip";
 
 /**
  * Validated visual scene specification derived strictly from question parameters.

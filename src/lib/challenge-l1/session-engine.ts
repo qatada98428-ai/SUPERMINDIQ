@@ -11,6 +11,11 @@
  */
 
 import { ALL_AXES_ORDER, GENERATORS_BY_AXIS } from "./generators/all-axes";
+import {
+  L2_TIER3_GENERATORS,
+  L2_TIER4_GENERATORS,
+  L2_TIER5_GENERATORS,
+} from "./generators/level2";
 import { NUM_SCENARIOS_BY_TEMPLATE } from "./generators/num";
 import { validateChallengeQuestion } from "./validator";
 import { createDeterministicRng } from "./prng";
@@ -65,11 +70,11 @@ export const COGNITIVE_LEVELS: readonly CognitiveLevelConfig[] = [
     durationMinutes: 60,
     perTierCount: 8,
     totalPoints: 96,
-    ready: false,
+    ready: true,
     accentGradient:
-      "from-[#FFFBF0] via-white to-[#FFF1D6] dark:from-[#2B2219] dark:via-[#1C1936] dark:to-[#2F2418] border-amber-200/80 dark:border-amber-700/40",
+      "from-[#FFFBF0] via-white to-[#FFF1D6] dark:from-[#2B2219] dark:via-[#1C1936] dark:to-[#2F2418] border-amber-400/80 dark:border-amber-500/60",
     badgeStyle:
-      "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200",
+      "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200",
   },
   {
     id: 3,
@@ -142,12 +147,13 @@ function toStudentItem(
 }
 
 /**
- * Generates a fresh, verified 24-question Kangaroo-calibrated Level 1 session:
+ * Generates a fresh, verified 24-question Kangaroo-calibrated session for Level 1 or Level 2:
  * - 8 easy (3 pts) + 8 medium (4 pts) + 8 hard (5 pts) = 96 total points
- * - All 8 cognitive axes represented equally (3 distinct templates per axis, 0 repeats)
+ * - ZERO repeated templates inside any 24-question round
  */
 export function buildCognitiveChallengeSession(
-  questionCount = 24
+  questionCount = 24,
+  levelId: 1 | 2 | 3 | 4 = 1
 ): StudentChallengeItem[] {
   const entropy = `${Date.now().toString(36)}-${Math.random()
     .toString(36)
@@ -155,31 +161,41 @@ export function buildCognitiveChallengeSession(
   const rng = createDeterministicRng({
     seed: entropy,
     version: "2.0.0",
-    templateId: "KANGAROO-L1-SESSION",
+    templateId: `KANGAROO-L${levelId}-SESSION`,
     scenarioId: "balanced-24",
   });
 
-  // For each of the 8 axes, pick 3 distinct templates and assign 1 to each tier (3, 4, 5 pts)
-  const tierSlots: Record<ChallengePoints, TemplateGeneratorModule[]> = {
-    3: [],
-    4: [],
-    5: [],
-  };
+  let plan: { mod: TemplateGeneratorModule; points: ChallengePoints }[];
 
-  for (const axis of ALL_AXES_ORDER) {
-    const axisModules = GENERATORS_BY_AXIS[axis];
-    const pickedThree = rng.sample(axisModules, 3);
-    tierSlots[3].push(pickedThree[0]);
-    tierSlots[4].push(pickedThree[1]);
-    tierSlots[5].push(pickedThree[2]);
+  if (levelId === 2) {
+    // Level 2 (Grades 3 & 4 — Ecolier): 8 distinct 3-pt + 8 distinct 4-pt + 8 distinct 5-pt
+    plan = [
+      ...rng.shuffle([...L2_TIER3_GENERATORS]).map((mod) => ({ mod, points: 3 as const })),
+      ...rng.shuffle([...L2_TIER4_GENERATORS]).map((mod) => ({ mod, points: 4 as const })),
+      ...rng.shuffle([...L2_TIER5_GENERATORS]).map((mod) => ({ mod, points: 5 as const })),
+    ].slice(0, questionCount);
+  } else {
+    // Level 1 (Grades 1 & 2 — Pre-Ecolier): 3 distinct templates × 8 axes
+    const tierSlots: Record<ChallengePoints, TemplateGeneratorModule[]> = {
+      3: [],
+      4: [],
+      5: [],
+    };
+
+    for (const axis of ALL_AXES_ORDER) {
+      const axisModules = GENERATORS_BY_AXIS[axis];
+      const pickedThree = rng.sample(axisModules, 3);
+      tierSlots[3].push(pickedThree[0]);
+      tierSlots[4].push(pickedThree[1]);
+      tierSlots[5].push(pickedThree[2]);
+    }
+
+    plan = [
+      ...rng.shuffle(tierSlots[3]).map((mod) => ({ mod, points: 3 as const })),
+      ...rng.shuffle(tierSlots[4]).map((mod) => ({ mod, points: 4 as const })),
+      ...rng.shuffle(tierSlots[5]).map((mod) => ({ mod, points: 5 as const })),
+    ].slice(0, questionCount);
   }
-
-  // Build ordered 24-question plan: 8 Easy (3pt), then 8 Medium (4pt), then 8 Hard (5pt)
-  const plan: { mod: TemplateGeneratorModule; points: ChallengePoints }[] = [
-    ...rng.shuffle(tierSlots[3]).map((mod) => ({ mod, points: 3 as const })),
-    ...rng.shuffle(tierSlots[4]).map((mod) => ({ mod, points: 4 as const })),
-    ...rng.shuffle(tierSlots[5]).map((mod) => ({ mod, points: 5 as const })),
-  ].slice(0, questionCount);
 
   const usedFingerprints = new Set<string>();
   const items: StudentChallengeItem[] = [];

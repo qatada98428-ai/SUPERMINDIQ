@@ -43,6 +43,18 @@ import {
   ChoiceScene,
   isValidChoiceSceneData,
 } from "./LogicTimeScenes";
+import {
+  MirrorBoxScene,
+  isValidMirrorBoxData,
+  NumberGridScene,
+  isValidNumberGridData,
+  NumberLineJumpScene,
+  isValidNumberLineJumpData,
+  PerimeterLoopsScene,
+  isValidPerimeterLoopsData,
+  EquationStripScene,
+  isValidEquationStripData,
+} from "./Level2Scenes";
 import { AlertTriangle } from "lucide-react";
 
 export interface VisualSceneRendererProps {
@@ -177,6 +189,41 @@ export function VisualSceneRenderer({
       case "ChoiceScene":
         return isValidChoiceSceneData(visual.data) ? (
           <ChoiceScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "MirrorBox":
+        return isValidMirrorBoxData(visual.data) ? (
+          <MirrorBoxScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "NumberGrid":
+        return isValidNumberGridData(visual.data) ? (
+          <NumberGridScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "NumberLineJump":
+        return isValidNumberLineJumpData(visual.data) ? (
+          <NumberLineJumpScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "PerimeterLoops":
+        return isValidPerimeterLoopsData(visual.data) ? (
+          <PerimeterLoopsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "EquationStrip":
+        return isValidEquationStripData(visual.data) ? (
+          <EquationStripScene data={visual.data} lang={lang} />
         ) : (
           <InvalidVisualNotice />
         );

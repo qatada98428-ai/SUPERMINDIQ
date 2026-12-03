@@ -115,7 +115,10 @@ export function CognitiveGamePlayer({
   const startTraining = useCallback(
     (chosenMode: TrainingMode, level: CognitiveLevelConfig) => {
       playFx("pop");
-      const generated = buildCognitiveChallengeSession(level.questionCount);
+      const generated = buildCognitiveChallengeSession(
+        level.questionCount,
+        level.id
+      );
       setMode(chosenMode);
       setSelectedLevel(level);
       setQuestions(generated);
@@ -306,7 +309,9 @@ export function CognitiveGamePlayer({
                   <span className="inline-flex items-center gap-2">
                     <Play className="w-4 h-4 fill-current" />
                     <span>
-                      {isEn ? "Enter Level 1" : "دخول المستوى الأول"}
+                      {isEn
+                        ? `Enter ${lvl.titleEn}`
+                        : `دخول ${lvl.titleAr}`}
                     </span>
                   </span>
                   <NextArrow className="w-4 h-4" />
