@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   Shuffle,
   Lightbulb,
@@ -15,6 +16,7 @@ import {
   Code2,
   Sparkles,
   BookOpen,
+  ArrowRight,
 } from "lucide-react";
 import type {
   ChallengeExplanation,
@@ -229,17 +231,25 @@ export default function NumDevPreviewClient({
     <div className="max-w-6xl mx-auto px-3 sm:px-6 py-6 space-y-5">
       {/* Isolated Local Dev Banner */}
       <div className="clay-card p-4 sm:p-5 bg-gradient-to-l from-[#FFF8E6] via-white to-[#F2EEFF] dark:from-[#261E3A] dark:via-[#1B1838] dark:to-[#1F1A45] border-2 border-amber-400/60 dark:border-amber-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
+            <Link
+              href="/intelligence"
+              onClick={() => playFx("pop")}
+              className="clay-pill px-3 py-1 text-xs font-black text-brand-700 dark:text-brand-200 inline-flex items-center gap-1 hover:text-brand-600"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>العودة لقسم أسئلة الذكاء</span>
+            </Link>
             <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
-              بيئة معاينة تطويرية محلية فقط (محجوبة بـ 404 في الإنتاج)
+              المستوى الأول الجديد — نسخة تجريبية (محلي فقط)
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200 text-[11px] font-black">
               الدفعة 2 — محور NUM (5 قوالب)
             </span>
           </div>
           <h1 className="text-lg sm:text-2xl font-black text-[#1E1B3A] dark:text-white">
-            معاينة قوالب SUPER MIND CHALLENGE — المستوى الأول (L1)
+            SUPER MIND CHALLENGE — المستوى الأول الجديد (نسخة تجريبية)
           </h1>
         </div>
 

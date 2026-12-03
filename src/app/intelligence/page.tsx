@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Clock, CheckCircle2, GraduationCap, ArrowLeft } from "lucide-react";
+import { Clock, CheckCircle2, GraduationCap, ArrowLeft, Sparkles, FlaskConical } from "lucide-react";
 import { INTELLIGENCE_BRANCHES } from "@/lib/kangaroo-data";
 import ClayIcon from "@/components/design-system/ClayIcon";
 import { ClayActionCircle } from "@/components/design-system/ClayMotion";
@@ -11,6 +11,13 @@ import ModuleLockedGate from "@/components/common/ModuleLockedGate";
 
 export default function IntelligencePage() {
   const { playFx } = useApp();
+  const [isLocalHost, setIsLocalHost] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const h = window.location.hostname.toLowerCase();
+    setIsLocalHost(h === "localhost" || h === "127.0.0.1" || h === "::1");
+  }, []);
 
   return (
     <ModuleLockedGate moduleId="intelligence" moduleNameAr="أسئلة وتحديات الذكاء" moduleIcon="🧩">
@@ -46,6 +53,18 @@ export default function IntelligencePage() {
                 <span>بدء تدريب الذكاء الشامل</span>
                 <ArrowLeft className="w-4 h-4" />
               </Link>
+
+              {isLocalHost && (
+                <Link
+                  href="/intelligence/challenge-l1/dev-preview"
+                  onClick={() => playFx("pop")}
+                  className="px-6 py-3.5 rounded-2xl bg-white/95 text-[#261E58] hover:bg-white font-black text-sm sm:text-base inline-flex items-center gap-2.5 shadow-lg border-2 border-amber-300 transition-transform hover:-translate-y-0.5 active:scale-95"
+                >
+                  <FlaskConical className="w-4 h-4 text-brand-600" />
+                  <span>المستوى الأول الجديد — نسخة تجريبية</span>
+                  <ArrowLeft className="w-4 h-4 text-brand-600" />
+                </Link>
+              )}
             </div>
           </div>
 
@@ -55,6 +74,67 @@ export default function IntelligencePage() {
           </div>
         </div>
       </div>
+
+      {/* Temporary Local-Only Entry Card for SUPER MIND CHALLENGE L1 (Batch 2 NUM) */}
+      {isLocalHost && (
+        <div className="clay-card p-6 sm:p-7 bg-gradient-to-l from-[#FFF8E6] via-white to-[#F2EEFF] dark:from-[#261E3A] dark:via-[#1C1A3A] dark:to-[#221B4D] border-2 border-amber-400/80 dark:border-amber-500/50 shadow-xl">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 text-right">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-xs">
+                  <FlaskConical className="w-3.5 h-3.5" />
+                  <span>مدخل معاينة محلي مؤقت</span>
+                </span>
+                <span className="px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200 text-xs font-black">
+                  SUPER MIND CHALLENGE • الصف 1 و 2 ابتدائي
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-black">
+                  الدفعة 2 — محور التفكير العددي (NUM)
+                </span>
+              </div>
+
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-[#1E1B3A] dark:text-white flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
+                  <span>المستوى الأول الجديد — نسخة تجريبية</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-[#5E5985] dark:text-[#C5BFEE] mt-1 leading-relaxed max-w-3xl">
+                  جرّب الآن القوالب الرياضية الخمسة الجديدة بالرسومات التفاعلية الديناميكية (الميزان، سلال الفواكه، السيارات، الروبوتات، والخراف والعصافير) مع 15 سيناريو متجدداً و3 مستويات صعوبة وتلميحات متدرجة وشرح خطوة بخطوة، دون المساس بالبنك القديم.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {[
+                  "L1-NUM-01 مقارنة الأعداد",
+                  "L1-NUM-02 المجهول بالميزان",
+                  "L1-NUM-03 المجموع والفرق",
+                  "L1-NUM-04 التوزيع والباقي",
+                  "L1-NUM-05 مجموعتان",
+                ].map((label) => (
+                  <span
+                    key={label}
+                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#242146] border border-[#E3DEF9] dark:border-[#393372] text-[11px] font-extrabold text-[#3F3A66] dark:text-[#E2DFF7]"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="shrink-0">
+              <Link
+                href="/intelligence/challenge-l1/dev-preview"
+                onClick={() => playFx("pop")}
+                className="clay-btn-purple px-6 py-4 font-black text-sm sm:text-base inline-flex items-center justify-center gap-2.5 w-full lg:w-auto shadow-lg"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>دخول المستوى الأول الجديد — نسخة تجريبية</span>
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Grade Level Branches */}
       <div className="space-y-6">
