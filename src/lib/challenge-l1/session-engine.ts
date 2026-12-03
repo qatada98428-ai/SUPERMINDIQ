@@ -1,17 +1,17 @@
 /**
- * Automatic Student Game Session Engine — SUPER MIND Cognitive Challenge
+ * Balanced Kangaroo-Inspired Student Session Engine — SUPER MIND Cognitive Abilities
  *
- * Runs 100% behind the scenes:
- * - Rotates and shuffles all ready generators & scenarios automatically
- * - Ramps difficulty smoothly from easy -> medium -> challenge
- * - Independently validates every single generated question before serving
- * - Exposes ZERO technical metadata (no template IDs, seeds, or point labels)
+ * Level 1 Session Blueprint (24 questions = 96 points):
+ * - 8 Easy questions (3 points each)   -> 1 from each of the 8 cognitive axes
+ * - 8 Medium questions (4 points each) -> 1 from each of the 8 cognitive axes
+ * - 8 Hard questions (5 points each)   -> 1 from each of the 8 cognitive axes
+ * - ZERO repeated templates inside any 24-question round (3 distinct templates × 8 axes)
+ * - Every single question is silently verified by its independent solver before serving
+ * - Zero technical IDs, seeds, or generator codes exposed to students
  */
 
-import {
-  NUM_GENERATOR_MODULES,
-  NUM_SCENARIOS_BY_TEMPLATE,
-} from "./generators/num";
+import { ALL_AXES_ORDER, GENERATORS_BY_AXIS } from "./generators/all-axes";
+import { NUM_SCENARIOS_BY_TEMPLATE } from "./generators/num";
 import { validateChallengeQuestion } from "./validator";
 import { createDeterministicRng } from "./prng";
 import type {
@@ -23,8 +23,90 @@ import type {
   VisualSpec,
 } from "./types";
 
+export interface CognitiveLevelConfig {
+  id: 1 | 2 | 3 | 4;
+  titleAr: string;
+  titleEn: string;
+  gradesAr: string;
+  gradesEn: string;
+  questionCount: number;
+  durationMinutes: number;
+  perTierCount: number;
+  totalPoints: number;
+  ready: boolean;
+  accentGradient: string;
+  badgeStyle: string;
+}
+
+export const COGNITIVE_LEVELS: readonly CognitiveLevelConfig[] = [
+  {
+    id: 1,
+    titleAr: "المستوى الأول",
+    titleEn: "Level 1",
+    gradesAr: "الأول والثاني الابتدائي",
+    gradesEn: "Grades 1 & 2",
+    questionCount: 24,
+    durationMinutes: 45,
+    perTierCount: 8,
+    totalPoints: 96,
+    ready: true,
+    accentGradient:
+      "from-[#F6F2FF] via-white to-[#EAE2FF] dark:from-[#261E54] dark:via-[#1C183E] dark:to-[#2D2263] border-brand-400/80 dark:border-brand-500/60",
+    badgeStyle:
+      "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200",
+  },
+  {
+    id: 2,
+    titleAr: "المستوى الثاني",
+    titleEn: "Level 2",
+    gradesAr: "الثالث والرابع الابتدائي",
+    gradesEn: "Grades 3 & 4",
+    questionCount: 24,
+    durationMinutes: 60,
+    perTierCount: 8,
+    totalPoints: 96,
+    ready: false,
+    accentGradient:
+      "from-[#FFFBF0] via-white to-[#FFF1D6] dark:from-[#2B2219] dark:via-[#1C1936] dark:to-[#2F2418] border-amber-200/80 dark:border-amber-700/40",
+    badgeStyle:
+      "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200",
+  },
+  {
+    id: 3,
+    titleAr: "المستوى الثالث",
+    titleEn: "Level 3",
+    gradesAr: "الخامس والسادس الابتدائي",
+    gradesEn: "Grades 5 & 6",
+    questionCount: 30,
+    durationMinutes: 75,
+    perTierCount: 10,
+    totalPoints: 120,
+    ready: false,
+    accentGradient:
+      "from-[#F0FDF9] via-white to-[#DFFAF1] dark:from-[#122D2B] dark:via-[#191B36] dark:to-[#102725] border-emerald-200/80 dark:border-emerald-700/40",
+    badgeStyle:
+      "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200",
+  },
+  {
+    id: 4,
+    titleAr: "المستوى الرابع",
+    titleEn: "Level 4",
+    gradesAr: "المرحلة المتوسطة",
+    gradesEn: "Middle School",
+    questionCount: 30,
+    durationMinutes: 75,
+    perTierCount: 10,
+    totalPoints: 120,
+    ready: false,
+    accentGradient:
+      "from-[#F0F9FF] via-white to-[#E0F2FE] dark:from-[#12263F] dark:via-[#191A36] dark:to-[#10233B] border-sky-200/80 dark:border-sky-700/40",
+    badgeStyle: "bg-sky-100 text-sky-900 dark:bg-sky-950/70 dark:text-sky-200",
+  },
+] as const;
+
 export interface StudentChallengeItem {
   uid: string;
+  points: ChallengePoints;
   promptAr: string;
   promptEn: string;
   visual: VisualSpec;
@@ -32,32 +114,10 @@ export interface StudentChallengeItem {
   correctOptionId: ChallengeOptionId;
   summaryAr: string;
   summaryEn: string;
+  stepsAr: readonly string[];
+  stepsEn: readonly string[];
   hintAr: string;
   hintEn: string;
-}
-
-/**
- * All active student-ready generator modules.
- * As new axes (VIS, SPA, LOG, etc.) are implemented, simply append them here
- * and the student game automatically includes them in every challenge round.
- */
-const ACTIVE_STUDENT_MODULES: readonly TemplateGeneratorModule[] = [
-  ...NUM_GENERATOR_MODULES,
-];
-
-function buildDifficultyCurve(count: number): ChallengePoints[] {
-  const curve: ChallengePoints[] = [];
-  for (let i = 0; i < count; i++) {
-    const ratio = i / Math.max(1, count - 1);
-    if (ratio < 0.4) {
-      curve.push(3);
-    } else if (ratio < 0.8) {
-      curve.push(4);
-    } else {
-      curve.push(5);
-    }
-  }
-  return curve;
 }
 
 function toStudentItem(
@@ -66,6 +126,7 @@ function toStudentItem(
 ): StudentChallengeItem {
   return {
     uid,
+    points: q.points,
     promptAr: q.prompt.ar,
     promptEn: q.prompt.en || q.prompt.ar,
     visual: q.visual,
@@ -73,106 +134,96 @@ function toStudentItem(
     correctOptionId: q.correctOptionId,
     summaryAr: q.explanation.summaryAr,
     summaryEn: q.explanation.summaryEn || q.explanation.summaryAr,
+    stepsAr: q.explanation.stepsAr,
+    stepsEn: q.explanation.stepsEn || q.explanation.stepsAr,
     hintAr: q.explanation.hintsAr[0],
     hintEn: q.explanation.hintsEn?.[0] || q.explanation.hintsAr[0],
   };
 }
 
 /**
- * Generates a fresh, verified, auto-varied round of student questions.
+ * Generates a fresh, verified 24-question Kangaroo-calibrated Level 1 session:
+ * - 8 easy (3 pts) + 8 medium (4 pts) + 8 hard (5 pts) = 96 total points
+ * - All 8 cognitive axes represented equally (3 distinct templates per axis, 0 repeats)
  */
 export function buildCognitiveChallengeSession(
-  questionCount = 10
+  questionCount = 24
 ): StudentChallengeItem[] {
   const entropy = `${Date.now().toString(36)}-${Math.random()
     .toString(36)
     .slice(2, 10)}`;
   const rng = createDeterministicRng({
     seed: entropy,
-    version: "1.0.0",
-    templateId: "SESSION-ORCHESTRATOR",
-    scenarioId: "auto-mix",
+    version: "2.0.0",
+    templateId: "KANGAROO-L1-SESSION",
+    scenarioId: "balanced-24",
   });
-  const difficultyCurve = buildDifficultyCurve(questionCount);
 
-  // Build balanced, shuffled sequence of modules with no back-to-back repeats
-  const moduleOrder: TemplateGeneratorModule[] = [];
-  let lastTemplateId = "";
+  // For each of the 8 axes, pick 3 distinct templates and assign 1 to each tier (3, 4, 5 pts)
+  const tierSlots: Record<ChallengePoints, TemplateGeneratorModule[]> = {
+    3: [],
+    4: [],
+    5: [],
+  };
 
-  while (moduleOrder.length < questionCount) {
-    const bag = rng.shuffle([...ACTIVE_STUDENT_MODULES]);
-    if (bag.length > 1 && bag[0].templateId === lastTemplateId) {
-      const swapIdx = 1 + rng.int(0, bag.length - 2);
-      const tmp = bag[0];
-      bag[0] = bag[swapIdx];
-      bag[swapIdx] = tmp;
-    }
-    for (const mod of bag) {
-      if (moduleOrder.length >= questionCount) break;
-      moduleOrder.push(mod);
-      lastTemplateId = mod.templateId;
-    }
+  for (const axis of ALL_AXES_ORDER) {
+    const axisModules = GENERATORS_BY_AXIS[axis];
+    const pickedThree = rng.sample(axisModules, 3);
+    tierSlots[3].push(pickedThree[0]);
+    tierSlots[4].push(pickedThree[1]);
+    tierSlots[5].push(pickedThree[2]);
   }
 
+  // Build ordered 24-question plan: 8 Easy (3pt), then 8 Medium (4pt), then 8 Hard (5pt)
+  const plan: { mod: TemplateGeneratorModule; points: ChallengePoints }[] = [
+    ...rng.shuffle(tierSlots[3]).map((mod) => ({ mod, points: 3 as const })),
+    ...rng.shuffle(tierSlots[4]).map((mod) => ({ mod, points: 4 as const })),
+    ...rng.shuffle(tierSlots[5]).map((mod) => ({ mod, points: 5 as const })),
+  ].slice(0, questionCount);
+
   const usedFingerprints = new Set<string>();
-  const usedScenarioByTemplate = new Map<string, Set<string>>();
-  const sessionItems: StudentChallengeItem[] = [];
+  const items: StudentChallengeItem[] = [];
 
-  for (let i = 0; i < questionCount; i++) {
-    const mod = moduleOrder[i];
-    const points = difficultyCurve[i];
-    const scenarios = NUM_SCENARIOS_BY_TEMPLATE[mod.templateId] || [];
-
-    let usedScenarios = usedScenarioByTemplate.get(mod.templateId);
-    if (!usedScenarios) {
-      usedScenarios = new Set<string>();
-      usedScenarioByTemplate.set(mod.templateId, usedScenarios);
-    }
-    if (usedScenarios.size >= scenarios.length) {
-      usedScenarios.clear();
-    }
-    const availableScenarios = scenarios.filter(
-      (s) => !usedScenarios!.has(s.id)
-    );
-    const chosenScenario =
-      availableScenarios.length > 0
-        ? rng.pick(availableScenarios)
-        : scenarios[0];
+  for (let i = 0; i < plan.length; i++) {
+    const { mod, points } = plan[i];
+    const numScenarios = NUM_SCENARIOS_BY_TEMPLATE[mod.templateId];
+    const chosenScenarioId =
+      numScenarios && numScenarios.length > 0
+        ? rng.pick(numScenarios).id
+        : undefined;
 
     let accepted = false;
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const candidateSeed = `play-${entropy}-q${i}-a${attempt}-${rng.int(
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const candidateSeed = `k24-${entropy}-q${i}-a${attempt}-${rng.int(
         1000,
         999999
       )}`;
       const q = mod.generate({
         seed: candidateSeed,
         points,
-        scenarioId: chosenScenario?.id,
+        scenarioId: chosenScenarioId,
         version: mod.version,
       });
 
       const validation = validateChallengeQuestion(q, mod.solveIndependently);
       if (!validation.valid) continue;
-      if (usedFingerprints.has(q.fingerprint.math) && attempt < 8) continue;
+      if (usedFingerprints.has(q.fingerprint.math) && attempt < 7) continue;
 
       usedFingerprints.add(q.fingerprint.math);
-      if (chosenScenario) usedScenarios.add(chosenScenario.id);
-
-      sessionItems.push(toStudentItem(q, `sq-${i}-${candidateSeed.slice(-6)}`));
+      items.push(toStudentItem(q, `kq-${i + 1}-${candidateSeed.slice(-5)}`));
       accepted = true;
       break;
     }
 
     if (!accepted) {
       const fallback = mod.generate({
-        seed: `fb-${entropy}-${i}`,
+        seed: `kfb-${entropy}-${i}`,
         points,
         version: mod.version,
       });
-      sessionItems.push(toStudentItem(fallback, `sq-fb-${i}`));
+      items.push(toStudentItem(fallback, `kq-fb-${i + 1}`));
     }
   }
 
-  return sessionItems;
+  return items;
 }

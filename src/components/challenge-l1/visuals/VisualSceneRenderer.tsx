@@ -5,6 +5,44 @@ import type { VisualSpec } from "@/lib/challenge-l1/types";
 import { VisualSceneShell } from "./VisualSceneShell";
 import { BalanceScene, isValidBalanceSceneData } from "./BalanceScene";
 import { CountGroupScene, isValidCountGroupData } from "./CountGroupScene";
+import {
+  PatternStripScene,
+  isValidPatternStripData,
+} from "./PatternStripScene";
+import { ShapeGridScene, isValidShapeGridData } from "./ShapeGridScene";
+import { VoxelScene, isValidVoxelSceneData } from "./VoxelScene";
+import {
+  PolygonScene,
+  isValidPolygonSceneData,
+  LayerScene,
+  isValidLayerSceneData,
+} from "./GeometryScenes";
+import {
+  RulerScene,
+  isValidRulerSceneData,
+  WeightComparisonScene,
+  isValidWeightComparisonData,
+  StackScene,
+  isValidStackSceneData,
+} from "./MeasurementScenes";
+import {
+  MotionScene,
+  isValidMotionSceneData,
+  GraphScene,
+  isValidGraphSceneData,
+} from "./PathScenes";
+import {
+  SetScene,
+  isValidSetSceneData,
+  ClockScene,
+  isValidClockSceneData,
+  QueueScene,
+  isValidQueueSceneData,
+  EventCardsScene,
+  isValidEventCardsData,
+  ChoiceScene,
+  isValidChoiceSceneData,
+} from "./LogicTimeScenes";
 import { AlertTriangle } from "lucide-react";
 
 export interface VisualSceneRendererProps {
@@ -15,7 +53,7 @@ export interface VisualSceneRendererProps {
 
 /**
  * Central Fail-Closed Visual Dispatcher for SUPER MIND CHALLENGE L1.
- * Rejects malformed or mismatched scene data rather than showing misleading math.
+ * Supports all 8 axes' visual renderers and rejects malformed data cleanly.
  */
 export function VisualSceneRenderer({
   visual,
@@ -23,21 +61,129 @@ export function VisualSceneRenderer({
   className = "",
 }: VisualSceneRendererProps) {
   const renderInner = () => {
-    if (visual.component === "Balance") {
-      if (!isValidBalanceSceneData(visual.data)) {
-        return <InvalidVisualNotice />;
-      }
-      return <BalanceScene data={visual.data} lang={lang} />;
-    }
+    switch (visual.component) {
+      case "Balance":
+        return isValidBalanceSceneData(visual.data) ? (
+          <BalanceScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
 
-    if (visual.component === "CountGroup") {
-      if (!isValidCountGroupData(visual.data)) {
-        return <InvalidVisualNotice />;
-      }
-      return <CountGroupScene data={visual.data} lang={lang} />;
-    }
+      case "CountGroup":
+        return isValidCountGroupData(visual.data) ? (
+          <CountGroupScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
 
-    return <InvalidVisualNotice />;
+      case "PatternStrip":
+        return isValidPatternStripData(visual.data) ? (
+          <PatternStripScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "ShapeGrid":
+        return isValidShapeGridData(visual.data) ? (
+          <ShapeGridScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "VoxelScene":
+        return isValidVoxelSceneData(visual.data) ? (
+          <VoxelScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "PolygonScene":
+        return isValidPolygonSceneData(visual.data) ? (
+          <PolygonScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "LayerScene":
+        return isValidLayerSceneData(visual.data) ? (
+          <LayerScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "RulerScene":
+        return isValidRulerSceneData(visual.data) ? (
+          <RulerScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "WeightComparison":
+        return isValidWeightComparisonData(visual.data) ? (
+          <WeightComparisonScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "StackScene":
+        return isValidStackSceneData(visual.data) ? (
+          <StackScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "MotionScene":
+        return isValidMotionSceneData(visual.data) ? (
+          <MotionScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "GraphScene":
+        return isValidGraphSceneData(visual.data) ? (
+          <GraphScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "SetScene":
+        return isValidSetSceneData(visual.data) ? (
+          <SetScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "ClockScene":
+        return isValidClockSceneData(visual.data) ? (
+          <ClockScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "QueueScene":
+        return isValidQueueSceneData(visual.data) ? (
+          <QueueScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "EventCards":
+        return isValidEventCardsData(visual.data) ? (
+          <EventCardsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "ChoiceScene":
+        return isValidChoiceSceneData(visual.data) ? (
+          <ChoiceScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      default:
+        return <InvalidVisualNotice />;
+    }
   };
 
   return (

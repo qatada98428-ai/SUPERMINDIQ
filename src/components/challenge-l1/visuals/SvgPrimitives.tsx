@@ -41,6 +41,23 @@ export interface ChallengeGlyphProps {
 const EXTRA_LABELS: Record<string, { labelAr: string; defaultFill: string }> = {
   bicycle: { labelAr: "دراجة هوائية", defaultFill: "#10B981" },
   tricycle: { labelAr: "دراجة ثلاثية", defaultFill: "#F97316" },
+  star: { labelAr: "نجمة", defaultFill: "#F59E0B" },
+  diamond: { labelAr: "معين", defaultFill: "#10B981" },
+  heart: { labelAr: "قلب", defaultFill: "#F43F5E" },
+  cat: { labelAr: "قطة", defaultFill: "#FB923C" },
+  bunny: { labelAr: "أرنب", defaultFill: "#F472B6" },
+  bear: { labelAr: "دب", defaultFill: "#B45309" },
+  duck: { labelAr: "بطة", defaultFill: "#FACC15" },
+  bee: { labelAr: "نحلة", defaultFill: "#FBBF24" },
+  flower: { labelAr: "زهرة", defaultFill: "#EC4899" },
+  rocket: { labelAr: "صاروخ", defaultFill: "#6344F5" },
+  house: { labelAr: "بيت", defaultFill: "#3B82F6" },
+  tree: { labelAr: "شجرة", defaultFill: "#16A34A" },
+  "ice-cream": { labelAr: "مثلجات", defaultFill: "#F472B6" },
+  tshirt: { labelAr: "قميص", defaultFill: "#3B82F6" },
+  hat: { labelAr: "قبعة", defaultFill: "#8B5CF6" },
+  kid: { labelAr: "طفل", defaultFill: "#6344F5" },
+  chest: { labelAr: "صندوق كنز", defaultFill: "#D97706" },
 };
 
 /**
@@ -455,6 +472,202 @@ export function ChallengeGlyph({
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
+        );
+
+      case "star":
+        return (
+          <polygon
+            points="32,7 39.5,22.5 56.5,25 44.2,37 47.2,54 32,45.8 16.8,54 19.8,37 7.5,25 24.5,22.5"
+            fill={color}
+            stroke={stroke}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+        );
+
+      case "diamond":
+        return (
+          <>
+            <polygon
+              points="32,8 55,32 32,56 9,32"
+              fill={color}
+              stroke={stroke}
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            <polygon points="32,16 44,32 32,40 20,32" fill="#FFFFFF" fillOpacity="0.25" />
+          </>
+        );
+
+      case "heart":
+        return (
+          <path
+            d="M32 54 C14 42 8 31 11 21 C14 13 24 12 32 21 C40 12 50 13 53 21 C56 31 50 42 32 54 Z"
+            fill={color}
+            stroke={stroke}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+        );
+
+      case "cat":
+        return (
+          <>
+            <ellipse cx="32" cy="57" rx="16" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            <polygon points="15,27 14,10 27,20" fill={color} stroke={stroke} strokeWidth="2.2" strokeLinejoin="round" />
+            <polygon points="49,27 50,10 37,20" fill={color} stroke={stroke} strokeWidth="2.2" strokeLinejoin="round" />
+            <circle cx="32" cy="35" r="19" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <circle cx="25" cy="33" r="2.8" fill="#1E1B3A" />
+            <circle cx="39" cy="33" r="2.8" fill="#1E1B3A" />
+            <polygon points="29,39 35,39 32,43" fill="#FB7185" stroke={stroke} strokeWidth="1.4" />
+            <path d="M11 38 H21 M11 43 H21 M43 38 H53 M43 43 H53" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" />
+          </>
+        );
+
+      case "bunny":
+        return (
+          <>
+            <ellipse cx="32" cy="57" rx="15" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            <ellipse cx="24" cy="18" rx="5.5" ry="13" fill="#FFF1F5" stroke={stroke} strokeWidth="2.2" />
+            <ellipse cx="40" cy="18" rx="5.5" ry="13" fill="#FFF1F5" stroke={stroke} strokeWidth="2.2" />
+            <ellipse cx="24" cy="19" rx="2.5" ry="8" fill="#F9A8D4" />
+            <ellipse cx="40" cy="19" rx="2.5" ry="8" fill="#F9A8D4" />
+            <circle cx="32" cy="39" r="16" fill="#FFFFFF" stroke={stroke} strokeWidth="2.4" />
+            <circle cx="26" cy="37" r="2.5" fill="#1E1B3A" />
+            <circle cx="38" cy="37" r="2.5" fill="#1E1B3A" />
+            <circle cx="32" cy="42" r="2.5" fill="#F472B6" />
+          </>
+        );
+
+      case "bear":
+        return (
+          <>
+            <ellipse cx="32" cy="57" rx="16" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            <circle cx="17" cy="19" r="7" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="47" cy="19" r="7" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="32" cy="36" r="19" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <ellipse cx="32" cy="42" rx="9" ry="7" fill="#FDE68A" stroke={stroke} strokeWidth="1.6" />
+            <circle cx="25" cy="32" r="2.6" fill="#1E1B3A" />
+            <circle cx="39" cy="32" r="2.6" fill="#1E1B3A" />
+            <ellipse cx="32" cy="39" rx="3.4" ry="2.2" fill="#1E1B3A" />
+          </>
+        );
+
+      case "duck":
+        return (
+          <>
+            <ellipse cx="32" cy="57" rx="16" ry="3" fill="#1E1B3A" fillOpacity="0.13" />
+            <ellipse cx="28" cy="41" rx="17" ry="12" fill="#FACC15" stroke={stroke} strokeWidth="2.3" />
+            <circle cx="39" cy="24" r="11" fill="#FDE047" stroke={stroke} strokeWidth="2.3" />
+            <ellipse cx="52" cy="26" rx="6" ry="3.2" fill="#F97316" stroke={stroke} strokeWidth="2" />
+            <circle cx="42" cy="22" r="2.3" fill="#1E1B3A" />
+          </>
+        );
+
+      case "bee":
+        return (
+          <>
+            <ellipse cx="27" cy="20" rx="8" ry="10" fill="#E0F2FE" stroke={stroke} strokeWidth="2" />
+            <ellipse cx="37" cy="20" rx="8" ry="10" fill="#E0F2FE" stroke={stroke} strokeWidth="2" />
+            <ellipse cx="32" cy="37" rx="18" ry="13" fill="#FACC15" stroke={stroke} strokeWidth="2.4" />
+            <path d="M25 25 V49 M34 24 V50" stroke="#1E1B3A" strokeWidth="4.2" />
+            <circle cx="43" cy="34" r="2.4" fill="#1E1B3A" />
+          </>
+        );
+
+      case "flower":
+        return (
+          <>
+            <circle cx="32" cy="16" r="9" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="47" cy="27" r="9" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="42" cy="45" r="9" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="22" cy="45" r="9" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="17" cy="27" r="9" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="32" cy="32" r="9.5" fill="#FACC15" stroke={stroke} strokeWidth="2.2" />
+          </>
+        );
+
+      case "rocket":
+        return (
+          <>
+            <polygon points="16,42 24,33 24,49" fill="#F43F5E" stroke={stroke} strokeWidth="2" />
+            <polygon points="48,42 40,33 40,49" fill="#F43F5E" stroke={stroke} strokeWidth="2" />
+            <path d="M32 8 C42 16 44 30 41 48 H23 C20 30 22 16 32 8 Z" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <circle cx="32" cy="27" r="6" fill="#E0F2FE" stroke={stroke} strokeWidth="2" />
+            <polygon points="27,48 37,48 32,58" fill="#F59E0B" stroke={stroke} strokeWidth="1.8" />
+          </>
+        );
+
+      case "house":
+        return (
+          <>
+            <polygon points="32,8 56,28 8,28" fill="#F43F5E" stroke={stroke} strokeWidth="2.4" strokeLinejoin="round" />
+            <rect x="13" y="28" width="38" height="27" rx="3" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <rect x="27" y="38" width="10" height="17" rx="2" fill="#FDE68A" stroke={stroke} strokeWidth="2" />
+            <rect x="17" y="33" width="7" height="7" rx="1.5" fill="#E0F2FE" stroke={stroke} strokeWidth="1.6" />
+          </>
+        );
+
+      case "tree":
+        return (
+          <>
+            <rect x="27" y="39" width="10" height="17" rx="2" fill="#92400E" stroke={stroke} strokeWidth="2.2" />
+            <circle cx="22" cy="31" r="11" fill="#22C55E" stroke={stroke} strokeWidth="2.2" />
+            <circle cx="42" cy="31" r="11" fill="#22C55E" stroke={stroke} strokeWidth="2.2" />
+            <circle cx="32" cy="20" r="13" fill="#16A34A" stroke={stroke} strokeWidth="2.2" />
+          </>
+        );
+
+      case "ice-cream":
+        return (
+          <>
+            <polygon points="21,31 43,31 32,58" fill="#F59E0B" stroke={stroke} strokeWidth="2.3" strokeLinejoin="round" />
+            <circle cx="25" cy="27" r="9" fill={color} stroke={stroke} strokeWidth="2.2" />
+            <circle cx="39" cy="27" r="9" fill="#FDE047" stroke={stroke} strokeWidth="2.2" />
+            <circle cx="32" cy="18" r="9.5" fill="#F472B6" stroke={stroke} strokeWidth="2.2" />
+          </>
+        );
+
+      case "tshirt":
+        return (
+          <path
+            d="M20 12 L27 16 H37 L44 12 L56 22 L49 32 L44 28 V54 H20 V28 L15 32 L8 22 Z"
+            fill={color}
+            stroke={stroke}
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+        );
+
+      case "hat":
+        return (
+          <>
+            <path d="M16 40 C16 20 48 20 48 40 Z" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <ellipse cx="32" cy="42" rx="23" ry="6" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <rect x="17" y="34" width="30" height="5" fill="#FACC15" stroke={stroke} strokeWidth="1.6" />
+          </>
+        );
+
+      case "kid":
+        return (
+          <>
+            <circle cx="32" cy="22" r="12" fill="#FDE68A" stroke={stroke} strokeWidth="2.3" />
+            <path d="M20 20 C22 10 42 10 44 20" fill="#475569" stroke={stroke} strokeWidth="2" />
+            <circle cx="28" cy="22" r="2" fill="#1E1B3A" />
+            <circle cx="36" cy="22" r="2" fill="#1E1B3A" />
+            <path d="M28 27 Q32 30 36 27" fill="none" stroke="#1E1B3A" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M18 54 C18 40 46 40 46 54 Z" fill={color} stroke={stroke} strokeWidth="2.3" />
+          </>
+        );
+
+      case "chest":
+        return (
+          <>
+            <rect x="10" y="26" width="44" height="27" rx="5" fill={color} stroke={stroke} strokeWidth="2.4" />
+            <path d="M10 28 C10 14 54 14 54 28 Z" fill="#F59E0B" stroke={stroke} strokeWidth="2.4" />
+            <rect x="10" y="26" width="44" height="5" fill="#FEF08A" stroke={stroke} strokeWidth="1.8" />
+            <rect x="27" y="25" width="10" height="11" rx="2" fill="#FDE047" stroke={stroke} strokeWidth="2" />
+          </>
         );
 
       default:
