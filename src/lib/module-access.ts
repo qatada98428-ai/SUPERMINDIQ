@@ -67,9 +67,10 @@ export function checkModuleAccess(
 
   const isTrainer = isAdmin || userRole === "trainer";
 
-  // 1. Open Modules: Mental Arithmetic, Memory & Focus, Sudoku, and Chess (Open for training)
+  // 1. Open Modules: Mental Arithmetic, Intelligence, Memory & Focus, Sudoku, and Chess (Open for training)
   if (
     moduleId === "mental-arithmetic" ||
+    moduleId === "intelligence" ||
     moduleId === "memory-focus" ||
     moduleId === "sudoku" ||
     moduleId === "chess"
@@ -86,8 +87,8 @@ export function checkModuleAccess(
     };
   }
 
-  // 2. Secrets of Numbers & Intelligence: Under Development & Trainers Only
-  if (moduleId === "secrets-of-numbers" || moduleId === "intelligence") {
+  // 2. Secrets of Numbers: Under Development & Trainers Only
+  if (moduleId === "secrets-of-numbers") {
     return {
       status: "trainer_only",
       isAccessible: isTrainer,
