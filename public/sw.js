@@ -1,5 +1,5 @@
 // SUPER MIND - Service Worker for Progressive Web App (PWA)
-const CACHE_NAME = 'supermind-v1';
+const CACHE_NAME = 'supermind-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -21,7 +21,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (!url.protocol.startsWith('http')) return;
 
-  // Do not intercept API requests or Supabase auth
+  // NEVER intercept cross-origin requests (Supabase Auth/REST, Google OAuth, etc.)
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Do not intercept API requests or auth callbacks
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) {
     return;
   }

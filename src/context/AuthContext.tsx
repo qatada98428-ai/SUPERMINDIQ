@@ -171,26 +171,76 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Subscribe to auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, newSession) => {
-        setSession(newSession);
-        setUser(newSession?.user ?? null);
-
+      async (event, newSession) => {
         if (newSession?.user) {
+          setSession(newSession);
+          setUser(newSession.user);
           setIsGuest(false);
-          localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "auth");
+          try {
+            localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "auth");
+          } catch {}
           await fetchProfile(newSession.user.id, newSession.user.email);
-        } else {
+        } else if (event === "SIGNED_OUT") {
+          setSession(null);
+          setUser(null);
           setProfile(null);
           setExtendedProfile(null);
           setIsGuest(true);
-          localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "guest");
+          try {
+            localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "guest");
+          } catch {}
         }
         setIsLoading(false);
       }
     );
 
+    // iOS Safari / Mobile PWA lifecycle resilience:
+    // Restart auto-refresh cleanly on tab resume / bfcache pageshow / reconnect
+    // so expired 1-hour access tokens refresh smoothly instead of forcing re-login.
+    supabase.auth.startAutoRefresh();
+
+    const handleResumeSession = async () => {
+      if (document.visibilityState === "hidden") {
+        supabase.auth.stopAutoRefresh();
+        return;
+      }
+      supabase.auth.startAutoRefresh();
+      try {
+        const { data: { session: resumed } } = await supabase.auth.getSession();
+        if (resumed?.user) {
+          setSession(resumed);
+          setUser(resumed.user);
+          setIsGuest(false);
+          // If access token is expired or within 2 minutes of expiry, refresh cleanly
+          const nowSec = Math.floor(Date.now() / 1000);
+          if (resumed.expires_at && resumed.expires_at - nowSec < 120) {
+            const { data: refreshed } = await supabase.auth.refreshSession();
+            if (refreshed.session?.user) {
+              setSession(refreshed.session);
+              setUser(refreshed.session.user);
+            }
+          }
+        }
+      } catch {
+        // Never wipe a logged-in user on transient iOS wake-up network errors
+      }
+    };
+
+    const handlePageShow = (ev: PageTransitionEvent) => {
+      if (ev.persisted) {
+        handleResumeSession();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleResumeSession);
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("online", handleResumeSession);
+
     return () => {
       subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", handleResumeSession);
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("online", handleResumeSession);
     };
   }, [fetchProfile]);
 
@@ -413,13 +463,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (supabase) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     }
     setUser(null);
     setSession(null);
     setProfile(null);
+    setExtendedProfile(null);
     setIsGuest(true);
-    localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "guest");
+    try {
+      localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "guest");
+    } catch {}
   }, []);
 
   const migrateGuestDataNow = useCallback(async () => {
