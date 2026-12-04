@@ -15,12 +15,18 @@ import {
   recordRealTrainingSession,
   syncExtendedProfileFromSupabase,
   unpackProfilePhoneColumn,
+  evaluateSubscription,
+  getExtendedProfile,
+  type ExtendedUserProfile,
 } from "@/lib/platform-store";
 
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
   profile: UserProfile | null;
+  extendedProfile: ExtendedUserProfile | null;
+  isSubscribed: boolean;
+  refreshProfile: () => Promise<ExtendedUserProfile | null>;
   role: UserRole | "guest";
   isGuest: boolean;
   isLoading: boolean;
@@ -59,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [extendedProfile, setExtendedProfile] = useState<ExtendedUserProfile | null>(null);
   const [isGuest, setIsGuest] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [guestProgress, setGuestProgress] = useState<GuestProgressData>(getGuestProgress());
@@ -76,9 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabaseReady = isSupabaseConfigured();
 
   // Fetch or refresh user profile from public.profiles
-  const fetchProfile = useCallback(async (userId: string, userEmail?: string | null) => {
+  const fetchProfile = useCallback(async (userId: string, userEmail?: string | null): Promise<ExtendedUserProfile | null> => {
     const supabase = getSupabaseClient();
-    if (!supabase) return;
+    if (!supabase) return null;
 
     try {
       const { data, error } = await supabase
@@ -91,18 +98,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const rawRow = data as UserProfile;
         const unpacked = unpackProfilePhoneColumn(rawRow.phone);
         const syncedExt = await syncExtendedProfileFromSupabase(userId);
+        const resolvedExt =
+          syncedExt ||
+          getExtendedProfile(userId, {
+            email: rawRow.email,
+            name: rawRow.name,
+            role: rawRow.role,
+            phone: rawRow.phone,
+            avatarUrl: rawRow.avatar_url,
+          });
         const effectiveRole: UserRole =
           rawRow.role === "admin"
             ? "admin"
-            : unpacked.meta?.role === "trainer" || syncedExt?.role === "trainer"
+            : unpacked.meta?.role === "trainer" || resolvedExt?.role === "trainer"
             ? "trainer"
             : rawRow.role;
 
+        setExtendedProfile(resolvedExt);
         setProfile({
           ...rawRow,
           role: effectiveRole,
           phone: unpacked.cleanPhone || null,
         });
+        return resolvedExt;
       } else {
         // Fallback default profile if trigger hasn't fired yet
         setProfile({
@@ -114,9 +132,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           created_at: new Date().toISOString(),
           last_activity: new Date().toISOString(),
         });
+        return null;
       }
     } catch (err) {
       console.error("Error fetching user profile:", err);
+      return null;
     }
   }, []);
 
@@ -134,14 +154,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Check if Google OAuth is configured via environment flag if desired
     setIsGoogleConfigured(true);
 
-    // Get current session
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+    // Get current session (await profile + subscription sync before marking ready!)
+    supabase.auth.getSession().then(async ({ data: { session: currentSession } }) => {
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
 
       if (currentSession?.user) {
         setIsGuest(false);
-        fetchProfile(currentSession.user.id, currentSession.user.email);
+        await fetchProfile(currentSession.user.id, currentSession.user.email);
       } else {
         const mode = localStorage.getItem(STORAGE_KEY_GUEST_FLAG);
         setIsGuest(mode !== "auth");
@@ -161,6 +181,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await fetchProfile(newSession.user.id, newSession.user.email);
         } else {
           setProfile(null);
+          setExtendedProfile(null);
           setIsGuest(true);
           localStorage.setItem(STORAGE_KEY_GUEST_FLAG, "guest");
         }
@@ -172,6 +193,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
+
+  // Live refresh subscription & profile whenever student returns to tab or local profile updates
+  const refreshProfile = useCallback(async (): Promise<ExtendedUserProfile | null> => {
+    if (!user?.id) return null;
+    return await fetchProfile(user.id, user.email);
+  }, [user?.id, user?.email, fetchProfile]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !user?.id) return;
+
+    let lastSyncMs = Date.now();
+
+    const syncIfStale = () => {
+      const now = Date.now();
+      if (now - lastSyncMs < 10_000) return;
+      lastSyncMs = now;
+      fetchProfile(user.id, user.email);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") syncIfStale();
+    };
+
+    const handleProfileEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<ExtendedUserProfile>).detail;
+      if (detail && detail.id === user.id) {
+        setExtendedProfile(detail);
+      }
+    };
+
+    window.addEventListener("focus", syncIfStale);
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("supermind:profile-updated", handleProfileEvent);
+    return () => {
+      window.removeEventListener("focus", syncIfStale);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("supermind:profile-updated", handleProfileEvent);
+    };
+  }, [user?.id, user?.email, fetchProfile]);
 
   // Keep guestProgress in sync
   useEffect(() => {
@@ -469,6 +529,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveIsGuest = localAdminActive ? false : isGuest;
 
+  const isSubscribed = Boolean(
+    effectiveRole === "admin" ||
+      effectiveRole === "trainer" ||
+      (extendedProfile && evaluateSubscription(extendedProfile.subscription).isActive)
+  );
+
   const hasUnmigratedGuestData = !effectiveIsGuest && hasGuestProgress();
 
   return (
@@ -477,6 +543,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         session,
         profile: effectiveProfile,
+        extendedProfile,
+        isSubscribed,
+        refreshProfile,
         role: effectiveRole,
         isGuest: effectiveIsGuest,
         isLoading,

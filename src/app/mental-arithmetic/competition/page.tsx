@@ -190,9 +190,18 @@ function generateChoicesForAnswer(
 
 export default function MentalMathCompetitionPage() {
   const router = useRouter();
-  const { user, profile: authProfile, role: authRole, isGuest, recordProgressAnswer } = useAuth();
+  const {
+    user,
+    profile: authProfile,
+    extendedProfile: authExtProfile,
+    isSubscribed: authIsSubscribed,
+    role: authRole,
+    isGuest,
+    recordProgressAnswer,
+  } = useAuth();
   const activeUserId = user?.id || (authRole === "admin" ? "admin-local" : "guest-local");
   const isOfficialAccount = !isGuest && (Boolean(user) || authRole === "admin");
+  const [, setProfileSyncTick] = useState(0);
   const [activeAssignment, setActiveAssignment] = useState<PlatformAssignment | null>(null);
   const [priorAttemptCount, setPriorAttemptCount] = useState<number>(0);
   const [completedAttemptNumber, setCompletedAttemptNumber] = useState<number>(1);
@@ -469,13 +478,29 @@ export default function MentalMathCompetitionPage() {
     }));
   }, [ruleGroups, orderMode, choicesCount]);
 
-  // ── Load Assignment / Admin Competition if ?assignmentId= is in URL & Sync Cloud Profile ──
+  // ── Live Cloud Subscription Sync & Profile Update Listener ──
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let active = true;
     if (activeUserId && activeUserId !== "guest-local") {
-      syncExtendedProfileFromSupabase(activeUserId);
+      syncExtendedProfileFromSupabase(activeUserId).then(() => {
+        if (active) setProfileSyncTick((t) => t + 1);
+      });
     }
 
+    const onProfileUpdated = () => {
+      if (active) setProfileSyncTick((t) => t + 1);
+    };
+    window.addEventListener("supermind:profile-updated", onProfileUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("supermind:profile-updated", onProfileUpdated);
+    };
+  }, [activeUserId]);
+
+  // ── Load Assignment / Admin Competition if ?assignmentId= is in URL ──
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const found = parseAssignmentFromSearchParams(params);
     if (!found) return;
@@ -524,26 +549,45 @@ export default function MentalMathCompetitionPage() {
   }, [activeUserId]);
 
   // ── Launch Competition ─────────────────────────────────────
-  const startCompetition = () => {
+  const startCompetition = async () => {
     // Strict Official Account Gate: unregistered/guest users cannot participate in any competition
     if (activeAssignment && !isOfficialAccount) {
       navigateToOfficialAuth("/login");
       return;
     }
 
-    const extProf = getExtendedProfile(activeUserId, {
-      email: user?.email || authProfile?.email,
-      name: authProfile?.name,
-      role: (authProfile?.role as "student" | "trainer" | "admin") || "student",
-    });
-    const subEval = evaluateSubscription(extProf.subscription);
+    let extProf =
+      authExtProfile ||
+      getExtendedProfile(activeUserId, {
+        email: user?.email || authProfile?.email,
+        name: authProfile?.name,
+        role: (authProfile?.role as "student" | "trainer" | "admin") || "student",
+      });
+    let subEval = evaluateSubscription(extProf.subscription);
     const isTrainerOrAdmin =
       extProf.role === "trainer" ||
       extProf.role === "admin" ||
       authProfile?.role === "trainer" ||
       authProfile?.role === "admin";
-    const hasUnlimitedAccess =
-      subEval.isActive || isTrainerOrAdmin || (activeAssignment !== null && isOfficialAccount);
+    let hasUnlimitedAccess =
+      authIsSubscribed ||
+      subEval.isActive ||
+      isTrainerOrAdmin ||
+      (activeAssignment !== null && isOfficialAccount);
+
+    // Final live cloud check before EVER gating a logged-in student
+    if (!hasUnlimitedAccess && !isGuest && activeUserId && activeUserId !== "guest-local") {
+      const freshProf = await syncExtendedProfileFromSupabase(activeUserId);
+      if (freshProf) {
+        extProf = freshProf;
+        subEval = evaluateSubscription(freshProf.subscription);
+        setProfileSyncTick((t) => t + 1);
+        hasUnlimitedAccess =
+          subEval.isActive ||
+          freshProf.role === "trainer" ||
+          freshProf.role === "admin";
+      }
+    }
 
     if (!hasUnlimitedAccess) {
       if (isGuest) {
@@ -1231,19 +1275,23 @@ export default function MentalMathCompetitionPage() {
 
           {/* Monthly Free Trial & Subscription Status Banner */}
           {!activeAssignment && (() => {
-            const extProf = getExtendedProfile(activeUserId, {
-              email: user?.email || authProfile?.email,
-              name: authProfile?.name,
-              role: (authProfile?.role as "student" | "trainer" | "admin") || "student",
-            });
+            const extProf =
+              authExtProfile ||
+              getExtendedProfile(activeUserId, {
+                email: user?.email || authProfile?.email,
+                name: authProfile?.name,
+                role: (authProfile?.role as "student" | "trainer" | "admin") || "student",
+              });
             const subEval = evaluateSubscription(extProf.subscription);
             const trial = getMonthlyTrialStatus(activeUserId);
 
             if (
+              authIsSubscribed ||
               subEval.isActive ||
               extProf.role === "trainer" ||
               extProf.role === "admin" ||
-              authProfile?.role === "trainer"
+              authProfile?.role === "trainer" ||
+              authProfile?.role === "admin"
             ) {
               const isTrainer = extProf.role === "trainer" || authProfile?.role === "trainer";
               return (

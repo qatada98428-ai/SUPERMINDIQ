@@ -16,7 +16,13 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import { checkFeatureAccess, getExtendedProfile } from "@/lib/platform-store";
+import {
+  checkFeatureAccess,
+  evaluateSubscription,
+  getExtendedProfile,
+  syncExtendedProfileFromSupabase,
+  type ExtendedUserProfile,
+} from "@/lib/platform-store";
 import {
   generateFlashAnzanSeries,
   speakSorobanNumber,
@@ -1126,12 +1132,69 @@ function SummaryScreen({
 // ============================================================
 export default function BalloonPopPage() {
   const { playFx } = useApp();
-  const { user, profile: authProfile } = useAuth();
-  const extProfile = user?.id ? getExtendedProfile(user.id) : null;
+  const {
+    user,
+    profile: authProfile,
+    extendedProfile: authExtProfile,
+    isSubscribed: authIsSubscribed,
+    isLoading: authLoading,
+    refreshProfile,
+  } = useAuth();
+  const [liveExtProfile, setLiveExtProfile] = useState<ExtendedUserProfile | null>(null);
+  const [checkingSub, setCheckingSub] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setLiveExtProfile(null);
+      setCheckingSub(false);
+      return;
+    }
+
+    // Read immediate local cache while syncing live from Supabase
+    setLiveExtProfile(
+      authExtProfile ||
+        getExtendedProfile(user.id, {
+          email: user.email || authProfile?.email,
+          name: authProfile?.name,
+          role: (authProfile?.role as "student" | "trainer" | "admin") || "student",
+        })
+    );
+
+    setCheckingSub(true);
+    syncExtendedProfileFromSupabase(user.id)
+      .then((synced) => {
+        if (active && synced) setLiveExtProfile(synced);
+      })
+      .finally(() => {
+        if (active) setCheckingSub(false);
+      });
+
+    const handleProfileUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<ExtendedUserProfile>).detail;
+      if (detail && detail.id === user.id) {
+        setLiveExtProfile(detail);
+      }
+    };
+    window.addEventListener("supermind:profile-updated", handleProfileUpdate);
+    return () => {
+      active = false;
+      window.removeEventListener("supermind:profile-updated", handleProfileUpdate);
+    };
+  }, [user?.id, user?.email, authProfile?.email, authProfile?.name, authProfile?.role, authExtProfile]);
+
+  const extProfile =
+    liveExtProfile ||
+    authExtProfile ||
+    (user?.id ? getExtendedProfile(user.id) : null);
   const userRole = (authProfile?.role || extProfile?.role || "student") as string;
+  const subActive =
+    authIsSubscribed || evaluateSubscription(extProfile?.subscription).isActive;
   const access = checkFeatureAccess({
     role: userRole,
     subscriptionStatus: extProfile?.subscription?.status,
+    subscription: extProfile?.subscription,
+    isSubscribed: subActive,
     feature: "balloon",
     userId: user?.id,
   });
@@ -1341,6 +1404,21 @@ export default function BalloonPopPage() {
     : -1;
 
   // ── RENDER ───────────────────────────────────────────────────
+  if (!access.allowed && (authLoading || (Boolean(user?.id) && checkingSub))) {
+    return (
+      <div className="min-h-screen bg-[#F3F2FC] dark:bg-[#100F24] py-12 px-4 flex items-center justify-center">
+        <div className="clay-card p-8 bg-white dark:bg-[#1E1B3E] rounded-[2rem] text-center space-y-3">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-100 dark:bg-brand-900/60 flex items-center justify-center text-3xl animate-bounce">
+            🎈
+          </div>
+          <p className="text-sm font-black text-slate-800 dark:text-white">
+            جاري التحقق من حالة الاشتراك...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!access.allowed) {
     return (
       <div className="min-h-screen bg-[#F3F2FC] dark:bg-[#100F24] py-12 px-4 flex items-center justify-center">
@@ -1383,13 +1461,27 @@ export default function BalloonPopPage() {
                 تسجيل الدخول كمدرب أو طالب 🚀
               </Link>
             ) : (
-              <Link
-                href="/dashboard"
-                className="clay-btn-amber w-full py-3 text-xs sm:text-sm font-black text-center flex items-center justify-center gap-2"
-              >
-                <Crown className="w-4 h-4" />
-                <span>الاشتراك في باقات المنصة الكاملة</span>
-              </Link>
+              <>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setCheckingSub(true);
+                    const fresh = await refreshProfile();
+                    if (fresh) setLiveExtProfile(fresh);
+                    setCheckingSub(false);
+                  }}
+                  className="clay-btn-purple w-full py-3 text-xs sm:text-sm font-black text-center"
+                >
+                  تحديث حالة الاشتراك 🔄
+                </button>
+                <Link
+                  href="/dashboard"
+                  className="clay-btn-amber w-full py-3 text-xs sm:text-sm font-black text-center flex items-center justify-center gap-2"
+                >
+                  <Crown className="w-4 h-4" />
+                  <span>الاشتراك في باقات المنصة الكاملة</span>
+                </Link>
+              </>
             )}
 
             <Link

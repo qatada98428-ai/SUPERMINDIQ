@@ -2561,10 +2561,12 @@ export interface FeatureAccessDecision {
 export function checkFeatureAccess(params: {
   role?: string;
   subscriptionStatus?: SubscriptionStatus;
+  subscription?: SubscriptionInfo;
+  isSubscribed?: boolean;
   feature: "competition" | "balloon" | "teams_battle" | "flash_anzan" | "abacus" | "homework";
   userId?: string;
 }): FeatureAccessDecision {
-  const { role, subscriptionStatus, feature, userId } = params;
+  const { role, subscriptionStatus, subscription, isSubscribed, feature, userId } = params;
 
   // 1. المدرب والمدير: وصول كامل بلا حدود ولا يطلب منه أي اشتراك آخر
   if (role === "trainer" || role === "admin") {
@@ -2574,8 +2576,9 @@ export function checkFeatureAccess(params: {
     };
   }
 
-  // 2. الطالب المشترك الفعّال: متاح له كل شيء
-  if (subscriptionStatus === "active") {
+  // 2. الطالب المشترك الفعّال: متاح له كل شيء (فحص الحالة المباشرة + تاريخ الانتهاء)
+  const evaluated = subscription ? evaluateSubscription(subscription) : null;
+  if (isSubscribed || subscriptionStatus === "active" || evaluated?.isActive) {
     return { allowed: true, reason: "pro_student_unlimited" };
   }
 
