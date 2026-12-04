@@ -221,7 +221,7 @@ export const L1_INT_12_COIN_PURSE_LEFT: TemplateGeneratorModule = {
       formatEn: (n) => (n === 1 ? "1 coin" : `${n} coins`),
     });
 
-    const promptAr = `في محفظة سلمى القطع النقدية الموضّحة في الصورة. تريد شراء لعبة ثمنها ${arCount(p.price, AR_NOUNS.riyal)} بدفع المبلغ بالضبط دون باقٍ. ما أكبر عددٍ من القطع النقدية يمكن أن يبقى في محفظتها بعد الشراء؟`;
+    const promptAr = `في محفظة سلمى القطع النقدية الموضّحة في الصورة. تريد شراء لعبة ثمنها ${arCount(p.price, AR_NOUNS.dinar)} بدفع المبلغ بالضبط دون باقٍ. ما أكبر عددٍ من القطع النقدية يمكن أن يبقى في محفظتها بعد الشراء؟`;
     const parameters = { coins: p.coins, price: p.price, minPaid, maxRemaining };
     const fingerprints = computeQuestionFingerprints({
       templateId: "L1-INT-12",
@@ -255,7 +255,7 @@ export const L1_INT_12_COIN_PURSE_LEFT: TemplateGeneratorModule = {
         data: {
           groups: [
             {
-              titleAr: `ثمن اللعبة: ${arCount(p.price, AR_NOUNS.riyal)}`,
+              titleAr: `ثمن اللعبة: ${arCount(p.price, AR_NOUNS.dinar)}`,
               titleEn: `Toy Price: ${p.price}`,
               items: [{ assetId: "gift-box", fill: "#EC4899", labelAr: `${p.price}`, labelEn: `${p.price}` }],
             },

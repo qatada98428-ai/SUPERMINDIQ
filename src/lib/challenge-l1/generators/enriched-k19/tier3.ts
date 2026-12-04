@@ -1028,7 +1028,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
       pedagogicalDistractors: [twoA + twoB, ans - 1, ans + 1, ans + 2],
       minAllowed: 3,
       maxAllowed: 36,
-      formatAr: (n) => arCount(n, AR_NOUNS.riyal),
+      formatAr: (n) => arCount(n, AR_NOUNS.dinar),
       formatEn: (n) => (n === 1 ? "1 coin" : `${n} coins`),
     });
 
@@ -1054,7 +1054,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
       difficulty: pointsToDifficulty(req.points),
       type: "single-choice",
       prompt: {
-        ar: `إذا كان ثمن ${theme.aDualAr} هو ${arCount(twoA, AR_NOUNS.riyal)}، وثمن ${theme.bDualAr} هو ${arCount(twoB, AR_NOUNS.riyal)}، فكم ثمن ${theme.aAr} واحدة و${theme.bAr} واحدة معاً؟`,
+        ar: `إذا كان ثمن ${theme.aDualAr} هو ${arCount(twoA, AR_NOUNS.dinar)}، وثمن ${theme.bDualAr} هو ${arCount(twoB, AR_NOUNS.dinar)}، فكم ثمن ${theme.aAr} واحدة و${theme.bAr} واحدة معاً؟`,
         en: `If 2 ${theme.aEn}s cost ${twoA} coins and 2 ${theme.bEn}s cost ${twoB} coins, how much do 1 ${theme.aEn} and 1 ${theme.bEn} cost together?`,
       },
       visual: {
@@ -1065,7 +1065,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
         data: {
           groups: [
             {
-              titleAr: `= ${arCount(twoA, AR_NOUNS.riyal)}`,
+              titleAr: `= ${arCount(twoA, AR_NOUNS.dinar)}`,
               titleEn: `= ${twoA} coins`,
               items: [
                 { assetId: theme.aAsset, fill: theme.aFill },
@@ -1073,7 +1073,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
               ],
             },
             {
-              titleAr: `= ${arCount(twoB, AR_NOUNS.riyal)}`,
+              titleAr: `= ${arCount(twoB, AR_NOUNS.dinar)}`,
               titleEn: `= ${twoB} coins`,
               items: [
                 { assetId: theme.bAsset, fill: theme.bFill },
@@ -1095,12 +1095,12 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `ثمن الواحدة من الأولى ${pA} ومن الثانية ${pB}، فالمجموع ${pA} + ${pB} = ${arCount(ans, AR_NOUNS.riyal)}.`,
+        summaryAr: `ثمن الواحدة من الأولى ${pA} ومن الثانية ${pB}، فالمجموع ${pA} + ${pB} = ${arCount(ans, AR_NOUNS.dinar)}.`,
         summaryEn: `One of each costs ${pA} and ${pB}, so together they cost ${pA} + ${pB} = ${ans} coins.`,
         stepsAr: [
           `نصف ${twoA} هو ${pA} (ثمن ${theme.aAr} واحدة).`,
           `نصف ${twoB} هو ${pB} (ثمن ${theme.bAr} واحدة).`,
-          `نجمع الثمنين معاً: ${pA} + ${pB} = ${arCount(ans, AR_NOUNS.riyal)}.`,
+          `نجمع الثمنين معاً: ${pA} + ${pB} = ${arCount(ans, AR_NOUNS.dinar)}.`,
         ],
         stepsEn: [
           `Half of ${twoA} is ${pA} (cost of 1 ${theme.aEn}).`,

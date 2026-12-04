@@ -168,7 +168,7 @@ export const L1_COM_02_MODULE: TemplateGeneratorModule = {
       points,
       seed,
       version,
-      promptAr: `ثمن لعبة الروبوت ${arCount(price, AR_NOUNS.riyal)}. لدينا قطع نقدية من فئات (1، 2، 5، 10). ما أقلّ عددٍ من القطع النقدية يلزم لدفع المبلغ بالضبط؟`,
+      promptAr: `ثمن لعبة الروبوت ${arCount(price, AR_NOUNS.dinar)}. لدينا قطع نقدية من فئات (1، 2، 5، 10). ما أقلّ عددٍ من القطع النقدية يلزم لدفع المبلغ بالضبط؟`,
       promptEn: `A toy robot costs ${price} coins. We have coins of value 1, 2, 5, and 10. What is the FEWEST number of coins needed to pay the exact price?`,
       parameters: { price },
       visual: {
