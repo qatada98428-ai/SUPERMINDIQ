@@ -5,6 +5,7 @@
 
 import type { TemplateGeneratorModule } from "../types";
 import { createDeterministicRng } from "../prng";
+import { AR_NOUNS, arCount } from "../arabic-grammar";
 import { buildFiveNumericOptions } from "./num/shared";
 import {
   assembleQuestion,
@@ -279,7 +280,7 @@ export const L1_TIM_02_MODULE: TemplateGeneratorModule = {
 const DAYS = [
   { id: "sat", ar: "السبت", en: "Saturday" },
   { id: "sun", ar: "الأحد", en: "Sunday" },
-  { id: "mon", ar: "الإثنين", en: "Monday" },
+  { id: "mon", ar: "الاثنين", en: "Monday" },
   { id: "tue", ar: "الثلاثاء", en: "Tuesday" },
   { id: "wed", ar: "الأربعاء", en: "Wednesday" },
   { id: "thu", ar: "الخميس", en: "Thursday" },
@@ -328,7 +329,7 @@ export const L1_TIM_03_MODULE: TemplateGeneratorModule = {
     const promptAr =
       points === 3
         ? `إذا كان اليوم هو ${givenDay.ar}، فما اسم اليوم بعد يومين من اليوم؟`
-        : `إذا كان أمس هو ${givenDay.ar}، فما اسم اليوم بعد ${shiftForward} أيام من اليوم؟`;
+        : `إذا كان أمس هو ${givenDay.ar}، فما اسم اليوم بعد ${arCount(shiftForward, AR_NOUNS.day, "acc")} من اليوم؟`;
 
     const promptEn =
       points === 3
@@ -378,13 +379,13 @@ export const L1_TIM_03_MODULE: TemplateGeneratorModule = {
       options,
       correctOptionId,
       explanation: {
-        summaryAr: `اليوم هو ${DAYS[todayIdx].ar}، وبالتقدم ${shiftForward} أيام نصل إلى ${answerDay.ar}.`,
+        summaryAr: `اليوم هو ${DAYS[todayIdx].ar}، وبالتقدّم ${arCount(shiftForward, AR_NOUNS.day, "acc")} نصل إلى يوم ${answerDay.ar}.`,
         summaryEn: `Today is ${DAYS[todayIdx].en}; counting ${shiftForward} days forward reaches ${answerDay.en}.`,
         stepsAr: [
           points === 3
             ? `نبدأ من اليوم (${DAYS[todayIdx].ar}).`
             : `بما أن أمس كان ${givenDay.ar}، فاليوم هو ${DAYS[todayIdx].ar}.`,
-          `نعدّ ${shiftForward} أيام للأمام لنصل إلى يوم ${answerDay.ar}.`,
+          `نعدّ ${arCount(shiftForward, AR_NOUNS.day, "acc")} للأمام لنصل إلى يوم ${answerDay.ar}.`,
         ],
         stepsEn: [
           points === 3
@@ -393,9 +394,9 @@ export const L1_TIM_03_MODULE: TemplateGeneratorModule = {
           `Count ${shiftForward} days ahead to reach ${answerDay.en}.`,
         ],
         hintsAr: [
-          "حدّد أولاً: ما هو اسم «اليوم»؟",
-          "تذكر ترتيب أيام الأسبوع: السبت، الأحد، الإثنين، الثلاثاء، الأربعاء، الخميس، الجمعة.",
-          `تقدم ${shiftForward} خطوات بعد يوم ${DAYS[todayIdx].ar}.`,
+          "حدّد أولاً: ما اسم «اليوم»؟",
+          "تذكّر ترتيب أيام الأسبوع: السبت، الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس، الجمعة.",
+          `تقدَّم ${arCount(shiftForward, AR_NOUNS.step, "acc")} بعد يوم ${DAYS[todayIdx].ar}.`,
         ],
         hintsEn: [
           "First find out what day TODAY is.",

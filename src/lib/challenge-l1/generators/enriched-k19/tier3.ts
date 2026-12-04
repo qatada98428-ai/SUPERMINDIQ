@@ -19,6 +19,7 @@ import {
 } from "../../types";
 import { computeQuestionFingerprints, createDeterministicRng } from "../../prng";
 import { buildFiveNumericOptions, pointsToDifficulty } from "../num/shared";
+import { AR_NOUNS, arCount } from "../../arabic-grammar";
 
 const K19_VERSION = "1.0.0";
 
@@ -520,17 +521,17 @@ export const L1_K19_05_QUEUE_BETWEEN: TemplateGeneratorModule = {
       difficulty: pointsToDifficulty(req.points),
       type: "single-choice",
       prompt: {
-        ar: `يقف ${total} طفلاً في طابورٍ واحد. يقف ${pair.aAr} في المركز ${ORDINALS_AR[frontPos]} من الأمام، وتقف ${pair.bAr} في المركز ${ORDINALS_AR[backPos]} من الخلف. كم طفلاً يقف بين ${pair.aAr} و${pair.bAr}؟`,
+        ar: `يقف ${arCount(total, AR_NOUNS.child)} في طابورٍ واحد. يقف ${pair.aAr} في المركز ${ORDINALS_AR[frontPos]} من الأمام، وتقف ${pair.bAr} في المركز ${ORDINALS_AR[backPos]} من الخلف. كم طفلاً يقف بين ${pair.aAr} و${pair.bAr}؟`,
         en: `${total} children stand in a line. ${pair.aEn} is ${ORDINALS_EN[frontPos]} from the front, and ${pair.bEn} is ${ORDINALS_EN[backPos]} from the back. How many children stand between ${pair.aEn} and ${pair.bEn}?`,
       },
       visual: {
         component: "QueueScene",
         rendererVersion: "1.0.0",
-        ariaLabelAr: `طابور من ${total} طفلاً يوضح موقع ${pair.aAr} وموقع ${pair.bAr}`,
+        ariaLabelAr: `طابور يضم ${arCount(total, AR_NOUNS.child, "acc")} يوضح موقع ${pair.aAr} وموقع ${pair.bAr}`,
         preserveLtrCoordinates: true,
         data: {
           members,
-          frontLabelAr: `إجمالي الطابور: ${total} طفلاً`,
+          frontLabelAr: `إجمالي الطابور: ${arCount(total, AR_NOUNS.child)}`,
           frontLabelEn: `Total in line: ${total} children`,
         },
       },
@@ -538,7 +539,7 @@ export const L1_K19_05_QUEUE_BETWEEN: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `عدد الأطفال بينهما هو ${total} − ${frontPos} − ${backPos} = ${between} أطفال.`,
+        summaryAr: `عدد الأطفال بينهما هو ${total} − ${frontPos} − ${backPos} = ${arCount(between, AR_NOUNS.child)}.`,
         summaryEn: `There are ${total} − ${frontPos} − ${backPos} = ${between} children between them.`,
         stepsAr: [
           `من الأمام حتى ${pair.aAr} يوجد ${frontPos} ${frontPos === 1 ? "طفل" : "أطفال"} (بما فيهم ${pair.aAr}).`,
@@ -688,7 +689,7 @@ export const L1_K19_06_SOCK_PAIRS: TemplateGeneratorModule = {
       visual: {
         component: "ScatteredPairs",
         rendererVersion: "1.0.0",
-        ariaLabelAr: `${shuffledSocks.length} جوارب مبعثرة تحمل أرقاماً`,
+        ariaLabelAr: `${arCount(shuffledSocks.length, AR_NOUNS.sock)} مبعثرة تحمل أرقاماً`,
         preserveLtrCoordinates: true,
         data: {
           items: visualItems,
@@ -700,7 +701,7 @@ export const L1_K19_06_SOCK_PAIRS: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `يمكن تكوين ${targetPairs} أزواج كاملة فقط، وتبقى الجوارب الفردية دون زوج.`,
+        summaryAr: `يمكن تكوين ${arCount(targetPairs, AR_NOUNS.pair, "acc")} كاملة فقط، وتبقى الجوارب الفردية دون زوج.`,
         summaryEn: `You can form exactly ${targetPairs} matching pairs; leftover single socks do not form a pair.`,
         stepsAr: [
           "نجمع الجوارب التي تحمل الرقم نفسه معاً.",
@@ -896,7 +897,7 @@ export const L1_K19_07_OVERLAP_FLOWERS: TemplateGeneratorModule = {
       visual: {
         component: "OverlapRegion",
         rendererVersion: "1.0.0",
-        ariaLabelAr: `أشكال هندسية متداخلة (دائرة ومستطيل ومثلث) تحتوي ${flowers.length} زهرة`,
+        ariaLabelAr: `أشكال هندسية متداخلة (دائرة ومستطيل ومثلث) تحتوي ${arCount(flowers.length, AR_NOUNS.flower, "acc")}`,
         preserveLtrCoordinates: true,
         data: {
           flowers,
@@ -908,12 +909,12 @@ export const L1_K19_07_OVERLAP_FLOWERS: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `بفحص حدود الأشكال بعناية نجد ${correctCount} زهرات تحقق الشرط المطلوب.`,
+        summaryAr: `بفحص حدود الأشكال بعناية نجد ${arCount(correctCount, AR_NOUNS.flower, "acc")} تحقق الشرط المطلوب.`,
         summaryEn: `Checking the shape boundaries carefully gives ${correctCount} matching flowers.`,
         stepsAr: [
           "نتتبع حدود الشكل الأول بعيننا أولاً ونحصر الزهور الموجودة داخله.",
           "نطبق الشرط الثاني لاستبعاد أو تضمين الزهور المشتركة.",
-          `العدد الصحيح هو ${correctCount} زهرات.`,
+          `العدد الصحيح هو ${arCount(correctCount, AR_NOUNS.flower)}.`,
         ],
         stepsEn: [
           "Trace the boundary of the first shape and spot all flowers inside it.",
@@ -1027,8 +1028,8 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
       pedagogicalDistractors: [twoA + twoB, ans - 1, ans + 1, ans + 2],
       minAllowed: 3,
       maxAllowed: 36,
-      formatAr: (n) => `${n} ريالات`,
-      formatEn: (n) => `${n} coins`,
+      formatAr: (n) => arCount(n, AR_NOUNS.riyal),
+      formatEn: (n) => (n === 1 ? "1 coin" : `${n} coins`),
     });
 
     const parameters = { twoA, twoB, pA, pB, ans };
@@ -1053,7 +1054,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
       difficulty: pointsToDifficulty(req.points),
       type: "single-choice",
       prompt: {
-        ar: `إذا كان ثمن ${theme.aDualAr} هو ${twoA} ريالات، وثمن ${theme.bDualAr} هو ${twoB} ريالات، فكم ثمن ${theme.aAr} واحدة و${theme.bAr} واحدة معاً؟`,
+        ar: `إذا كان ثمن ${theme.aDualAr} هو ${arCount(twoA, AR_NOUNS.riyal)}، وثمن ${theme.bDualAr} هو ${arCount(twoB, AR_NOUNS.riyal)}، فكم ثمن ${theme.aAr} واحدة و${theme.bAr} واحدة معاً؟`,
         en: `If 2 ${theme.aEn}s cost ${twoA} coins and 2 ${theme.bEn}s cost ${twoB} coins, how much do 1 ${theme.aEn} and 1 ${theme.bEn} cost together?`,
       },
       visual: {
@@ -1064,7 +1065,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
         data: {
           groups: [
             {
-              titleAr: `= ${twoA} ريالات`,
+              titleAr: `= ${arCount(twoA, AR_NOUNS.riyal)}`,
               titleEn: `= ${twoA} coins`,
               items: [
                 { assetId: theme.aAsset, fill: theme.aFill },
@@ -1072,7 +1073,7 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
               ],
             },
             {
-              titleAr: `= ${twoB} ريالات`,
+              titleAr: `= ${arCount(twoB, AR_NOUNS.riyal)}`,
               titleEn: `= ${twoB} coins`,
               items: [
                 { assetId: theme.bAsset, fill: theme.bFill },
@@ -1094,12 +1095,12 @@ export const L1_K19_08_PAIRED_PRICES: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `ثمن الواحدة من الأولى ${pA} ومن الثانية ${pB}، فالمجموع ${pA} + ${pB} = ${ans} ريالات.`,
+        summaryAr: `ثمن الواحدة من الأولى ${pA} ومن الثانية ${pB}، فالمجموع ${pA} + ${pB} = ${arCount(ans, AR_NOUNS.riyal)}.`,
         summaryEn: `One of each costs ${pA} and ${pB}, so together they cost ${pA} + ${pB} = ${ans} coins.`,
         stepsAr: [
           `نصف ${twoA} هو ${pA} (ثمن ${theme.aAr} واحدة).`,
           `نصف ${twoB} هو ${pB} (ثمن ${theme.bAr} واحدة).`,
-          `نجمع الثمنين معاً: ${pA} + ${pB} = ${ans} ريالات.`,
+          `نجمع الثمنين معاً: ${pA} + ${pB} = ${arCount(ans, AR_NOUNS.riyal)}.`,
         ],
         stepsEn: [
           `Half of ${twoA} is ${pA} (cost of 1 ${theme.aEn}).`,

@@ -27,6 +27,7 @@ import {
   pointsToDifficulty,
   type ScenarioDescriptor,
 } from "./shared";
+import { AR_NOUNS, arCount } from "../../arabic-grammar";
 
 export const L1_NUM_04_VERSION = "0.2.0";
 
@@ -259,16 +260,38 @@ export function generateL1Num04(
   } else if (scenarioId === "gift-packs-quotient") {
     itemAssetId = "coin";
     containerAssetId = "gift-box";
-    containerLabelAr = `كل ${divisor} قطع في علبة`;
+    containerLabelAr = `كل ${arCount(divisor, AR_NOUNS.piece)} في علبة`;
     containerLabelEn = `${divisor} per box`;
 
-    promptAr = `جمع الروبوت ${totalItems} عملة ذهبية، ويريد وضع كل ${divisor} عملات معاً في علبة هدية كاملة. كم علبة هدية كاملة يستطيع تجهيزها؟`;
+    const totalCoinsAr = formatArCount(totalItems, {
+      zero: "0 عملات",
+      one: "عملةً ذهبيةً واحدةً",
+      two: "عملتين ذهبيتين",
+      few: "عملات ذهبية",
+      many: "عملةً ذهبيةً",
+    });
+    const fullBoxesAr = formatArCount(quotient, {
+      zero: "0 علب كاملة",
+      one: "علبةً كاملةً واحدةً",
+      two: "علبتين كاملتين",
+      few: "علب كاملة",
+      many: "علبةً كاملةً",
+    });
+    const remCoinsAr = formatArCount(remainder, {
+      zero: "0 عملات",
+      one: "عملة واحدة",
+      two: "عملتان",
+      few: "عملات",
+      many: "عملةً",
+    });
+
+    promptAr = `جمع الروبوت ${totalCoinsAr}، ويريد وضع كل ${divisor} عملات معاً في علبة هدية كاملة. كم علبة هدية كاملة يستطيع تجهيزها؟`;
     promptEn = `The robot collected ${totalItems} gold coins and packs exactly ${divisor} coins into each full gift box. How many full gift boxes can be made?`;
 
     summaryAr =
       remainder === 0
-        ? `يستطيع تجهيز ${quotient} علب كاملة تماماً لأن ${quotient} × ${divisor} = ${totalItems}.`
-        : `يستطيع تجهيز ${quotient} علب كاملة (${quotient} × ${divisor} = ${divisor * quotient}) وتبقى ${remainder} عملات لا تكفي لعلبة جديدة.`;
+        ? `يستطيع تجهيز ${fullBoxesAr} تماماً لأن ${quotient} × ${divisor} = ${totalItems}.`
+        : `يستطيع تجهيز ${fullBoxesAr} (${quotient} × ${divisor} = ${divisor * quotient}) وتبقى ${remCoinsAr} لا تكفي لعلبة جديدة.`;
     summaryEn =
       remainder === 0
         ? `Exactly ${quotient} full boxes can be made because ${quotient} × ${divisor} = ${totalItems}.`
@@ -306,13 +329,13 @@ export function generateL1Num04(
     });
     containerLabelEn = formatEnCount(divisor, "cup", "cups");
 
-    promptAr = `لدينا ${totalItems} كرة نريد توزيعها بالتساوي التام على ${containerLabelAr} دون أي باقٍ. ما أقل عدد من الكرات الإضافية نحتاج إحضاره ليكتمل التوزيع العادل؟`;
+    promptAr = `لدينا ${arCount(totalItems, AR_NOUNS.ball)} نريد توزيعها بالتساوي التام على ${containerLabelAr} دون أي باقٍ. ما أقلّ عددٍ من الكرات الإضافية نحتاج إلى إحضاره ليكتمل التوزيع العادل؟`;
     promptEn = `We have ${totalItems} balls to distribute equally into ${containerLabelEn} with zero left over. What is the smallest number of EXTRA balls we need to add?`;
 
     summaryAr =
       remainder === 0
-        ? `لا نحتاج أي كرة إضافية (0) لأن ${totalItems} تُوزّع بالتساوي على ${divisor} أكواب منذ البداية!`
-        : `نحتاج ${extraNeeded} كرات إضافية ليصبح المجموع ${totalItems + extraNeeded} ويُوزَّع بالتساوي على ${divisor} أكواب (${divisor} × ${quotient + 1}).`;
+        ? `لا نحتاج إلى أي كرة إضافية (0) لأن ${totalItems} تُوزَّع بالتساوي على ${divisor} أكواب منذ البداية!`
+        : `نحتاج إلى ${arCount(extraNeeded, AR_NOUNS.ball, "acc")} إضافية ليصبح المجموع ${totalItems + extraNeeded} ويُوزَّع بالتساوي على ${divisor} أكواب (${divisor} × ${quotient + 1}).`;
     summaryEn =
       remainder === 0
         ? `We need 0 extra balls because ${totalItems} already splits evenly into ${divisor} cups!`
@@ -325,9 +348,9 @@ export function generateL1Num04(
             `التوزيع متساوٍ تماماً ولا يوجد أي باقٍ، إذن الإضافة المطلوبة = 0.`,
           ]
         : [
-            `بعد توزيع ${quotient} كرات في كل كوب نستخدم ${divisor * quotient} كرة وتبقى ${remainder} كرات زائدة.`,
-            `لتكوين جولة كاملة جديدة على ${divisor} أكواب، نكمل الـ ${remainder} كرات إلى ${divisor}.`,
-            `العدد الإضافي المطلوب = ${divisor} - ${remainder} = ${extraNeeded}.`,
+            `بعد توزيع ${arCount(quotient, AR_NOUNS.ball, "acc")} في كل كوب نستخدم ${arCount(divisor * quotient, AR_NOUNS.ball, "acc")} وتبقى ${arCount(remainder, AR_NOUNS.ball)} زائدة.`,
+            `لتكوين جولة كاملة جديدة على ${divisor} أكواب، نكمل الباقي (${remainder}) إلى ${divisor}.`,
+            `العدد الإضافي المطلوب = ${divisor} − ${remainder} = ${extraNeeded}.`,
           ];
     stepsEn =
       remainder === 0

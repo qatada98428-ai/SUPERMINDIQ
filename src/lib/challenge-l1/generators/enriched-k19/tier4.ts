@@ -21,6 +21,7 @@ import {
 } from "../../types";
 import { computeQuestionFingerprints, createDeterministicRng } from "../../prng";
 import { buildFiveNumericOptions, pointsToDifficulty } from "../num/shared";
+import { AR_NOUNS, arCount } from "../../arabic-grammar";
 
 const K19_VERSION = "1.0.0";
 
@@ -385,14 +386,14 @@ export const L1_K19_10_PAPER_FOLD_CUT: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `عند فتح الورقة نحصل على ${pieces} قطع منفصلة.`,
+        summaryAr: `عند فتح الورقة نحصل على ${arCount(pieces, AR_NOUNS.piece, "acc")} منفصلة.`,
         summaryEn: `Unfolding the paper produces ${pieces} separate pieces.`,
         stepsAr: [
           "نتتبع أثر خط القصّ الأحمر عندما نفتح الطيات إلى الشكل المربع الأصلي.",
           cfg.folds.includes(cfg.cutDir)
-            ? `لأن القصّ موازٍ لخط الطي، فإن كل قصّة تصنع خطّي قطع متوازيين عند الفتح (فيصبح المجموع ${2 * cfg.cutCount} خطوط قطع).`
-            : `لأن القصّ عمودي على خط الطي، فإن كل قصّة تمرّ مستمرة عبر الورقة كاملةً (${cfg.cutCount} خط قطع).`,
-          `عدد القطع الناتجة = عدد خطوط القطع المتوازية + 1 = ${pieces} قطع.`,
+            ? `لأن القصّ موازٍ لخط الطيّ، فإن كل قصّة تصنع خطّي قطع متوازيين عند الفتح (فيصبح المجموع ${2 * cfg.cutCount} خطوط قطع).`
+            : `لأن القصّ عمودي على خط الطيّ، فإن كل قصّة تمرّ مستمرة عبر الورقة كاملةً (${cfg.cutCount === 1 ? "خط قطع واحد" : "خطّا قطع"}).`,
+          `عدد القطع الناتجة = عدد خطوط القطع المتوازية + 1 = ${arCount(pieces, AR_NOUNS.piece)}.`,
         ],
         stepsEn: [
           "Trace where the red scissor cut lands once every fold is opened back into the square.",
@@ -657,9 +658,9 @@ const GRID_ROUTE_PRESETS: {
 ];
 
 const ROUTE_ACTORS = [
-  { id: "cat", sAr: "قطة", sEn: "Cat", gAr: "حليب", gEn: "Milk" },
-  { id: "bee", sAr: "نحلة", sEn: "Bee", gAr: "زهرة", gEn: "Flower" },
-  { id: "bunny", sAr: "أرنب", sEn: "Bunny", gAr: "جزر", gEn: "Carrot" },
+  { id: "cat", sAr: "قطة", sDefAr: "القطة", verbAr: "تسلكه", sEn: "Cat", gAr: "حليب", gDefAr: "الحليب", gEn: "Milk" },
+  { id: "bee", sAr: "نحلة", sDefAr: "النحلة", verbAr: "تسلكه", sEn: "Bee", gAr: "زهرة", gDefAr: "الزهرة", gEn: "Flower" },
+  { id: "bunny", sAr: "أرنب", sDefAr: "الأرنب", verbAr: "يسلكه", sEn: "Bunny", gAr: "جزر", gDefAr: "الجزر", gEn: "Carrot" },
 ];
 
 export const L1_K19_12_GRID_ROUTES: TemplateGeneratorModule = {
@@ -731,8 +732,8 @@ export const L1_K19_12_GRID_ROUTES: TemplateGeneratorModule = {
       type: "single-choice",
       prompt: {
         ar: preset.blocked
-          ? `كم طريقاً مختلفاً يمكن أن تسلكه ال${actor.sAr} للوصول إلى ال${actor.gAr} إذا كان مسموحاً بالحركة يميناً (→) أو لأسفل (↓) فقط دون المرور بالمربع المغلق (✖)؟`
-          : `كم طريقاً مختلفاً يمكن أن تسلكه ال${actor.sAr} للوصول إلى ال${actor.gAr} إذا كان مسموحاً بالحركة يميناً (→) أو لأسفل (↓) فقط؟`,
+          ? `كم طريقاً مختلفاً يمكن أن ${actor.verbAr} ${actor.sDefAr} للوصول إلى ${actor.gDefAr} إذا كان مسموحاً بالحركة يميناً (→) أو لأسفل (↓) فقط دون المرور بالمربع المغلق (✖)؟`
+          : `كم طريقاً مختلفاً يمكن أن ${actor.verbAr} ${actor.sDefAr} للوصول إلى ${actor.gDefAr} إذا كان مسموحاً بالحركة يميناً (→) أو لأسفل (↓) فقط؟`,
         en: preset.blocked
           ? `How many different paths can the ${actor.sEn} take to reach the ${actor.gEn} moving ONLY Right (→) or Down (↓) while avoiding the blocked cell (✖)?`
           : `How many different paths can the ${actor.sEn} take to reach the ${actor.gEn} moving ONLY Right (→) or Down (↓)?`,
@@ -740,7 +741,7 @@ export const L1_K19_12_GRID_ROUTES: TemplateGeneratorModule = {
       visual: {
         component: "NumberGrid",
         rendererVersion: "1.0.0",
-        ariaLabelAr: `شبكة ${preset.rows} في ${preset.cols} لحساب عدد المسارات من ${actor.sAr} إلى ${actor.gAr}`,
+        ariaLabelAr: `شبكة ${preset.rows} في ${preset.cols} لحساب عدد المسارات من ${actor.sDefAr} إلى ${actor.gDefAr}`,
         preserveLtrCoordinates: true,
         data: {
           rows: preset.rows,
@@ -754,12 +755,12 @@ export const L1_K19_12_GRID_ROUTES: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `يوجد بالضبط ${routeCount} طرق مختلفة للوصول إلى الهدف.`,
+        summaryAr: `يوجد بالضبط ${arCount(routeCount, AR_NOUNS.route)} مختلفة للوصول إلى الهدف.`,
         summaryEn: `There are exactly ${routeCount} distinct routes to the goal.`,
         stepsAr: [
           "نكتب في كل مربع عدد الطرق التي توصلنا إليه (البداية = 1).",
           "في كل مربع جديد، نجمع عدد طرق المربع الذي فوقه + المربع الذي على يساره.",
-          `نصل في النهاية إلى المجموع ${routeCount} طرق مختلفة.`,
+          `نصل في النهاية إلى المجموع ${arCount(routeCount, AR_NOUNS.route)} مختلفة.`,
         ],
         stepsEn: [
           "Write the number of ways to enter each square, starting with 1 at the top-left.",
@@ -1415,7 +1416,7 @@ export const L1_K19_16_TRAIN_JOURNEY: TemplateGeneratorModule = {
       pedagogicalDistractors: [missingHours - 1, missingHours + 1, missingHours + 2, totalHours - knownSum + 3],
       minAllowed: 1,
       maxAllowed: 8,
-      formatAr: (n) => (n === 1 ? "ساعة واحدة" : n === 2 ? "ساعتان" : `${n} ساعات`),
+      formatAr: (n) => arCount(n, AR_NOUNS.hour),
       formatEn: (n) => (n === 1 ? "1 hour" : `${n} hours`),
     });
 
@@ -1465,12 +1466,12 @@ export const L1_K19_16_TRAIN_JOURNEY: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `مدة الرحلة الكلية ${totalHours} ساعات، ومجموع المراحل المعلومة ${knownSum} ساعات، إذن المرحلة المجهولة = ${missingHours} ساعات.`,
+        summaryAr: `مدة الرحلة الكلية ${arCount(totalHours, AR_NOUNS.hour)}، ومجموع المراحل المعلومة ${arCount(knownSum, AR_NOUNS.hour)}، إذن المرحلة المجهولة = ${arCount(missingHours, AR_NOUNS.hour)}.`,
         summaryEn: `The full trip takes ${totalHours} hours and the known segments total ${knownSum} hours, so the missing segment is ${missingHours} hours.`,
         stepsAr: [
-          `نحسب مدة الرحلة الكلية من ${formatHourAr(startHour)} إلى ${formatHourAr(endHour)} = ${totalHours} ساعات.`,
-          `نجمع مدد المراحل الثلاث المعلومة = ${knownSum} ساعات.`,
-          `نطرح: ${totalHours} − ${knownSum} = ${missingHours}.`,
+          `نحسب مدة الرحلة الكلية من ${formatHourAr(startHour)} إلى ${formatHourAr(endHour)} = ${arCount(totalHours, AR_NOUNS.hour)}.`,
+          `نجمع مدد المراحل الثلاث المعلومة = ${arCount(knownSum, AR_NOUNS.hour)}.`,
+          `نطرح: ${totalHours} − ${knownSum} = ${arCount(missingHours, AR_NOUNS.hour)}.`,
         ],
         stepsEn: [
           `Total trip duration from ${formatHourEn(startHour)} to ${formatHourEn(endHour)} is ${totalHours} hours.`,

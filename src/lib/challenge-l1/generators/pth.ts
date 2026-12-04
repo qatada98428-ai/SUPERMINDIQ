@@ -5,6 +5,7 @@
 
 import type { TemplateGeneratorModule } from "../types";
 import { createDeterministicRng } from "../prng";
+import { AR_NOUNS, arCount } from "../arabic-grammar";
 import { buildFiveNumericOptions } from "./num/shared";
 import {
   assembleQuestion,
@@ -235,8 +236,8 @@ export const L1_PTH_02_MODULE: TemplateGeneratorModule = {
       ],
       minAllowed: 2,
       maxAllowed: 20,
-      formatAr: (n) => `${n} طرق`,
-      formatEn: (n) => `${n} paths`,
+      formatAr: (n) => arCount(n, AR_NOUNS.route),
+      formatEn: (n) => (n === 1 ? "1 path" : `${n} paths`),
     });
 
     return assembleQuestion({
@@ -272,10 +273,10 @@ export const L1_PTH_02_MODULE: TemplateGeneratorModule = {
         summaryAr: `عدد الطرق عبر الجزيرة = ${abBridges} × ${bcBridges} = ${abBridges * bcBridges}${directBridge ? " + 1 طريق مباشر = " + totalRoutes : ""}.`,
         summaryEn: `Routes via Island = ${abBridges} × ${bcBridges} = ${abBridges * bcBridges}${directBridge ? " + 1 direct bridge = " + totalRoutes : ""}.`,
         stepsAr: [
-          `من البيت إلى الجزيرة توجد ${abBridges} جسور، ومن الجزيرة إلى الحديقة ${bcBridges} جسور.`,
-          `لكل جسر أول يوجد ${bcBridges} خيارات للمتابعة، أي ${abBridges} × ${bcBridges} = ${abBridges * bcBridges} طرق.`,
+          `من البيت إلى الجزيرة يوجد ${abBridges} جسور، ومن الجزيرة إلى الحديقة ${bcBridges} جسور.`,
+          `لكل جسر أول يوجد ${bcBridges} خيارات للمتابعة، أي ${abBridges} × ${bcBridges} = ${arCount(abBridges * bcBridges, AR_NOUNS.route)}.`,
           ...(directBridge
-            ? [`نضيف الطريق المباشر من البيت للحديقة ليصبح المجموع ${totalRoutes} طرق.`]
+            ? [`نضيف الطريق المباشر من البيت إلى الحديقة ليصبح المجموع ${arCount(totalRoutes, AR_NOUNS.route)}.`]
             : []),
         ],
         stepsEn: [
@@ -403,8 +404,8 @@ export const L1_PTH_03_MODULE: TemplateGeneratorModule = {
       pedagogicalDistractors: [minSteps - 1, minSteps + 1, minSteps + 2, minSteps - 2],
       minAllowed: 3,
       maxAllowed: 15,
-      formatAr: (n) => `${n} خطوات`,
-      formatEn: (n) => `${n} steps`,
+      formatAr: (n) => arCount(n, AR_NOUNS.step),
+      formatEn: (n) => (n === 1 ? "1 step" : `${n} steps`),
     });
 
     return assembleQuestion({
@@ -442,11 +443,11 @@ export const L1_PTH_03_MODULE: TemplateGeneratorModule = {
       options,
       correctOptionId,
       explanation: {
-        summaryAr: `أقصر مسار خالٍ من الأشجار يحتاج بالضبط ${minSteps} خطوات.`,
+        summaryAr: `أقصر مسار خالٍ من الأشجار يحتاج بالضبط إلى ${arCount(minSteps, AR_NOUNS.step, "acc")}.`,
         summaryEn: `The shortest obstacle-free path takes exactly ${minSteps} steps.`,
         stepsAr: [
           "نبحث عن مسار يتجنب المربعات الرمادية التي تحتوي على الأشجار.",
-          `نعدّ المربعات في أقصر طريق لنصل إلى البيت بعد ${minSteps} خطوات.`,
+          `نعدّ المربعات في أقصر طريق لنصل إلى البيت بعد ${arCount(minSteps, AR_NOUNS.step, "acc")}.`,
         ],
         stepsEn: [
           "Find a route that goes around the gray tree obstacles.",

@@ -5,6 +5,7 @@
 
 import type { TemplateGeneratorModule } from "../types";
 import { createDeterministicRng } from "../prng";
+import { AR_NOUNS, arCount } from "../arabic-grammar";
 import { buildFiveNumericOptions } from "./num/shared";
 import {
   assembleQuestion,
@@ -308,8 +309,8 @@ export const L1_MEA_03_MODULE: TemplateGeneratorModule = {
       pedagogicalDistractors: [diff, moveCount + 1, moveCount + 2, tallTower],
       minAllowed: 1,
       maxAllowed: 14,
-      formatAr: (n) => `${n} مكعبات`,
-      formatEn: (n) => `${n} blocks`,
+      formatAr: (n) => arCount(n, AR_NOUNS.cube),
+      formatEn: (n) => (n === 1 ? "1 block" : `${n} blocks`),
     });
 
     return assembleQuestion({
@@ -319,7 +320,7 @@ export const L1_MEA_03_MODULE: TemplateGeneratorModule = {
       points,
       seed,
       version,
-      promptAr: `لدى نور برجان من المكعبات: الأول فيه ${tallTower} مكعبات والثاني فيه ${shortTower} مكعبات. كم مكعباً يجب أن تنقل من البرج الطويل إلى البرج القصير ليصبح لهما نفس الارتفاع تماماً؟`,
+      promptAr: `لدى نور برجان من المكعبات: الأول فيه ${arCount(tallTower, AR_NOUNS.cube)} والثاني فيه ${arCount(shortTower, AR_NOUNS.cube)}. كم مكعباً يجب أن تنقل من البرج الطويل إلى البرج القصير ليصبح لهما الارتفاع نفسه تماماً؟`,
       promptEn: `Noor has two block towers: one has ${tallTower} blocks and the other has ${shortTower} blocks. How many blocks must she move from the tall tower to the short one so both are the exact same height?`,
       parameters: { tallTower, shortTower },
       visual: {
@@ -348,10 +349,10 @@ export const L1_MEA_03_MODULE: TemplateGeneratorModule = {
       options,
       correctOptionId,
       explanation: {
-        summaryAr: `الفرق بين البرجين ${diff}، فننقل نصف الفرق فقط وهو ${moveCount} ليصبح كل برج بارتفاع ${shortTower + moveCount}.`,
+        summaryAr: `الفرق بين البرجين ${arCount(diff, AR_NOUNS.cube)}، فننقل نصف الفرق فقط وهو ${arCount(moveCount, AR_NOUNS.cube)} ليصبح كل برج بارتفاع ${shortTower + moveCount}.`,
         summaryEn: `The difference is ${diff}, so moving half (${moveCount} blocks) makes both towers ${shortTower + moveCount} high.`,
         stepsAr: [
-          `الفرق بين البرجين = ${tallTower} − ${shortTower} = ${diff} مكعبات.`,
+          `الفرق بين البرجين = ${tallTower} − ${shortTower} = ${arCount(diff, AR_NOUNS.cube)}.`,
           `عندما ننقل مكعباً واحداً ينقص الطويل 1 ويزيد القصير 1، لذا ننقل نصف الفرق: ${diff} ÷ 2 = ${moveCount}.`,
           `التحقق: ${tallTower} − ${moveCount} = ${shortTower + moveCount} و ${shortTower} + ${moveCount} = ${shortTower + moveCount}.`,
         ],
@@ -362,7 +363,7 @@ export const L1_MEA_03_MODULE: TemplateGeneratorModule = {
         ],
         hintsAr: [
           "انتبه! إذا نقلت الفرق كله سيصبح البرج القصير أطول من الأول.",
-          `الفرق بين البرجين هو ${diff} مكعبات — خذ نصفه فقط.`,
+          `الفرق بين البرجين هو ${arCount(diff, AR_NOUNS.cube)} — خذ نصفه فقط.`,
           "جرّب نقل مكعب تلو الآخر وتأكد متى يتساويان.",
         ],
         hintsEn: [

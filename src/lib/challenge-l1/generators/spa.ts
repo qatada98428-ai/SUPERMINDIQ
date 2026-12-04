@@ -5,6 +5,7 @@
 
 import type { TemplateGeneratorModule } from "../types";
 import { createDeterministicRng } from "../prng";
+import { AR_NOUNS, arCount } from "../arabic-grammar";
 import { buildFiveNumericOptions } from "./num/shared";
 import {
   assembleQuestion,
@@ -90,8 +91,8 @@ export const L1_SPA_01_MODULE: TemplateGeneratorModule = {
       ],
       minAllowed: 3,
       maxAllowed: 25,
-      formatAr: (n) => `${n} مكعبات`,
-      formatEn: (n) => `${n} cubes`,
+      formatAr: (n) => arCount(n, AR_NOUNS.cube),
+      formatEn: (n) => (n === 1 ? "1 cube" : `${n} cubes`),
     });
 
     return assembleQuestion({
@@ -121,11 +122,11 @@ export const L1_SPA_01_MODULE: TemplateGeneratorModule = {
       options,
       correctOptionId,
       explanation: {
-        summaryAr: `بجمع ارتفاع كل عمود من المكعبات نحصل على ${totalCubes} مكعبات.`,
+        summaryAr: `بجمع ارتفاع كل عمود من المكعبات نحصل على ${arCount(totalCubes, AR_NOUNS.cube, "acc")}.`,
         summaryEn: `Adding the height of every column gives ${totalCubes} cubes in total.`,
         stepsAr: [
           "نعدّ عدد المكعبات في كل عمود على حدة (بما فيها المكعبات المخفية في الأسفل).",
-          `مجموع الأعمدة = ${heights.flat().filter((h) => h > 0).join(" + ")} = ${totalCubes} مكعبات.`,
+          `مجموع الأعمدة = ${heights.flat().filter((h) => h > 0).join(" + ")} = ${arCount(totalCubes, AR_NOUNS.cube)}.`,
         ],
         stepsEn: [
           "Count the height of each vertical stack, including support cubes underneath.",

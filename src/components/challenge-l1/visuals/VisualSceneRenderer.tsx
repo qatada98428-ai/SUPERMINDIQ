@@ -81,6 +81,24 @@ import {
   TransformMachineScene,
   isValidTransformMachineData,
 } from "./Level1EnrichedScenes";
+import {
+  BirthdayCakeScene,
+  isValidBirthdayCakeData,
+  TriangleMosaicScene,
+  isValidTriangleMosaicData,
+  WordBannerScene,
+  isValidWordBannerData,
+  StairMeetScene,
+  isValidStairMeetData,
+  TreeSightScene,
+  isValidTreeSightData,
+  GearPairScene,
+  isValidGearPairData,
+  DiceViewScene,
+  isValidDiceViewData,
+  FlowStepsScene,
+  isValidFlowStepsData,
+} from "./Level1IntlScenes";
 import { AlertTriangle } from "lucide-react";
 
 export interface VisualSceneRendererProps {
@@ -334,6 +352,62 @@ export function VisualSceneRenderer({
       case "TransformMachine":
         return isValidTransformMachineData(visual.data) ? (
           <TransformMachineScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "BirthdayCake":
+        return isValidBirthdayCakeData(visual.data) ? (
+          <BirthdayCakeScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "TriangleMosaic":
+        return isValidTriangleMosaicData(visual.data) ? (
+          <TriangleMosaicScene data={visual.data} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "WordBanner":
+        return isValidWordBannerData(visual.data) ? (
+          <WordBannerScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "StairMeet":
+        return isValidStairMeetData(visual.data) ? (
+          <StairMeetScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "TreeSight":
+        return isValidTreeSightData(visual.data) ? (
+          <TreeSightScene data={visual.data} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "GearPair":
+        return isValidGearPairData(visual.data) ? (
+          <GearPairScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "DiceView":
+        return isValidDiceViewData(visual.data) ? (
+          <DiceViewScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "FlowSteps":
+        return isValidFlowStepsData(visual.data) ? (
+          <FlowStepsScene data={visual.data} lang={lang} />
         ) : (
           <InvalidVisualNotice />
         );

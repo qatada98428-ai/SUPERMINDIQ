@@ -20,6 +20,7 @@ import {
 } from "../../types";
 import { computeQuestionFingerprints, createDeterministicRng } from "../../prng";
 import { buildFiveNumericOptions, pointsToDifficulty } from "../num/shared";
+import { AR_NOUNS, arCount } from "../../arabic-grammar";
 
 const K19_VERSION = "1.0.0";
 
@@ -32,10 +33,12 @@ const FARM_THEMES = [
     aAsset: "sheep",
     aFill: "#64748B",
     aPluralAr: "خراف",
+    aDefAr: "الخراف",
     aPluralEn: "sheep",
     bAsset: "horse",
     bFill: "#B45309",
     bPluralAr: "أحصنة",
+    bDefAr: "الأحصنة",
     bPluralEn: "horses",
     placeAr: "في مزرعة الجد",
     placeEn: "On Grandpa's farm",
@@ -47,10 +50,12 @@ const FARM_THEMES = [
     aAsset: "rabbit",
     aFill: "#EC4899",
     aPluralAr: "أرانب",
+    aDefAr: "الأرانب",
     aPluralEn: "rabbits",
     bAsset: "cat",
     bFill: "#F59E0B",
     bPluralAr: "قطط",
+    bDefAr: "القطط",
     bPluralEn: "cats",
     placeAr: "في حديقة الحيوانات الصغيرة",
     placeEn: "In the mini zoo",
@@ -62,10 +67,12 @@ const FARM_THEMES = [
     aAsset: "duck",
     aFill: "#FACC15",
     aPluralAr: "بطّات",
+    aDefAr: "البطّات",
     aPluralEn: "ducks",
     bAsset: "bird",
     bFill: "#0EA5E9",
     bPluralAr: "عصافير",
+    bDefAr: "العصافير",
     bPluralEn: "birds",
     placeAr: "عند بحيرة القرية",
     placeEn: "By the village pond",
@@ -125,13 +132,13 @@ export const L1_K19_17_FARM_RATIO_TOTAL: TemplateGeneratorModule = {
       difficulty: pointsToDifficulty(req.points),
       type: "single-choice",
       prompt: {
-        ar: `${theme.placeAr} توجد ${theme.aPluralAr} و${theme.bPluralAr} فقط. عدد ال${theme.aPluralAr} يزيد عن عدد ال${theme.bPluralAr} بمقدار ${diff}، وعدد ال${theme.bPluralAr} يساوي نصف عدد ال${theme.aPluralAr}. كم مجموعها معاً؟`,
+        ar: `${theme.placeAr} توجد ${theme.aPluralAr} و${theme.bPluralAr} فقط. عدد ${theme.aDefAr} يزيد على عدد ${theme.bDefAr} بمقدار ${diff}، وعدد ${theme.bDefAr} يساوي نصف عدد ${theme.aDefAr}. كم مجموعها معاً؟`,
         en: `${theme.placeEn}, there are only ${theme.aPluralEn} and ${theme.bPluralEn}. There are ${diff} more ${theme.aPluralEn} than ${theme.bPluralEn}, and the number of ${theme.bPluralEn} is HALF the number of ${theme.aPluralEn}. How many ${theme.unitEn} are there in total?`,
       },
       visual: {
         component: "ChoiceScene",
         rendererVersion: "1.0.0",
-        ariaLabelAr: `معطيات المقارنة بين عدد ${theme.aPluralAr} وعدد ${theme.bPluralAr}`,
+        ariaLabelAr: `معطيات المقارنة بين عدد ${theme.aDefAr} وعدد ${theme.bDefAr}`,
         preserveLtrCoordinates: true,
         data: {
           groups: [
@@ -139,14 +146,14 @@ export const L1_K19_17_FARM_RATIO_TOTAL: TemplateGeneratorModule = {
               titleAr: `الفرق = ${diff}`,
               titleEn: `Difference = ${diff}`,
               items: [
-                { assetId: theme.aAsset, fill: theme.aFill, labelAr: `${theme.aPluralAr} (أكثر بـ ${diff})`, labelEn: `${theme.aPluralEn} (+${diff})` },
+                { assetId: theme.aAsset, fill: theme.aFill, labelAr: `${theme.aDefAr} (أكثر بـ ${diff})`, labelEn: `${theme.aPluralEn} (+${diff})` },
               ],
             },
             {
               titleAr: `النصف تماماً`,
               titleEn: `Exactly Half`,
               items: [
-                { assetId: theme.bAsset, fill: theme.bFill, labelAr: `${theme.bPluralAr} = نصف ${theme.aPluralAr}`, labelEn: `${theme.bPluralEn} = ½ ${theme.aPluralEn}` },
+                { assetId: theme.bAsset, fill: theme.bFill, labelAr: `${theme.bDefAr} = نصف ${theme.aDefAr}`, labelEn: `${theme.bPluralEn} = ½ ${theme.aPluralEn}` },
               ],
             },
           ],
@@ -159,8 +166,8 @@ export const L1_K19_17_FARM_RATIO_TOTAL: TemplateGeneratorModule = {
         summaryAr: `بما أن الصغير يساوي نصف الكبير، فالفرق بينهما (${diff}) يساوي النصف أيضاً! إذن لدينا ${countB} و ${countA} ومجموعهما ${total}.`,
         summaryEn: `Since the smaller group is half the larger, their difference (${diff}) equals that half! So there are ${countB} + ${countA} = ${total}.`,
         stepsAr: [
-          `لأن عدد ال${theme.bPluralAr} يساوي نصف عدد ال${theme.aPluralAr}، فإن الزيادة (${diff}) تساوي النصف الآخر من ال${theme.aPluralAr}.`,
-          `إذن عدد ال${theme.bPluralAr} = ${countB}، وعدد ال${theme.aPluralAr} = ${countB} + ${countB} = ${countA}.`,
+          `لأن عدد ${theme.bDefAr} يساوي نصف عدد ${theme.aDefAr}، فإن الزيادة (${diff}) تساوي النصف الآخر من ${theme.aDefAr}.`,
+          `إذن عدد ${theme.bDefAr} = ${countB}، وعدد ${theme.aDefAr} = ${countB} + ${countB} = ${countA}.`,
           `المجموع الكلي = ${countA} + ${countB} = ${total}.`,
         ],
         stepsEn: [
@@ -475,7 +482,7 @@ export const L1_K19_20_UNIQUE_THREE_PARTITION: TemplateGeneratorModule = {
       difficulty: pointsToDifficulty(req.points),
       type: "single-choice",
       prompt: {
-        ar: `جمع ${theme.a1.ar} و${theme.a2.ar} و${theme.a3.ar} معاً ${preset.total} ${theme.itemsAr}. جمع كلٌّ منهم عدداً مختلفاً عن الآخرين، ولا يقلّ نصيب أيٍّ منهم عن ${preset.minEach}. إذا جمع ${theme.a1.ar} أقلّ عدد، وجمع ${theme.a3.ar} أكبر عدد، فكم جمع ${askWhich === "mid" ? theme.a2.ar : theme.a3.ar}؟`,
+        ar: `جمع ${theme.a1.ar} و${theme.a2.ar} و${theme.a3.ar} معاً ${arCount(preset.total, theme.id === "animals" ? AR_NOUNS.apple : AR_NOUNS.star, "acc")}. جمع كلٌّ منهم عدداً مختلفاً عن الآخرين، ولا يقلّ نصيب أيٍّ منهم عن ${preset.minEach}. إذا جمع ${theme.a1.ar} أقلّ عدد، وجمع ${theme.a3.ar} أكبر عدد، فكم جمع ${askWhich === "mid" ? theme.a2.ar : theme.a3.ar}؟`,
         en: `${theme.a1.en}, ${theme.a2.en}, and ${theme.a3.en} collected ${preset.total} ${theme.itemsEn} in total. Each collected a DIFFERENT number, and each got at least ${preset.minEach}. If ${theme.a1.en} collected the fewest and ${theme.a3.en} collected the most, how many did ${askWhich === "mid" ? theme.a2.en : theme.a3.en} collect?`,
       },
       visual: {
@@ -1197,13 +1204,13 @@ export const L1_K19_24_TRANSFORM_MACHINE: TemplateGeneratorModule = {
       difficulty: pointsToDifficulty(req.points),
       type: "single-choice",
       prompt: {
-        ar: `آلةٌ عجيبة تحوّل كل كرة حمراء إلى ${preset.redToWhite} كرات بيضاء، وتحوّل كل كرة بيضاء إلى ${preset.whiteToRed} كرات حمراء. بدأنا بـ (${startAr}) واستخدمنا الآلة ${preset.uses} مرات بالضبط. ما ${preset.goal === "min" ? "أقلّ" : "أكبر"} عددٍ ممكنٍ من الكرات سنحصل عليه في النهاية؟`,
+        ar: `آلةٌ عجيبة تحوّل كل كرة حمراء إلى ${arCount(preset.redToWhite, AR_NOUNS.ball, "acc")} بيضاء، وتحوّل كل كرة بيضاء إلى ${arCount(preset.whiteToRed, AR_NOUNS.ball, "acc")} حمراء. بدأنا بـ (${startAr}) واستخدمنا الآلة ${arCount(preset.uses, AR_NOUNS.time, "acc")} بالضبط. ما ${preset.goal === "min" ? "أقلّ" : "أكبر"} عددٍ ممكنٍ من الكرات سنحصل عليه في النهاية؟`,
         en: `A magic machine turns 1 red ball into ${preset.redToWhite} white balls, and 1 white ball into ${preset.whiteToRed} red balls. Starting with ${startEn} ball(s), we use the machine EXACTLY ${preset.uses} times. What is the ${preset.goal === "min" ? "SMALLEST" : "LARGEST"} total number of balls we can end up with?`,
       },
       visual: {
         component: "TransformMachine",
         rendererVersion: "1.0.0",
-        ariaLabelAr: `آلة تحويل الكرات: الحمراء تصبح ${preset.redToWhite} بيضاء والبيضاء تصبح ${preset.whiteToRed} حمراء`,
+        ariaLabelAr: `آلة تحويل الكرات: الحمراء تصبح ${arCount(preset.redToWhite, AR_NOUNS.ball, "acc")} بيضاء والبيضاء تصبح ${arCount(preset.whiteToRed, AR_NOUNS.ball, "acc")} حمراء`,
         preserveLtrCoordinates: true,
         data: {
           redToWhite: preset.redToWhite,
@@ -1216,14 +1223,14 @@ export const L1_K19_24_TRANSFORM_MACHINE: TemplateGeneratorModule = {
       correctOptionId,
       parameters,
       explanation: {
-        summaryAr: `${preset.goal === "min" ? "أقلّ" : "أكبر"} عدد ممكن من الكرات بعد ${preset.uses} استخدامات هو ${ans} كرات.`,
+        summaryAr: `${preset.goal === "min" ? "أقلّ" : "أكبر"} عدد ممكن من الكرات بعد ${preset.uses} استخدامات هو ${arCount(ans, AR_NOUNS.ball)}.`,
         summaryEn: `The ${preset.goal === "min" ? "smallest" : "largest"} possible total after ${preset.uses} uses is ${ans} balls.`,
         stepsAr: [
           `إدخال كرة بيضاء يزيد العدد الكلي بمقدار (${preset.whiteToRed - 1}) فقط، بينما إدخال كرة حمراء يزيد العدد الكلي بمقدار (${preset.redToWhite - 1}).`,
           preset.goal === "min"
-            ? "للحصول على أقل عدد ممكن نُدخل الكرات البيضاء كلما أمكن ذلك لتكون الزيادة أصغر ما يمكن."
+            ? "للحصول على أقلّ عدد ممكن نُدخل الكرات البيضاء كلما أمكن ذلك لتكون الزيادة أصغر ما يمكن."
             : "للحصول على أكبر عدد ممكن نُدخل الكرات الحمراء كلما أمكن ذلك لتكون الزيادة أكبر ما يمكن.",
-          `بعد ${preset.uses} استخدامات متتالية نصل بالضبط إلى ${ans} كرات.`,
+          `بعد ${preset.uses} استخدامات متتالية نصل بالضبط إلى ${arCount(ans, AR_NOUNS.ball, "acc")}.`,
         ],
         stepsEn: [
           `Putting in a white ball increases total balls by +${preset.whiteToRed - 1}, while putting in a red ball increases total balls by +${preset.redToWhite - 1}.`,

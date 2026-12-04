@@ -86,7 +86,15 @@ export type VisualComponentKind =
   | "TangramPieces"
   | "SandcastleFlag"
   | "ColorStrip"
-  | "TransformMachine";
+  | "TransformMachine"
+  | "BirthdayCake"
+  | "TriangleMosaic"
+  | "WordBanner"
+  | "StairMeet"
+  | "TreeSight"
+  | "GearPair"
+  | "DiceView"
+  | "FlowSteps";
 
 /**
  * Validated visual scene specification derived strictly from question parameters.

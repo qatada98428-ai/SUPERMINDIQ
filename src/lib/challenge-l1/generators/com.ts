@@ -5,6 +5,7 @@
 
 import type { TemplateGeneratorModule } from "../types";
 import { createDeterministicRng } from "../prng";
+import { AR_NOUNS, arCount } from "../arabic-grammar";
 import { buildFiveNumericOptions } from "./num/shared";
 import { assembleQuestion, makeCanonicalSolver } from "./axis-helpers";
 
@@ -156,8 +157,8 @@ export const L1_COM_02_MODULE: TemplateGeneratorModule = {
       pedagogicalDistractors: [answer - 1, answer + 1, answer + 2, answer + 3],
       minAllowed: 1,
       maxAllowed: 12,
-      formatAr: (n) => `${n} قطع`,
-      formatEn: (n) => `${n} coins`,
+      formatAr: (n) => arCount(n, AR_NOUNS.piece),
+      formatEn: (n) => (n === 1 ? "1 coin" : `${n} coins`),
     });
 
     return assembleQuestion({
@@ -167,7 +168,7 @@ export const L1_COM_02_MODULE: TemplateGeneratorModule = {
       points,
       seed,
       version,
-      promptAr: `ثمن لعبة الروبوت ${price} دنانير. لدينا قطع نقدية من فئات (1، 2، 5، 10). ما أقل عدد من القطع النقدية يلزم لدفع المبلغ بالضبط؟`,
+      promptAr: `ثمن لعبة الروبوت ${arCount(price, AR_NOUNS.riyal)}. لدينا قطع نقدية من فئات (1، 2، 5، 10). ما أقلّ عددٍ من القطع النقدية يلزم لدفع المبلغ بالضبط؟`,
       promptEn: `A toy robot costs ${price} coins. We have coins of value 1, 2, 5, and 10. What is the FEWEST number of coins needed to pay the exact price?`,
       parameters: { price },
       visual: {
@@ -198,11 +199,11 @@ export const L1_COM_02_MODULE: TemplateGeneratorModule = {
       options,
       correctOptionId,
       explanation: {
-        summaryAr: `باستخدام أكبر الفئات أولاً نحتاج إلى ${answer} قطع نقدية فقط لدفع ${price}.`,
+        summaryAr: `باستخدام أكبر الفئات أولاً نحتاج إلى ${arCount(answer, AR_NOUNS.coin, "acc")} فقط لدفع ${price}.`,
         summaryEn: `Picking the largest coin values first needs only ${answer} coins to make ${price}.`,
         stepsAr: [
           `نبدأ بأكبر قطعة لا تتجاوز ${price} (فئة 10 ثم 5 ثم 2 ثم 1).`,
-          `نصل إلى المبلغ بالضبط باستخدام ${answer} قطع فقط.`,
+          `نصل إلى المبلغ بالضبط باستخدام ${arCount(answer, AR_NOUNS.piece, "acc")} فقط.`,
         ],
         stepsEn: [
           `Repeatedly choose the largest coin that fits into ${price} (10, 5, 2, 1).`,

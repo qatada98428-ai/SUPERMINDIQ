@@ -17,6 +17,11 @@ import {
   L1_K19_TIER5,
 } from "./generators/enriched-k19";
 import {
+  L1_INT_TIER3,
+  L1_INT_TIER4,
+  L1_INT_TIER5,
+} from "./generators/enriched-intl";
+import {
   L2_TIER3_GENERATORS,
   L2_TIER4_GENERATORS,
   L2_TIER5_GENERATORS,
@@ -181,9 +186,9 @@ export function buildCognitiveChallengeSession(
     ].slice(0, questionCount);
   } else {
     // Level 1 (Grades 1 & 2 — Pre-Ecolier):
-    // Enriched 47-template pool = 26 original multi-axis generators + 21 Kangaroo-2019 enriched templates.
+    // Enriched 62-template pool = 26 original multi-axis generators + 21 Kangaroo-2019 + 15 International Kangaroo 2020–2024.
     // Every 24-question session draws 8 Easy (3pt) + 8 Medium (4pt) + 8 Hard (5pt) = 96 pts
-    // with ZERO repeated templates and a balanced blend of classic + newly enriched ideas!
+    // with ZERO repeated templates and a rich randomized blend across all 3 waves!
     const usedTemplateIds = new Set<string>();
 
     const pickFromOriginalAxes = (count: number): TemplateGeneratorModule[] => {
@@ -199,7 +204,6 @@ export function buildCognitiveChallengeSession(
         usedTemplateIds.add(chosen.templateId);
         picked.push(chosen);
       }
-      // Fallback if extra slots needed
       if (picked.length < count) {
         const remaining = ALL_AXES_ORDER.flatMap((a) => GENERATORS_BY_AXIS[a]).filter(
           (m) => !usedTemplateIds.has(m.templateId)
@@ -213,22 +217,31 @@ export function buildCognitiveChallengeSession(
     };
 
     const pickTier = (
-      enrichedPool: readonly TemplateGeneratorModule[],
-      enrichedCount: number
+      k19Pool: readonly TemplateGeneratorModule[],
+      intlPool: readonly TemplateGeneratorModule[],
+      k19Count: number,
+      intlCount: number
     ): TemplateGeneratorModule[] => {
       const k19Picked = rng.sample(
-        enrichedPool.filter((m) => !usedTemplateIds.has(m.templateId)),
-        Math.min(enrichedCount, enrichedPool.length)
+        k19Pool.filter((m) => !usedTemplateIds.has(m.templateId)),
+        Math.min(k19Count, k19Pool.length)
       );
       for (const m of k19Picked) usedTemplateIds.add(m.templateId);
-      const origPicked = pickFromOriginalAxes(8 - k19Picked.length);
-      return rng.shuffle([...k19Picked, ...origPicked]);
+
+      const intlPicked = rng.sample(
+        intlPool.filter((m) => !usedTemplateIds.has(m.templateId)),
+        Math.min(intlCount, intlPool.length)
+      );
+      for (const m of intlPicked) usedTemplateIds.add(m.templateId);
+
+      const origPicked = pickFromOriginalAxes(8 - k19Picked.length - intlPicked.length);
+      return rng.shuffle([...k19Picked, ...intlPicked, ...origPicked]);
     };
 
-    // Draw 4 enriched + 4 original in Easy (3pt), 5 enriched + 3 original in Medium (4pt), 5 enriched + 3 original in Hard (5pt)
-    const tier3 = pickTier(L1_K19_TIER3, 4);
-    const tier4 = pickTier(L1_K19_TIER4, 5);
-    const tier5 = pickTier(L1_K19_TIER5, 5);
+    // Each tier mixes 3 Kangaroo-2019 + 3 International 2020–2024 + 2 Original Axis templates = 8 unique!
+    const tier3 = pickTier(L1_K19_TIER3, L1_INT_TIER3, 3, 3);
+    const tier4 = pickTier(L1_K19_TIER4, L1_INT_TIER4, 3, 3);
+    const tier5 = pickTier(L1_K19_TIER5, L1_INT_TIER5, 3, 3);
 
     plan = [
       ...tier3.map((mod) => ({ mod, points: 3 as const })),
