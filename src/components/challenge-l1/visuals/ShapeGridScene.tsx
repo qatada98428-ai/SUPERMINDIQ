@@ -27,9 +27,9 @@ export function isValidShapeGridData(
 ): data is Record<string, unknown> & ShapeGridData {
   return (
     typeof data.cols === "number" &&
-    data.cols >= 2 &&
+    data.cols >= 1 &&
     Array.isArray(data.cells) &&
-    data.cells.length >= 4
+    data.cells.length >= 2
   );
 }
 

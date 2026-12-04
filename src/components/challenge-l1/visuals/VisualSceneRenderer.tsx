@@ -55,6 +55,32 @@ import {
   EquationStripScene,
   isValidEquationStripData,
 } from "./Level2Scenes";
+import {
+  BeadNecklaceScene,
+  isValidBeadNecklaceData,
+  ScatteredPairsScene,
+  isValidScatteredPairsData,
+  OverlapRegionScene,
+  isValidOverlapRegionData,
+  GatedMazeScene,
+  isValidGatedMazeData,
+  PaperFoldCutScene,
+  isValidPaperFoldCutData,
+  WovenStripsScene,
+  isValidWovenStripsData,
+  FloorTilingScene,
+  isValidFloorTilingData,
+  JourneyTimelineScene,
+  isValidJourneyTimelineData,
+  TangramPiecesScene,
+  isValidTangramPiecesData,
+  SandcastleFlagScene,
+  isValidSandcastleFlagData,
+  ColorStripScene,
+  isValidColorStripData,
+  TransformMachineScene,
+  isValidTransformMachineData,
+} from "./Level1EnrichedScenes";
 import { AlertTriangle } from "lucide-react";
 
 export interface VisualSceneRendererProps {
@@ -224,6 +250,90 @@ export function VisualSceneRenderer({
       case "EquationStrip":
         return isValidEquationStripData(visual.data) ? (
           <EquationStripScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "BeadNecklace":
+        return isValidBeadNecklaceData(visual.data) ? (
+          <BeadNecklaceScene data={visual.data} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "ScatteredPairs":
+        return isValidScatteredPairsData(visual.data) ? (
+          <ScatteredPairsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "OverlapRegion":
+        return isValidOverlapRegionData(visual.data) ? (
+          <OverlapRegionScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "GatedMaze":
+        return isValidGatedMazeData(visual.data) ? (
+          <GatedMazeScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "PaperFoldCut":
+        return isValidPaperFoldCutData(visual.data) ? (
+          <PaperFoldCutScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "WovenStrips":
+        return isValidWovenStripsData(visual.data) ? (
+          <WovenStripsScene data={visual.data} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "FloorTiling":
+        return isValidFloorTilingData(visual.data) ? (
+          <FloorTilingScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "JourneyTimeline":
+        return isValidJourneyTimelineData(visual.data) ? (
+          <JourneyTimelineScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "TangramPieces":
+        return isValidTangramPiecesData(visual.data) ? (
+          <TangramPiecesScene data={visual.data} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "SandcastleFlag":
+        return isValidSandcastleFlagData(visual.data) ? (
+          <SandcastleFlagScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "ColorStrip":
+        return isValidColorStripData(visual.data) ? (
+          <ColorStripScene data={visual.data} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "TransformMachine":
+        return isValidTransformMachineData(visual.data) ? (
+          <TransformMachineScene data={visual.data} lang={lang} />
         ) : (
           <InvalidVisualNotice />
         );

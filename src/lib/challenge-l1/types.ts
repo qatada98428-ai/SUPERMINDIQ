@@ -74,7 +74,19 @@ export type VisualComponentKind =
   | "NumberGrid"
   | "NumberLineJump"
   | "PerimeterLoops"
-  | "EquationStrip";
+  | "EquationStrip"
+  | "BeadNecklace"
+  | "ScatteredPairs"
+  | "OverlapRegion"
+  | "GatedMaze"
+  | "PaperFoldCut"
+  | "WovenStrips"
+  | "FloorTiling"
+  | "JourneyTimeline"
+  | "TangramPieces"
+  | "SandcastleFlag"
+  | "ColorStrip"
+  | "TransformMachine";
 
 /**
  * Validated visual scene specification derived strictly from question parameters.

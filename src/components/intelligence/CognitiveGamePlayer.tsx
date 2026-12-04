@@ -692,24 +692,60 @@ export function CognitiveGamePlayer({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-xs font-black">
-                        <span className="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200">
-                          {isEn ? "Correct Answer:" : "الإجابة الصحيحة:"}{" "}
-                          {correctOpt
-                            ? isEn
-                              ? correctOpt.labelEn || correctOpt.labelAr
-                              : correctOpt.labelAr
-                            : q.correctOptionId}
+                        <span className="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 inline-flex items-center gap-2">
+                          <span>
+                            {isEn ? "Correct Answer:" : "الإجابة الصحيحة:"}{" "}
+                            {correctOpt
+                              ? correctOpt.visual
+                                ? correctOpt.id
+                                : isEn
+                                  ? correctOpt.labelEn || correctOpt.labelAr
+                                  : correctOpt.labelAr
+                              : q.correctOptionId}
+                          </span>
                         </span>
 
                         {chosenOpt && status === "wrong" && (
-                          <span className="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200">
-                            {isEn ? "Your Answer:" : "إجابتك:"}{" "}
-                            {isEn
-                              ? chosenOpt.labelEn || chosenOpt.labelAr
-                              : chosenOpt.labelAr}
+                          <span className="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 inline-flex items-center gap-2">
+                            <span>
+                              {isEn ? "Your Answer:" : "إجابتك:"}{" "}
+                              {chosenOpt.visual
+                                ? chosenOpt.id
+                                : isEn
+                                  ? chosenOpt.labelEn || chosenOpt.labelAr
+                                  : chosenOpt.labelAr}
+                            </span>
                           </span>
                         )}
                       </div>
+
+                      {correctOpt?.visual && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40 p-2 flex flex-col items-center gap-1 min-w-[110px]">
+                            <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                              {isEn ? `Correct (${correctOpt.id})` : `الصحيح (${correctOpt.id})`}
+                            </span>
+                            <VisualSceneRenderer
+                              visual={correctOpt.visual}
+                              lang={isEn ? "en" : "ar"}
+                              className="!p-1 !bg-transparent !border-0 !shadow-none !rounded-none"
+                            />
+                          </div>
+
+                          {chosenOpt?.visual && status === "wrong" && (
+                            <div className="rounded-xl border-2 border-rose-400 bg-rose-50/70 dark:bg-rose-950/40 p-2 flex flex-col items-center gap-1 min-w-[110px]">
+                              <span className="text-[10px] font-black text-rose-700 dark:text-rose-300">
+                                {isEn ? `Yours (${chosenOpt.id})` : `إجابتك (${chosenOpt.id})`}
+                              </span>
+                              <VisualSceneRenderer
+                                visual={chosenOpt.visual}
+                                lang={isEn ? "en" : "ar"}
+                                className="!p-1 !bg-transparent !border-0 !shadow-none !rounded-none"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       <div className="rounded-xl bg-brand-50/70 dark:bg-white/5 p-3.5 space-y-1.5">
                         <div className="text-xs font-black text-brand-700 dark:text-brand-200">
@@ -927,9 +963,24 @@ export function CognitiveGamePlayer({
                   {opt.id}
                 </span>
 
-                <span className="text-sm sm:text-base font-black leading-tight">
-                  {isEn ? opt.labelEn || opt.labelAr : opt.labelAr}
-                </span>
+                {opt.visual ? (
+                  <>
+                    <div className="w-full flex items-center justify-center py-0.5">
+                      <VisualSceneRenderer
+                        visual={opt.visual}
+                        lang={isEn ? "en" : "ar"}
+                        className="!p-1 !bg-transparent !border-0 !shadow-none !rounded-none"
+                      />
+                    </div>
+                    <span className="sr-only">
+                      {isEn ? opt.labelEn || opt.labelAr : opt.labelAr}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-sm sm:text-base font-black leading-tight">
+                    {isEn ? opt.labelEn || opt.labelAr : opt.labelAr}
+                  </span>
+                )}
               </button>
             );
           })}
