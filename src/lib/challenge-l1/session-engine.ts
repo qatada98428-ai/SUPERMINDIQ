@@ -1,16 +1,17 @@
 /**
  * Balanced Kangaroo-Inspired Student Session Engine — SUPER MIND Cognitive Abilities
  *
- * Supports ALL 6 Official Kangaroo Competition Levels (248 Distinct Templates):
- * - Level 1 (Pre-Ecolier, Grades 1–2): 24 Q • 45 min • 8×3 + 8×4 + 8×5 = 96 pts (62 templates)
- * - Level 2 (Ecolier, Grades 3–4):     24 Q • 60 min • 8×3 + 8×4 + 8×5 = 96 pts (42 templates)
- * - Level 3 (Benjamin, Grades 5–6):    30 Q • 75 min • 10×3 + 10×4 + 10×5 = 120 pts (36 templates)
- * - Level 4 (Cadet, Grades 7–8):       30 Q • 75 min • 10×3 + 10×4 + 10×5 = 120 pts (36 templates)
- * - Level 5 (Junior, Grades 9–10):     30 Q • 75 min • 10×3 + 10×4 + 10×5 = 120 pts (36 templates)
- * - Level 6 (Student, Grades 11–12):   30 Q • 75 min • 10×3 + 10×4 + 10×5 = 120 pts (36 templates)
+ * Supports ALL 6 Official Kangaroo Competition Levels (473 Distinct Templates — 5,000+ Variants):
+ * - Level 1 (الأول والثاني الابتدائي / Pre-Ecolier):        24 Q • 45 min • 96 pts  (62 templates)
+ * - Level 2 (الثالث والرابع الابتدائي / Ecolier):           24 Q • 60 min • 96 pts  (87 templates: 42 base + 45 official KSA 2020–2025)
+ * - Level 3 (الخامس والسادس الابتدائي / Benjamin):          30 Q • 75 min • 120 pts (81 templates: 36 base + 45 official KSA 2020–2025)
+ * - Level 4 (الأول والثاني المتوسط / Cadet):                30 Q • 75 min • 120 pts (81 templates: 36 base + 45 official KSA 2020–2025)
+ * - Level 5 (الثالث المتوسط والرابع الإعدادي / Junior):     30 Q • 75 min • 120 pts (81 templates: 36 base + 45 official KSA 2020–2025)
+ * - Level 6 (الخامس والسادس الإعدادي / Student):            30 Q • 75 min • 120 pts (81 templates: 36 base + 45 official KSA 2020–2025)
  *
  * Guarantees:
  * - ZERO repeated templates inside any single round
+ * - Balanced blend prioritizing Official KSA 2020–2025 PDF templates + Olympiad templates
  * - Every single question is silently verified by its independent solver before serving
  * - Zero technical IDs, seeds, or generator codes exposed to students
  */
@@ -51,6 +52,11 @@ import {
   L6_TIER4_GENERATORS,
   L6_TIER5_GENERATORS,
 } from "./generators/level6";
+import { KSA_L2_TIER3, KSA_L2_TIER4, KSA_L2_TIER5 } from "./generators/ksa-bank/l2";
+import { KSA_L3_TIER3, KSA_L3_TIER4, KSA_L3_TIER5 } from "./generators/ksa-bank/l3";
+import { KSA_L4_TIER3, KSA_L4_TIER4, KSA_L4_TIER5 } from "./generators/ksa-bank/l4";
+import { KSA_L5_TIER3, KSA_L5_TIER4, KSA_L5_TIER5 } from "./generators/ksa-bank/l5";
+import { KSA_L6_TIER3, KSA_L6_TIER4, KSA_L6_TIER5 } from "./generators/ksa-bank/l6";
 import { NUM_SCENARIOS_BY_TEMPLATE } from "./generators/num";
 import { validateChallengeQuestion } from "./validator";
 import { createDeterministicRng } from "./prng";
@@ -149,7 +155,7 @@ export const COGNITIVE_LEVELS: readonly CognitiveLevelConfig[] = [
     id: 5,
     titleAr: "المستوى الخامس",
     titleEn: "Level 5",
-    gradesAr: "الثالث المتوسط والأول الثانوي",
+    gradesAr: "الثالث المتوسط والرابع الإعدادي",
     gradesEn: "Grades 9 & 10",
     questionCount: 30,
     durationMinutes: 75,
@@ -165,7 +171,7 @@ export const COGNITIVE_LEVELS: readonly CognitiveLevelConfig[] = [
     id: 6,
     titleAr: "المستوى السادس",
     titleEn: "Level 6",
-    gradesAr: "الثاني والثالث الثانوي",
+    gradesAr: "الخامس والسادس الإعدادي",
     gradesEn: "Grades 11 & 12",
     questionCount: 30,
     durationMinutes: 75,
@@ -216,44 +222,67 @@ function toStudentItem(
   };
 }
 
-const UPPER_LEVEL_POOLS: Record<
-  2 | 3 | 4 | 5 | 6,
-  {
-    perTier: number;
-    tier3: readonly TemplateGeneratorModule[];
-    tier4: readonly TemplateGeneratorModule[];
-    tier5: readonly TemplateGeneratorModule[];
-  }
-> = {
+interface UpperPoolConfig {
+  perTier: number;
+  ksaQuotaPerTier: number;
+  ksaTier3: readonly TemplateGeneratorModule[];
+  ksaTier4: readonly TemplateGeneratorModule[];
+  ksaTier5: readonly TemplateGeneratorModule[];
+  baseTier3: readonly TemplateGeneratorModule[];
+  baseTier4: readonly TemplateGeneratorModule[];
+  baseTier5: readonly TemplateGeneratorModule[];
+}
+
+const UPPER_LEVEL_POOLS: Record<2 | 3 | 4 | 5 | 6, UpperPoolConfig> = {
   2: {
     perTier: 8,
-    tier3: L2_TIER3_GENERATORS,
-    tier4: L2_TIER4_GENERATORS,
-    tier5: L2_TIER5_GENERATORS,
+    ksaQuotaPerTier: 5,
+    ksaTier3: KSA_L2_TIER3,
+    ksaTier4: KSA_L2_TIER4,
+    ksaTier5: KSA_L2_TIER5,
+    baseTier3: L2_TIER3_GENERATORS,
+    baseTier4: L2_TIER4_GENERATORS,
+    baseTier5: L2_TIER5_GENERATORS,
   },
   3: {
     perTier: 10,
-    tier3: L3_TIER3_GENERATORS,
-    tier4: L3_TIER4_GENERATORS,
-    tier5: L3_TIER5_GENERATORS,
+    ksaQuotaPerTier: 6,
+    ksaTier3: KSA_L3_TIER3,
+    ksaTier4: KSA_L3_TIER4,
+    ksaTier5: KSA_L3_TIER5,
+    baseTier3: L3_TIER3_GENERATORS,
+    baseTier4: L3_TIER4_GENERATORS,
+    baseTier5: L3_TIER5_GENERATORS,
   },
   4: {
     perTier: 10,
-    tier3: L4_TIER3_GENERATORS,
-    tier4: L4_TIER4_GENERATORS,
-    tier5: L4_TIER5_GENERATORS,
+    ksaQuotaPerTier: 6,
+    ksaTier3: KSA_L4_TIER3,
+    ksaTier4: KSA_L4_TIER4,
+    ksaTier5: KSA_L4_TIER5,
+    baseTier3: L4_TIER3_GENERATORS,
+    baseTier4: L4_TIER4_GENERATORS,
+    baseTier5: L4_TIER5_GENERATORS,
   },
   5: {
     perTier: 10,
-    tier3: L5_TIER3_GENERATORS,
-    tier4: L5_TIER4_GENERATORS,
-    tier5: L5_TIER5_GENERATORS,
+    ksaQuotaPerTier: 6,
+    ksaTier3: KSA_L5_TIER3,
+    ksaTier4: KSA_L5_TIER4,
+    ksaTier5: KSA_L5_TIER5,
+    baseTier3: L5_TIER3_GENERATORS,
+    baseTier4: L5_TIER4_GENERATORS,
+    baseTier5: L5_TIER5_GENERATORS,
   },
   6: {
     perTier: 10,
-    tier3: L6_TIER3_GENERATORS,
-    tier4: L6_TIER4_GENERATORS,
-    tier5: L6_TIER5_GENERATORS,
+    ksaQuotaPerTier: 6,
+    ksaTier3: KSA_L6_TIER3,
+    ksaTier4: KSA_L6_TIER4,
+    ksaTier5: KSA_L6_TIER5,
+    baseTier3: L6_TIER3_GENERATORS,
+    baseTier4: L6_TIER4_GENERATORS,
+    baseTier5: L6_TIER5_GENERATORS,
   },
 };
 
@@ -276,7 +305,7 @@ export function buildCognitiveChallengeSession(
     .slice(2, 10)}`;
   const rng = createDeterministicRng({
     seed: entropy,
-    version: "3.0.0",
+    version: "4.0.0",
     templateId: `KANGAROO-L${levelId}-SESSION`,
     scenarioId: `balanced-${targetCount}`,
   });
@@ -285,9 +314,25 @@ export function buildCognitiveChallengeSession(
 
   if (levelId !== 1) {
     const pool = UPPER_LEVEL_POOLS[levelId];
-    const picked3 = rng.sample(pool.tier3, Math.min(pool.perTier, pool.tier3.length));
-    const picked4 = rng.sample(pool.tier4, Math.min(pool.perTier, pool.tier4.length));
-    const picked5 = rng.sample(pool.tier5, Math.min(pool.perTier, pool.tier5.length));
+    const blendTier = (
+      ksaPool: readonly TemplateGeneratorModule[],
+      basePool: readonly TemplateGeneratorModule[]
+    ): TemplateGeneratorModule[] => {
+      const ksaPicked = rng.sample(
+        ksaPool,
+        Math.min(pool.ksaQuotaPerTier, ksaPool.length)
+      );
+      const baseNeeded = Math.max(0, pool.perTier - ksaPicked.length);
+      const basePicked = rng.sample(
+        basePool,
+        Math.min(baseNeeded, basePool.length)
+      );
+      return rng.shuffle([...ksaPicked, ...basePicked]);
+    };
+
+    const picked3 = blendTier(pool.ksaTier3, pool.baseTier3);
+    const picked4 = blendTier(pool.ksaTier4, pool.baseTier4);
+    const picked5 = blendTier(pool.ksaTier5, pool.baseTier5);
 
     plan = [
       ...picked3.map((mod) => ({ mod, points: 3 as const })),

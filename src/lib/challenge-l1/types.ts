@@ -102,7 +102,17 @@ export type VisualComponentKind =
   | "CoordinateGraph"
   | "VennTwo"
   | "CubeNetView"
-  | "FunctionTable";
+  | "FunctionTable"
+  | "PaintGrid"
+  | "PosterWall"
+  | "BalancePairs"
+  | "OverlapRings"
+  | "EatenCards"
+  | "FloorTilePattern"
+  | "CoinTrack"
+  | "FlipCardSheet"
+  | "ShapeEquation"
+  | "AngleFigure";
 
 /**
  * Validated visual scene specification derived strictly from question parameters.

@@ -117,6 +117,28 @@ import {
   FunctionTableScene,
   isValidFunctionTableData,
 } from "./UpperLevelsScenes";
+import {
+  PaintGridScene,
+  isValidPaintGridData,
+  PosterWallScene,
+  isValidPosterWallData,
+  BalancePairsScene,
+  isValidBalancePairsData,
+  OverlapRingsScene,
+  isValidOverlapRingsData,
+  EatenCardsScene,
+  isValidEatenCardsData,
+  FloorTilePatternScene,
+  isValidFloorTilePatternData,
+  CoinTrackScene,
+  isValidCoinTrackData,
+  FlipCardSheetScene,
+  isValidFlipCardSheetData,
+  ShapeEquationScene,
+  isValidShapeEquationData,
+  AngleFigureScene,
+  isValidAngleFigureData,
+} from "./KangarooKsaScenes";
 import { AlertTriangle } from "lucide-react";
 
 export interface VisualSceneRendererProps {
@@ -482,6 +504,76 @@ export function VisualSceneRenderer({
       case "FunctionTable":
         return isValidFunctionTableData(visual.data) ? (
           <FunctionTableScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "PaintGrid":
+        return isValidPaintGridData(visual.data) ? (
+          <PaintGridScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "PosterWall":
+        return isValidPosterWallData(visual.data) ? (
+          <PosterWallScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "BalancePairs":
+        return isValidBalancePairsData(visual.data) ? (
+          <BalancePairsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "OverlapRings":
+        return isValidOverlapRingsData(visual.data) ? (
+          <OverlapRingsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "EatenCards":
+        return isValidEatenCardsData(visual.data) ? (
+          <EatenCardsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "FloorTilePattern":
+        return isValidFloorTilePatternData(visual.data) ? (
+          <FloorTilePatternScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "CoinTrack":
+        return isValidCoinTrackData(visual.data) ? (
+          <CoinTrackScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "FlipCardSheet":
+        return isValidFlipCardSheetData(visual.data) ? (
+          <FlipCardSheetScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "ShapeEquation":
+        return isValidShapeEquationData(visual.data) ? (
+          <ShapeEquationScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "AngleFigure":
+        return isValidAngleFigureData(visual.data) ? (
+          <AngleFigureScene data={visual.data} lang={lang} />
         ) : (
           <InvalidVisualNotice />
         );
