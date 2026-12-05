@@ -99,6 +99,24 @@ import {
   FlowStepsScene,
   isValidFlowStepsData,
 } from "./Level1IntlScenes";
+import {
+  MathCardScene,
+  isValidMathCardData,
+  GeometryDiagramScene,
+  isValidGeometryDiagramData,
+  CirclePassScene,
+  isValidCirclePassData,
+  NumberTilesScene,
+  isValidNumberTilesData,
+  CoordinateGraphScene,
+  isValidCoordinateGraphData,
+  VennTwoScene,
+  isValidVennTwoData,
+  CubeNetViewScene,
+  isValidCubeNetViewData,
+  FunctionTableScene,
+  isValidFunctionTableData,
+} from "./UpperLevelsScenes";
 import { AlertTriangle } from "lucide-react";
 
 export interface VisualSceneRendererProps {
@@ -408,6 +426,62 @@ export function VisualSceneRenderer({
       case "FlowSteps":
         return isValidFlowStepsData(visual.data) ? (
           <FlowStepsScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "MathCard":
+        return isValidMathCardData(visual.data) ? (
+          <MathCardScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "GeometryDiagram":
+        return isValidGeometryDiagramData(visual.data) ? (
+          <GeometryDiagramScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "CirclePass":
+        return isValidCirclePassData(visual.data) ? (
+          <CirclePassScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "NumberTiles":
+        return isValidNumberTilesData(visual.data) ? (
+          <NumberTilesScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "CoordinateGraph":
+        return isValidCoordinateGraphData(visual.data) ? (
+          <CoordinateGraphScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "VennTwo":
+        return isValidVennTwoData(visual.data) ? (
+          <VennTwoScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "CubeNetView":
+        return isValidCubeNetViewData(visual.data) ? (
+          <CubeNetViewScene data={visual.data} lang={lang} />
+        ) : (
+          <InvalidVisualNotice />
+        );
+
+      case "FunctionTable":
+        return isValidFunctionTableData(visual.data) ? (
+          <FunctionTableScene data={visual.data} lang={lang} />
         ) : (
           <InvalidVisualNotice />
         );

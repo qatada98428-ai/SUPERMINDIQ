@@ -221,7 +221,7 @@ export function CognitiveGamePlayer({
             </p>
           </div>
           <span className="clay-pill px-3.5 py-1.5 text-xs font-black text-brand-700 dark:text-brand-200 self-start sm:self-auto">
-            {isEn ? "4 Progressive Levels" : "4 مستويات دراسية"}
+            {isEn ? "6 Progressive Levels" : "6 مستويات دراسية"}
           </span>
         </div>
 
@@ -420,8 +420,8 @@ export function CognitiveGamePlayer({
                 </div>
                 <p className="text-xs sm:text-sm text-[#5C4E42] dark:text-[#E5D5C3] leading-relaxed">
                   {isEn
-                    ? "Authentic Kangaroo timed atmosphere! Skip and return to any question freely, then get your full score out of 96 and complete solution review."
-                    : "أجواء مسابقة حقيقية بوقت محدد! يمكنك تخطي أي سؤال والعودة إليه، ثم عرض نتيجتك من 96 نقطة ومراجعة جميع الحلول بعد التسليم."}
+                    ? `Authentic Kangaroo timed atmosphere! Skip and return to any question freely, then get your full score out of ${selectedLevel.totalPoints} and complete solution review.`
+                    : `أجواء مسابقة حقيقية بوقت محدد! يمكنك تخطي أي سؤال والعودة إليه، ثم عرض نتيجتك من ${selectedLevel.totalPoints} نقطة ومراجعة جميع الحلول بعد التسليم.`}
                 </p>
               </div>
             </div>

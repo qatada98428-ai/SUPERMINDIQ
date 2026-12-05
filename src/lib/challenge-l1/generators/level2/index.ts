@@ -8,13 +8,29 @@
  */
 
 import type { TemplateGeneratorModule } from "../../types";
-import { L2_TIER3_GENERATORS } from "./tier3-easy";
-import { L2_TIER4_GENERATORS } from "./tier4-medium";
-import { L2_TIER5_GENERATORS } from "./tier5-hard";
+import { L2_TIER3_GENERATORS as L2_BASE_TIER3 } from "./tier3-easy";
+import { L2_TIER4_GENERATORS as L2_BASE_TIER4 } from "./tier4-medium";
+import { L2_TIER5_GENERATORS as L2_BASE_TIER5 } from "./tier5-hard";
+import {
+  L2_ENRICHED_TIER3,
+  L2_ENRICHED_TIER4,
+  L2_ENRICHED_TIER5,
+} from "./enriched-ecolier";
 
-export { L2_TIER3_GENERATORS } from "./tier3-easy";
-export { L2_TIER4_GENERATORS } from "./tier4-medium";
-export { L2_TIER5_GENERATORS } from "./tier5-hard";
+export const L2_TIER3_GENERATORS: readonly TemplateGeneratorModule[] = [
+  ...L2_BASE_TIER3,
+  ...L2_ENRICHED_TIER3,
+];
+
+export const L2_TIER4_GENERATORS: readonly TemplateGeneratorModule[] = [
+  ...L2_BASE_TIER4,
+  ...L2_ENRICHED_TIER4,
+];
+
+export const L2_TIER5_GENERATORS: readonly TemplateGeneratorModule[] = [
+  ...L2_BASE_TIER5,
+  ...L2_ENRICHED_TIER5,
+];
 
 export const ALL_L2_GENERATORS: readonly TemplateGeneratorModule[] = [
   ...L2_TIER3_GENERATORS,

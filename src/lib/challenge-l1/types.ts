@@ -94,7 +94,15 @@ export type VisualComponentKind =
   | "TreeSight"
   | "GearPair"
   | "DiceView"
-  | "FlowSteps";
+  | "FlowSteps"
+  | "MathCard"
+  | "GeometryDiagram"
+  | "CirclePass"
+  | "NumberTiles"
+  | "CoordinateGraph"
+  | "VennTwo"
+  | "CubeNetView"
+  | "FunctionTable";
 
 /**
  * Validated visual scene specification derived strictly from question parameters.
