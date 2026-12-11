@@ -39,6 +39,7 @@ export default function PlatformRatingSystem() {
   const pathname = usePathname();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [hasRatedBefore, setHasRatedBefore] = useState(false);
   const [avgStats, setAvgStats] = useState<{ avg: number; count: number }>({
     avg: 0,
@@ -80,6 +81,7 @@ export default function PlatformRatingSystem() {
     try {
       setHasRatedBefore(localStorage.getItem("supermind_user_rated") === "true");
     } catch {}
+    setMounted(true);
     loadSummary();
 
     const onOpen = () => {
@@ -190,8 +192,8 @@ export default function PlatformRatingSystem() {
 
   return (
     <>
-      {/* Floating Easy Rating Trigger Button (Bottom Right, cleanly opposite WhatsApp) */}
-      {!hideFloatingBtn && (
+      {/* Floating Easy Rating Trigger Button (hides permanently once the user submits a rating) */}
+      {mounted && !hideFloatingBtn && !hasRatedBefore && (
         <div className="fixed bottom-5 right-5 z-40">
           <button
             type="button"
@@ -206,7 +208,7 @@ export default function PlatformRatingSystem() {
           >
             <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-slate-950 text-slate-950 group-hover:rotate-12 transition-transform" />
             <span className="text-xs sm:text-sm whitespace-nowrap">
-              {hasRatedBefore ? "تقييمك يهمنا ⭐" : "قيّم المنصة"}
+              قيّم المنصة
             </span>
             {avgStats.count > 0 && (
               <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-slate-950/10 text-[11px] font-mono">
