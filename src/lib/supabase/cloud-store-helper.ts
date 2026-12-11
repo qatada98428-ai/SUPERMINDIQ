@@ -163,7 +163,7 @@ export interface PlatformReview {
   rating: number;
   quickTags: string[];
   comment?: string;
-  status: "approved" | "hidden";
+  status: "pending" | "approved" | "hidden";
   isFeatured: boolean;
   createdAt: string;
 }

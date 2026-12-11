@@ -2,9 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { Star, X, Send, CheckCircle2, Sparkles, Loader2 } from "lucide-react";
+import { Star, X, Send, CheckCircle2, Sparkles, Loader2, MessageCircle } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import { getWhatsAppLink } from "@/lib/constants";
 import {
   COUNTRIES_WITH_GOVERNORATES,
   getExtendedProfile,
@@ -133,9 +135,21 @@ export default function PlatformRatingSystem() {
     setSubmitting(true);
     playFx("click");
     try {
+      let token: string | null = null;
+      try {
+        const sb = getSupabaseClient();
+        if (sb) {
+          const { data: sessionData } = await sb.auth.getSession();
+          token = sessionData.session?.access_token ?? null;
+        }
+      } catch {}
+
       const resp = await fetch("/api/reviews", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           rating,
           reviewerName: reviewerName.trim() || "بطل العقل الخارق",
@@ -246,15 +260,28 @@ export default function PlatformRatingSystem() {
                   شكراً جزيلاً على تقييمك الرائع! 🌟
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  تم حفظ تقييمك بنجاح وسعدنا جداً بمشاركتك في تطوير منصة العقل الخارق.
+                  وصل تقييمك مباشرةً إلى إدارة منصة العقل الخارق، وسيظهر في الواجهة الرئيسية للمنصة فور المراجعة والاعتماد.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="clay-btn-purple w-full py-3 rounded-2xl font-black text-sm"
-                >
-                  متابعة التعلّم 🚀
-                </button>
+                <div className="space-y-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="clay-btn-purple w-full py-3 rounded-2xl font-black text-sm"
+                  >
+                    متابعة التعلّم 🚀
+                  </button>
+                  <a
+                    href={getWhatsAppLink(
+                      `مرحباً إدارة منصة العقل الخارق، أرسلت تقييماً للمنصة (${rating} نجوم) باسم ${reviewerName.trim() || "مستخدم"} (${reviewerRole})${comment.trim() ? `: "${comment.trim()}"` : ""}`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-2.5 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-black inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>إرسال نسخة من التقييم عبر واتساب (اختياري)</span>
+                  </a>
+                </div>
               </div>
             ) : (
               <form

@@ -30,7 +30,12 @@ function mapReviewRow(row: Record<string, unknown>): PlatformReview {
       ? (row.quick_tags as string[]).map(String)
       : [],
     comment: row.comment ? String(row.comment) : undefined,
-    status: row.status === "hidden" ? "hidden" : "approved",
+    status:
+      row.status === "hidden"
+        ? "hidden"
+        : row.status === "pending"
+        ? "pending"
+        : "approved",
     isFeatured: Boolean(row.is_featured),
     createdAt: String(row.created_at || new Date().toISOString()),
   };
@@ -167,7 +172,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const approved = res.reviews.filter((r) => r.status !== "hidden");
+    const approved = res.reviews.filter((r) => r.status === "approved");
+    const pendingCount = res.reviews.filter((r) => r.status === "pending").length;
     const breakdown: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     let sum = 0;
     for (const r of approved) {
@@ -183,6 +189,7 @@ export async function GET(request: NextRequest) {
         stats: {
           avgRating,
           totalCount: approved.length,
+          pendingCount: includeHidden ? pendingCount : 0,
           breakdown,
         },
         source: "cloud",
@@ -237,8 +244,8 @@ export async function POST(request: NextRequest) {
         ? body.quickTags.map((t) => String(t).slice(0, 60)).slice(0, 6)
         : [],
       comment: body.comment?.trim().slice(0, 500) || "",
-      status: "approved",
-      isFeatured: rating === 5,
+      status: "pending",
+      isFeatured: false,
       createdAt: new Date().toISOString(),
     };
 
@@ -272,7 +279,7 @@ export async function PATCH(request: NextRequest) {
 
     const body = (await request.json()) as {
       id?: string;
-      status?: "approved" | "hidden";
+      status?: "pending" | "approved" | "hidden";
       isFeatured?: boolean;
     };
     const id = body.id?.trim();

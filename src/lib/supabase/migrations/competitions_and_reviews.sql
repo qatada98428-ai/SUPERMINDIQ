@@ -1,7 +1,9 @@
 -- =========================================================================
 -- SUPER MIND | العقل الخارق — Announced Competitions, Registrations & Platform Reviews
+-- Run this entire script inside Supabase Dashboard -> SQL Editor -> Run
 -- =========================================================================
 
+-- 1. Announced Competitions Table
 CREATE TABLE IF NOT EXISTS public.announced_competitions (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -24,9 +26,10 @@ CREATE TABLE IF NOT EXISTS public.announced_competitions (
 CREATE INDEX IF NOT EXISTS idx_announced_competitions_active
   ON public.announced_competitions (is_active, registration_open, created_at DESC);
 
+-- 2. Competition Registrations Table (supports both announced competitions and default tracks)
 CREATE TABLE IF NOT EXISTS public.competition_registrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  competition_id TEXT NOT NULL REFERENCES public.announced_competitions(id) ON DELETE CASCADE,
+  competition_id TEXT NOT NULL,
   user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   full_name TEXT NOT NULL,
   phone TEXT NOT NULL,
@@ -43,9 +46,13 @@ CREATE TABLE IF NOT EXISTS public.competition_registrations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.competition_registrations
+  ADD COLUMN IF NOT EXISTS student_level TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_comp_reg_comp_id
   ON public.competition_registrations (competition_id, created_at DESC);
 
+-- 3. Platform Reviews Table (pending admin approval before public display)
 CREATE TABLE IF NOT EXISTS public.platform_reviews (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
@@ -55,18 +62,38 @@ CREATE TABLE IF NOT EXISTS public.platform_reviews (
   rating SMALLINT NOT NULL CHECK (rating >= 1 AND rating <= 5),
   quick_tags TEXT[] NOT NULL DEFAULT '{}',
   comment TEXT,
-  status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved', 'hidden')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'hidden')),
   is_featured BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Ensure check constraint includes 'pending' if table already existed
+DO $$
+BEGIN
+  ALTER TABLE public.platform_reviews DROP CONSTRAINT IF EXISTS platform_reviews_status_check;
+  ALTER TABLE public.platform_reviews
+    ADD CONSTRAINT platform_reviews_status_check CHECK (status IN ('pending', 'approved', 'hidden'));
+EXCEPTION WHEN undefined_table THEN NULL;
+END $$;
+
 CREATE INDEX IF NOT EXISTS idx_platform_reviews_status_created
   ON public.platform_reviews (status, created_at DESC);
 
+-- 4. Grant Data API access cleanly alongside RLS
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.announced_competitions TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.announced_competitions TO authenticated;
+GRANT SELECT, INSERT ON public.competition_registrations TO anon, authenticated;
+GRANT UPDATE, DELETE ON public.competition_registrations TO authenticated;
+GRANT SELECT, INSERT ON public.platform_reviews TO anon, authenticated;
+GRANT UPDATE, DELETE ON public.platform_reviews TO authenticated;
+
+-- 5. Enable Row Level Security
 ALTER TABLE public.announced_competitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.competition_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_reviews ENABLE ROW LEVEL SECURITY;
 
+-- 6. RLS Policies: announced_competitions
 DROP POLICY IF EXISTS "announced_competitions_select_public" ON public.announced_competitions;
 CREATE POLICY "announced_competitions_select_public"
   ON public.announced_competitions FOR SELECT
@@ -80,6 +107,7 @@ CREATE POLICY "announced_competitions_admin_all"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+-- 7. RLS Policies: competition_registrations
 DROP POLICY IF EXISTS "comp_reg_public_insert" ON public.competition_registrations;
 CREATE POLICY "comp_reg_public_insert"
   ON public.competition_registrations FOR INSERT
@@ -105,6 +133,7 @@ CREATE POLICY "comp_reg_admin_delete"
   TO authenticated
   USING (public.is_admin());
 
+-- 8. RLS Policies: platform_reviews
 DROP POLICY IF EXISTS "platform_reviews_public_select" ON public.platform_reviews;
 CREATE POLICY "platform_reviews_public_select"
   ON public.platform_reviews FOR SELECT
@@ -115,7 +144,7 @@ DROP POLICY IF EXISTS "platform_reviews_public_insert" ON public.platform_review
 CREATE POLICY "platform_reviews_public_insert"
   ON public.platform_reviews FOR INSERT
   TO anon, authenticated
-  WITH CHECK (rating >= 1 AND rating <= 5);
+  WITH CHECK (rating >= 1 AND rating <= 5 AND status = 'pending');
 
 DROP POLICY IF EXISTS "platform_reviews_admin_all" ON public.platform_reviews;
 CREATE POLICY "platform_reviews_admin_all"

@@ -9,6 +9,8 @@ import {
   EyeOff,
   Trash2,
   Sparkles,
+  CheckCircle2,
+  Clock,
 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { downloadExcelXlsx } from "@/lib/excel-export";
@@ -24,6 +26,7 @@ export default function AdminReviewsSection({
   const [reviews, setReviews] = useState<PlatformReview[]>([]);
   const [avgRating, setAvgRating] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "hidden">("all");
   const [loading, setLoading] = useState(false);
 
   const getToken = async (): Promise<string | null> => {
@@ -59,8 +62,10 @@ export default function AdminReviewsSection({
     loadReviews();
   }, [loadReviews]);
 
-  const toggleVisibility = async (rev: PlatformReview) => {
-    const nextStatus = rev.status === "approved" ? "hidden" : "approved";
+  const setReviewStatus = async (
+    revId: string,
+    nextStatus: "approved" | "hidden"
+  ) => {
     const token = await getToken();
     const resp = await fetch("/api/reviews", {
       method: "PATCH",
@@ -68,10 +73,10 @@ export default function AdminReviewsSection({
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ id: rev.id, status: nextStatus }),
+      body: JSON.stringify({ id: revId, status: nextStatus }),
     });
     if (resp.ok) {
-      onAudioFx?.("click");
+      onAudioFx?.(nextStatus === "approved" ? "fanfare" : "click");
       loadReviews();
     }
   };
@@ -113,22 +118,39 @@ export default function AdminReviewsSection({
         r.rating,
         r.quickTags.join(" | "),
         r.comment || "",
-        r.status === "approved" ? "ظاهر" : "مخفي",
+        r.status === "approved"
+          ? "منشور"
+          : r.status === "pending"
+          ? "بانتظار الموافقة"
+          : "مخفي",
         new Date(r.createdAt).toLocaleString("ar-IQ"),
       ]),
     });
   };
 
+  const pendingCount = reviews.filter((r) => r.status === "pending").length;
+  const approvedCount = reviews.filter((r) => r.status === "approved").length;
+  const hiddenCount = reviews.filter((r) => r.status === "hidden").length;
+  const visibleReviews =
+    statusFilter === "all"
+      ? reviews
+      : reviews.filter((r) => r.status === statusFilter);
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
             <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
             <span>تقييمات وآراء مستخدمي المنصة ({reviews.length})</span>
+            {pendingCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200 text-xs font-black">
+                ⏳ {pendingCount} بانتظار الموافقة
+              </span>
+            )}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            المتوسط العام المعتمد: <strong className="text-amber-600 font-mono">{avgRating} / 5</strong> من أصل <strong>{totalCount}</strong> تقييم ظاهر.
+            المتوسط العام المنشور: <strong className="text-amber-600 font-mono">{avgRating} / 5</strong> من أصل <strong>{totalCount}</strong> تقييم معتمد في الصفحة الرئيسية.
           </p>
         </div>
 
@@ -155,17 +177,44 @@ export default function AdminReviewsSection({
         </div>
       </div>
 
-      {reviews.length === 0 ? (
+      {/* Filter tabs */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: "all", label: `الكل (${reviews.length})` },
+            { id: "pending", label: `⏳ بانتظار الموافقة (${pendingCount})` },
+            { id: "approved", label: `✅ منشور (${approvedCount})` },
+            { id: "hidden", label: `🙈 مخفي (${hiddenCount})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setStatusFilter(tab.id)}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all ${
+              statusFilter === tab.id
+                ? "bg-brand-600 text-white shadow-sm"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {visibleReviews.length === 0 ? (
         <div className="p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-center text-xs font-bold text-slate-400">
-          لا توجد تقييمات مرسلة حتى الآن.
+          لا توجد تقييمات في هذا القسم حالياً.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {reviews.map((rev) => (
+          {visibleReviews.map((rev) => (
             <div
               key={rev.id}
               className={`p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
-                rev.status === "hidden"
+                rev.status === "pending"
+                  ? "bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700"
+                  : rev.status === "hidden"
                   ? "bg-slate-100/70 dark:bg-slate-800/40 border-slate-300 dark:border-slate-700 opacity-75"
                   : "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700"
               }`}
@@ -189,13 +238,23 @@ export default function AdminReviewsSection({
                       {rev.reviewerRole}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 ${
                         rev.status === "approved"
-                          ? "bg-emerald-100 text-emerald-800"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                          : rev.status === "pending"
+                          ? "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300"
                           : "bg-slate-300 text-slate-700"
                       }`}
                     >
-                      {rev.status === "approved" ? "ظاهر" : "مخفي"}
+                      {rev.status === "approved" ? (
+                        <>✅ منشور</>
+                      ) : rev.status === "pending" ? (
+                        <>
+                          <Clock className="w-3 h-3" /> بانتظار الموافقة
+                        </>
+                      ) : (
+                        <>مخفي</>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -233,23 +292,36 @@ export default function AdminReviewsSection({
                   {new Date(rev.createdAt).toLocaleDateString("ar-IQ")}
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleVisibility(rev)}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold flex items-center gap-1"
-                  >
-                    {rev.status === "approved" ? (
-                      <>
-                        <EyeOff className="w-3.5 h-3.5" />
-                        <span>إخفاء</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>إظهار</span>
-                      </>
-                    )}
-                  </button>
+                  {rev.status !== "approved" ? (
+                    <button
+                      type="button"
+                      onClick={() => setReviewStatus(rev.id, "approved")}
+                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center gap-1 shadow-sm"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>موافقة ونشر</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setReviewStatus(rev.id, "hidden")}
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold flex items-center gap-1"
+                    >
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>إخفاء</span>
+                    </button>
+                  )}
+                  {rev.status === "pending" && (
+                    <button
+                      type="button"
+                      onClick={() => setReviewStatus(rev.id, "hidden")}
+                      className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center gap-1"
+                      title="إخفاء دون نشر"
+                    >
+                      <Eye className="w-3.5 h-3.5 opacity-60" />
+                      <span>إخفاء</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleDelete(rev.id)}
