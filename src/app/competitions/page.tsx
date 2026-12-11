@@ -37,6 +37,7 @@ import {
   fetchApprovedDirectoryFromCloud,
   type ExtendedUserProfile,
 } from "@/lib/platform-store";
+import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   DEFAULT_COMPETITION_TRACKS,
   type AnnouncedCompetition,
@@ -211,9 +212,21 @@ export default function CompetitionsHubPage() {
     setSubmitting(true);
     playFx("click");
     try {
+      let token: string | null = null;
+      try {
+        const sb = getSupabaseClient();
+        if (sb) {
+          const { data: sessionData } = await sb.auth.getSession();
+          token = sessionData.session?.access_token ?? null;
+        }
+      } catch {}
+
       const resp = await fetch("/api/announced-competitions/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           competitionId: selectedComp.id,
           fullName: fullName.trim(),

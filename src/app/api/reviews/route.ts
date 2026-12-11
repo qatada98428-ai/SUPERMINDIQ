@@ -96,23 +96,29 @@ async function upsertReview(
   db: SupabaseClient,
   rev: PlatformReview,
   actorId: string | null,
-  actorEmail: string | null
+  actorEmail: string | null,
+  isCreate = false
 ): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await db.from("platform_reviews").upsert([
-    {
-      id: rev.id,
-      user_id: rev.userId || null,
-      reviewer_name: rev.reviewerName,
-      reviewer_role: rev.reviewerRole,
-      governorate: rev.governorate || null,
-      rating: rev.rating,
-      quick_tags: rev.quickTags,
-      comment: rev.comment || null,
-      status: rev.status,
-      is_featured: rev.isFeatured,
-      created_at: rev.createdAt,
-    },
-  ]);
+  const row = {
+    id: rev.id,
+    user_id: rev.userId || null,
+    reviewer_name: rev.reviewerName,
+    reviewer_role: rev.reviewerRole,
+    governorate: rev.governorate || null,
+    rating: rev.rating,
+    quick_tags: rev.quickTags,
+    comment: rev.comment || null,
+    status: rev.status,
+    is_featured: rev.isFeatured,
+    created_at: rev.createdAt,
+  };
+
+  const { error } = isCreate
+    ? await db.from("platform_reviews").insert([row])
+    : await db
+        .from("platform_reviews")
+        .update({ status: rev.status, is_featured: rev.isFeatured })
+        .eq("id", rev.id);
 
   if (!error) return { ok: true };
   if (!isMissingTableError(error)) {
@@ -249,7 +255,7 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    const saved = await upsertReview(clients.db, review, caller.userId, caller.email);
+    const saved = await upsertReview(clients.db, review, caller.userId, caller.email, true);
     if (!saved.ok) {
       return NextResponse.json(
         { error: saved.error || "تعذر حفظ التقييم" },

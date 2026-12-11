@@ -105,7 +105,8 @@ async function saveRegistration(
   db: SupabaseClient,
   reg: CompetitionRegistration,
   actorId: string | null,
-  actorEmail: string | null
+  actorEmail: string | null,
+  isCreate = false
 ): Promise<{ ok: boolean; error?: string }> {
   const baseRow = {
     id: reg.id,
@@ -125,16 +126,25 @@ async function saveRegistration(
     created_at: reg.createdAt,
   };
 
-  let { error } = await db.from("competition_registrations").upsert([
-    {
-      ...baseRow,
-      student_level: reg.studentLevel || null,
-    },
-  ]);
-
-  if (error && String(error.message || "").toLowerCase().includes("student_level")) {
-    const retry = await db.from("competition_registrations").upsert([baseRow]);
-    error = retry.error;
+  let error: { code?: string; message?: string } | null = null;
+  if (isCreate) {
+    const ins = await db.from("competition_registrations").insert([
+      {
+        ...baseRow,
+        student_level: reg.studentLevel || null,
+      },
+    ]);
+    error = ins.error;
+    if (error && String(error.message || "").toLowerCase().includes("student_level")) {
+      const retry = await db.from("competition_registrations").insert([baseRow]);
+      error = retry.error;
+    }
+  } else {
+    const upd = await db
+      .from("competition_registrations")
+      .update({ status: reg.status })
+      .eq("id", reg.id);
+    error = upd.error;
   }
 
   if (!error) return { ok: true };
@@ -265,8 +275,13 @@ export async function POST(request: NextRequest) {
 
     const resolvedCompTitle = announcedComp?.title || defaultTrack?.title || competitionId;
 
-    // If dedicated SQL table is active and registering for a default track, ensure parent row exists for FK
-    if (defaultTrack && compRes.storage === "announced_competitions" && !announcedComp) {
+    // If dedicated SQL table is active and caller has write privileges, optionally ensure default track row
+    if (
+      defaultTrack &&
+      compRes.storage === "announced_competitions" &&
+      !announcedComp &&
+      (clients.hasServiceKey || caller.role === "admin")
+    ) {
       await clients.db.from("announced_competitions").upsert([
         {
           id: defaultTrack.id,
@@ -316,7 +331,7 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    const saved = await saveRegistration(clients.db, reg, caller.userId, caller.email);
+    const saved = await saveRegistration(clients.db, reg, caller.userId, caller.email, true);
     if (!saved.ok) {
       return NextResponse.json(
         { error: saved.error || "تعذر إتمام التسجيل، حاول مرة أخرى." },
