@@ -39,6 +39,9 @@ import {
   type AnnouncedCompetition,
   type CompetitionRegistration,
 } from "@/lib/supabase/cloud-store-helper";
+import StudentLevelSelector, {
+  isKnownStudentLevel,
+} from "@/components/ui/StudentLevelSelector";
 
 function buildTrackCompetition(id: string, title: string): AnnouncedCompetition {
   const now = new Date().toISOString();
@@ -93,6 +96,7 @@ export default function CompetitionsHubPage() {
   const [phone, setPhone] = useState("");
   const [age, setAge] = useState("");
   const [gradeLevel, setGradeLevel] = useState(GRADE_OPTIONS[2]);
+  const [studentLevel, setStudentLevel] = useState("");
   const [country, setCountry] = useState("العراق");
   const [governorate, setGovernorate] = useState("الأنبار");
   const [schoolOrCenter, setSchoolOrCenter] = useState("");
@@ -143,6 +147,9 @@ export default function CompetitionsHubPage() {
       }
       if (ext?.governorate) setGovernorate(ext.governorate);
       if (ext?.trainerName) setTrainerName(ext.trainerName);
+      if (isKnownStudentLevel(ext?.currentLevel)) {
+        setStudentLevel(ext.currentLevel);
+      }
     } else if (profile?.name && profile.name !== "مستخدم جديد") {
       setFullName(profile.name);
     }
@@ -165,6 +172,12 @@ export default function CompetitionsHubPage() {
       setRegError("يرجى إدخال رقم هاتف / واتساب صحيح للتواصل وتأكيد المشاركة.");
       return;
     }
+    if (!studentLevel) {
+      setRegError(
+        "يرجى تحديد مستوى الطالب (جمع وطرح بسيط أو مركب 5 أو مركب 10 مع اختيار آحاد / عشرات / مئات)."
+      );
+      return;
+    }
 
     setSubmitting(true);
     playFx("click");
@@ -178,6 +191,7 @@ export default function CompetitionsHubPage() {
           phone: phone.trim(),
           age: age ? Number(age) : null,
           gradeLevel,
+          studentLevel,
           country,
           governorate,
           schoolOrCenter: schoolOrCenter.trim(),
@@ -748,6 +762,11 @@ export default function CompetitionsHubPage() {
                   <div className="text-xs text-slate-600 dark:text-slate-300 font-bold">
                     المتسابق: {ticket.registration.fullName} • {ticket.registration.governorate}
                   </div>
+                  {ticket.registration.studentLevel && (
+                    <div className="text-xs text-brand-700 dark:text-amber-300 font-black">
+                      المستوى: {ticket.registration.studentLevel}
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -900,6 +919,12 @@ export default function CompetitionsHubPage() {
                     </select>
                   </div>
                 </div>
+
+                <StudentLevelSelector
+                  value={studentLevel}
+                  onChange={setStudentLevel}
+                  required
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">

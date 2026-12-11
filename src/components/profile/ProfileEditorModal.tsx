@@ -31,6 +31,9 @@ import {
   submitSchoolDirectoryCardToCloud,
 } from "@/lib/platform-store";
 import { soundSynth } from "@/lib/audio-synthesizer";
+import StudentLevelSelector, {
+  isKnownStudentLevel,
+} from "@/components/ui/StudentLevelSelector";
 
 interface ProfileEditorModalProps {
   isOpen: boolean;
@@ -58,6 +61,9 @@ export default function ProfileEditorModal({
   const [customGovernorate, setCustomGovernorate] = useState("");
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl || "");
   const [ageOrGrade, setAgeOrGrade] = useState(profile.ageOrGrade || "");
+  const [studentLevel, setStudentLevel] = useState(
+    isKnownStudentLevel(profile.currentLevel) ? profile.currentLevel : ""
+  );
   const [trainerId, setTrainerId] = useState(profile.trainerId || "trainer-qatada");
   const [customTrainerQuery, setCustomTrainerQuery] = useState("");
 
@@ -102,6 +108,9 @@ export default function ProfileEditorModal({
       );
       setAvatarUrl(profile.avatarUrl || "");
       setAgeOrGrade(profile.ageOrGrade || "");
+      setStudentLevel(
+        isKnownStudentLevel(profile.currentLevel) ? profile.currentLevel : ""
+      );
       const initTrainer = profile.trainerId || "trainer-qatada";
       setTrainerId(initTrainer);
       if (initTrainer === "custom" && profile.trainerName) {
@@ -211,6 +220,10 @@ export default function ProfileEditorModal({
         governorate: finalGov,
         avatarUrl: avatarUrl || profile.avatarUrl,
         ageOrGrade: ageOrGrade.trim(),
+        currentLevel:
+          !isTrainer && accountMode !== "trainer" && accountMode !== "school" && studentLevel
+            ? studentLevel
+            : profile.currentLevel,
         requestedAccountMode: profile.role === "admin" ? profile.requestedAccountMode : accountMode,
         trainerId: resolvedTrainerId,
         trainerName: resolvedTrainerName,
@@ -592,6 +605,11 @@ export default function ProfileEditorModal({
                   />
                 </div>
               )}
+
+              <StudentLevelSelector
+                value={studentLevel}
+                onChange={setStudentLevel}
+              />
             </div>
           )}
 

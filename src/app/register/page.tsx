@@ -30,6 +30,7 @@ import {
   saveExtendedProfile,
 } from "@/lib/platform-store";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import StudentLevelSelector from "@/components/ui/StudentLevelSelector";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function RegisterPage() {
   const [country, setCountry] = useState("العراق");
   const [governorate, setGovernorate] = useState("الأنبار");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [studentLevel, setStudentLevel] = useState("");
   const [bio, setBio] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -91,6 +93,12 @@ export default function RegisterPage() {
         isEn
           ? "Please enter a valid WhatsApp phone number."
           : "يرجى إدخال رقم هاتف صحيح يحتوي على واتساب للتواصل."
+      );
+      return;
+    }
+    if (requestedRole === "student" && !studentLevel) {
+      setErrorMessage(
+        "يرجى تحديد مستوى الطالب (جمع وطرح بسيط أو مركب 5 أو مركب 10 مع اختيار آحاد / عشرات / مئات)."
       );
       return;
     }
@@ -147,6 +155,10 @@ export default function RegisterPage() {
         governorate,
         avatarUrl: avatarUrl || baseProf.avatarUrl,
         role: requestedRole,
+        currentLevel:
+          requestedRole === "student" && studentLevel
+            ? studentLevel
+            : baseProf.currentLevel,
         bio: requestedRole === "trainer" ? bio.trim() : baseProf.bio,
         subscription:
           requestedRole === "trainer"
@@ -414,6 +426,14 @@ export default function RegisterPage() {
                 />
               </div>
             </div>
+
+            {requestedRole === "student" && (
+              <StudentLevelSelector
+                value={studentLevel}
+                onChange={setStudentLevel}
+                required
+              />
+            )}
 
             {requestedRole === "trainer" && (
               <div className="space-y-1.5">

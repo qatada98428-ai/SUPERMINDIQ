@@ -34,6 +34,7 @@ function mapRegRow(row: Record<string, unknown>): CompetitionRegistration {
     phone: String(row.phone || ""),
     age: typeof row.age === "number" ? row.age : row.age ? Number(row.age) : null,
     gradeLevel: row.grade_level ? String(row.grade_level) : undefined,
+    studentLevel: row.student_level ? String(row.student_level) : undefined,
     governorate: row.governorate ? String(row.governorate) : undefined,
     country: String(row.country || "العراق"),
     schoolOrCenter: row.school_or_center ? String(row.school_or_center) : undefined,
@@ -106,25 +107,35 @@ async function saveRegistration(
   actorId: string | null,
   actorEmail: string | null
 ): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await db.from("competition_registrations").upsert([
+  const baseRow = {
+    id: reg.id,
+    competition_id: reg.competitionId,
+    user_id: reg.userId || null,
+    full_name: reg.fullName,
+    phone: reg.phone,
+    age: reg.age ?? null,
+    grade_level: reg.gradeLevel || null,
+    governorate: reg.governorate || null,
+    country: reg.country || "العراق",
+    school_or_center: reg.schoolOrCenter || null,
+    trainer_name: reg.trainerName || null,
+    notes: reg.notes || null,
+    status: reg.status,
+    registration_code: reg.registrationCode,
+    created_at: reg.createdAt,
+  };
+
+  let { error } = await db.from("competition_registrations").upsert([
     {
-      id: reg.id,
-      competition_id: reg.competitionId,
-      user_id: reg.userId || null,
-      full_name: reg.fullName,
-      phone: reg.phone,
-      age: reg.age ?? null,
-      grade_level: reg.gradeLevel || null,
-      governorate: reg.governorate || null,
-      country: reg.country || "العراق",
-      school_or_center: reg.schoolOrCenter || null,
-      trainer_name: reg.trainerName || null,
-      notes: reg.notes || null,
-      status: reg.status,
-      registration_code: reg.registrationCode,
-      created_at: reg.createdAt,
+      ...baseRow,
+      student_level: reg.studentLevel || null,
     },
   ]);
+
+  if (error && String(error.message || "").toLowerCase().includes("student_level")) {
+    const retry = await db.from("competition_registrations").upsert([baseRow]);
+    error = retry.error;
+  }
 
   if (!error) return { ok: true };
   if (!isMissingTableError(error)) {
@@ -294,6 +305,7 @@ export async function POST(request: NextRequest) {
       phone: cleanPhone,
       age: body.age ? Number(body.age) : null,
       gradeLevel: body.gradeLevel?.trim() || "",
+      studentLevel: body.studentLevel?.trim() || "",
       governorate: body.governorate?.trim() || "الأنبار",
       country: body.country?.trim() || "العراق",
       schoolOrCenter: body.schoolOrCenter?.trim() || "",

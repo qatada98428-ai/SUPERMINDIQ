@@ -136,6 +136,7 @@ export interface CompetitionRegistration {
   phone: string;
   age?: number | null;
   gradeLevel?: string;
+  studentLevel?: string;
   governorate?: string;
   country: string;
   schoolOrCenter?: string;

@@ -320,6 +320,7 @@ export default function AdminCompetitionsRegistrySection({
         r.phone.toLowerCase().includes(q) ||
         (r.governorate || "").toLowerCase().includes(q) ||
         (r.registrationCode || "").toLowerCase().includes(q) ||
+        (r.studentLevel || "").toLowerCase().includes(q) ||
         (r.schoolOrCenter || "").toLowerCase().includes(q) ||
         (r.trainerName || "").toLowerCase().includes(q)
       );
@@ -349,6 +350,7 @@ export default function AdminCompetitionsRegistrySection({
         { header: "رقم الهاتف", width: 18 },
         { header: "العمر", width: 10 },
         { header: "الصف الدراسي", width: 22 },
+        { header: "مستوى الطالب", width: 28 },
         { header: "الدولة", width: 14 },
         { header: "المحافظة", width: 18 },
         { header: "المدرسة / المركز", width: 26 },
@@ -365,6 +367,7 @@ export default function AdminCompetitionsRegistrySection({
         r.phone,
         r.age ?? "",
         r.gradeLevel || "",
+        r.studentLevel || "",
         r.country || "العراق",
         r.governorate || "",
         r.schoolOrCenter || "",
@@ -614,6 +617,7 @@ export default function AdminCompetitionsRegistrySection({
                 <th className="p-3">الاسم الكامل</th>
                 <th className="p-3">الهاتف / واتساب</th>
                 <th className="p-3">العمر والصف</th>
+                <th className="p-3">المستوى</th>
                 <th className="p-3">المحافظة</th>
                 <th className="p-3">المدرسة / المدرب</th>
                 <th className="p-3">المسابقة</th>
@@ -624,7 +628,7 @@ export default function AdminCompetitionsRegistrySection({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredRegistrations.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-8 text-center text-slate-400 font-bold">
+                  <td colSpan={11} className="p-8 text-center text-slate-400 font-bold">
                     لا توجد تسجيلات مطابقة للبحث حالياً.
                   </td>
                 </tr>
@@ -664,6 +668,15 @@ export default function AdminCompetitionsRegistrySection({
                       <div className="font-bold">{r.gradeLevel || "—"}</div>
                       {r.age && (
                         <div className="text-[10px] text-slate-500">العمر: {r.age} سنة</div>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {r.studentLevel ? (
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-200 text-[11px] font-black whitespace-nowrap">
+                          {r.studentLevel}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
                       )}
                     </td>
                     <td className="p-3 whitespace-nowrap font-bold">

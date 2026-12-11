@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS public.competition_registrations (
   phone TEXT NOT NULL,
   age INT,
   grade_level TEXT,
+  student_level TEXT,
   governorate TEXT,
   country TEXT NOT NULL DEFAULT 'العراق',
   school_or_center TEXT,
