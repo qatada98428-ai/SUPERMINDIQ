@@ -3,6 +3,7 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import {
   ADMIN_EMAIL,
   CompetitionRegistration,
+  DEFAULT_COMPETITION_TRACKS,
   extractBearer,
   getSupabaseServerClients,
   isMissingTableError,
@@ -180,6 +181,9 @@ export async function GET(request: NextRequest) {
     }
 
     const titleByComp = new Map<string, string>();
+    for (const track of Object.values(DEFAULT_COMPETITION_TRACKS)) {
+      titleByComp.set(track.id, track.title);
+    }
     for (const c of compRes.items) titleByComp.set(c.id, c.title);
 
     const competitionId = request.nextUrl.searchParams.get("competitionId")?.trim();
@@ -232,18 +236,36 @@ export async function POST(request: NextRequest) {
       readAllRegistrations(clients.db),
     ]);
 
-    const targetComp = compRes.items.find((c) => c.id === competitionId);
-    if (!targetComp || !targetComp.isActive) {
+    const defaultTrack = DEFAULT_COMPETITION_TRACKS[competitionId];
+    const announcedComp = compRes.items.find((c) => c.id === competitionId);
+
+    if (!defaultTrack && (!announcedComp || !announcedComp.isActive)) {
       return NextResponse.json(
         { error: "هذه المسابقة غير متاحة حالياً." },
         { status: 404 }
       );
     }
-    if (!targetComp.registrationOpen) {
+    if (announcedComp && !announcedComp.registrationOpen) {
       return NextResponse.json(
         { error: "تم إغلاق باب التسجيل لهذه المسابقة." },
         { status: 400 }
       );
+    }
+
+    const resolvedCompTitle = announcedComp?.title || defaultTrack?.title || competitionId;
+
+    // If dedicated SQL table is active and registering for a default track, ensure parent row exists for FK
+    if (defaultTrack && compRes.storage === "announced_competitions" && !announcedComp) {
+      await clients.db.from("announced_competitions").upsert([
+        {
+          id: defaultTrack.id,
+          title: defaultTrack.title,
+          category: "التسجيل العام",
+          mode: "حضوري / أونلاين",
+          registration_open: true,
+          is_active: true,
+        },
+      ]);
     }
 
     const tail = normPhoneTail(cleanPhone);
@@ -266,7 +288,7 @@ export async function POST(request: NextRequest) {
     const reg: CompetitionRegistration = {
       id: crypto.randomUUID(),
       competitionId,
-      competitionTitle: targetComp.title,
+      competitionTitle: resolvedCompTitle,
       userId: caller.userId,
       fullName,
       phone: cleanPhone,

@@ -167,6 +167,25 @@ export interface PlatformReview {
   createdAt: string;
 }
 
+export const DEFAULT_COMPETITION_TRACKS: Record<string, { id: string; title: string }> = {
+  general_competitions: {
+    id: "general_competitions",
+    title: "التسجيل العام في المسابقات والبطولات القادمة",
+  },
+  mental_arithmetic_champ: {
+    id: "mental_arithmetic_champ",
+    title: "مسابقة الحساب الذهني والسوروبان والفلاش أنزان",
+  },
+  kangaroo_olympiad: {
+    id: "kangaroo_olympiad",
+    title: "أولمبياد الكانجارو وتنمية القدرات العقلية",
+  },
+  teams_battle_champ: {
+    id: "teams_battle_champ",
+    title: "بطولة تحدي الفرق الجماعية المباشر",
+  },
+};
+
 const COMP_ACTION_UPSERT = "announced_comp_upsert";
 const COMP_ACTION_DELETE = "announced_comp_delete";
 const REG_ACTION_UPSERT = "comp_reg_upsert";

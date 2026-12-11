@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   Trophy,
@@ -26,6 +26,7 @@ import {
   Phone,
   Building2,
   Settings,
+  UserPlus,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
@@ -33,10 +34,31 @@ import {
   COUNTRIES_WITH_GOVERNORATES,
   getExtendedProfile,
 } from "@/lib/platform-store";
-import type {
-  AnnouncedCompetition,
-  CompetitionRegistration,
+import {
+  DEFAULT_COMPETITION_TRACKS,
+  type AnnouncedCompetition,
+  type CompetitionRegistration,
 } from "@/lib/supabase/cloud-store-helper";
+
+function buildTrackCompetition(id: string, title: string): AnnouncedCompetition {
+  const now = new Date().toISOString();
+  return {
+    id,
+    title,
+    description:
+      "سجّل بياناتك الآن للمشاركة في البطولات والمسابقات القادمة، وستصل معلوماتك مباشرةً إلى إدارة المنصة واللجنة المنظمة.",
+    category: "المسابقات العامة",
+    mode: "أونلاين / حضوري",
+    location: "عبر منصة SUPER MIND / المراكز المعتمدة",
+    eventDate: "",
+    targetGrades: "جميع الفئات والأعمار",
+    prizes: "شهادات مشاركة وكؤوس وجوائز للمتفوقين",
+    registrationOpen: true,
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
 
 const GRADE_OPTIONS = [
   "الروضة / التمهيدي",
@@ -206,6 +228,7 @@ export default function CompetitionsHubPage() {
         "مناسبة لتأهيل الأبطال قبل البطولات الحضورية",
       ],
       cta: "دخول مسابقة السرعة",
+      trackId: "mental_arithmetic_champ",
       gradient:
         "from-amber-50 via-white to-orange-50 dark:from-[#2B2014] dark:via-[#1C1838] dark:to-[#291B12] border-amber-300/80 dark:border-amber-700/50",
       btnClass: "clay-btn-amber text-slate-950",
@@ -226,6 +249,7 @@ export default function CompetitionsHubPage() {
         "مثالية للفعاليات المدرسية والأكاديميات والبطولات الصفية",
       ],
       cta: "بدء تحدي الفرق",
+      trackId: "teams_battle_champ",
       gradient:
         "from-indigo-50 via-white to-purple-50 dark:from-[#1D1C42] dark:via-[#181634] dark:to-[#251A48] border-brand-300/80 dark:border-brand-700/50",
       btnClass: "clay-btn-purple text-white",
@@ -246,6 +270,7 @@ export default function CompetitionsHubPage() {
         "رسومات هندسية ومنطقية تفاعلية متجددة في كل محاولة",
       ],
       cta: "دخول أولمبياد القدرات",
+      trackId: "kangaroo_olympiad",
       gradient:
         "from-emerald-50 via-white to-teal-50 dark:from-[#132B26] dark:via-[#181B36] dark:to-[#112622] border-emerald-300/80 dark:border-emerald-700/50",
       btnClass: "clay-btn-purple !from-emerald-600 !to-teal-700 text-white",
@@ -266,11 +291,32 @@ export default function CompetitionsHubPage() {
         "عرض تفصيلي لنتيجة كل سؤال وإمكانية المراجعة",
       ],
       cta: "افتح بوابة الطالب",
+      trackId: "general_competitions",
       gradient:
         "from-sky-50 via-white to-blue-50 dark:from-[#13233C] dark:via-[#181A36] dark:to-[#101F35] border-sky-300/80 dark:border-sky-700/50",
       btnClass: "clay-btn-purple !from-sky-600 !to-blue-700 text-white",
     },
   ];
+
+  const availableTrackChoices = useMemo(() => {
+    const map = new Map<string, AnnouncedCompetition>();
+    announced
+      .filter((c) => c.registrationOpen && c.isActive)
+      .forEach((c) => map.set(c.id, c));
+    Object.values(DEFAULT_COMPETITION_TRACKS).forEach((t) => {
+      if (!map.has(t.id)) {
+        map.set(t.id, buildTrackCompetition(t.id, t.title));
+      }
+    });
+    return Array.from(map.values());
+  }, [announced]);
+
+  const primaryQuickComp =
+    announced.find((c) => c.registrationOpen && c.isActive) ||
+    buildTrackCompetition(
+      DEFAULT_COMPETITION_TRACKS.general_competitions.id,
+      DEFAULT_COMPETITION_TRACKS.general_competitions.title
+    );
 
   const govOptions =
     COUNTRIES_WITH_GOVERNORATES[country] || ["مدينة أخرى"];
@@ -308,16 +354,31 @@ export default function CompetitionsHubPage() {
               </p>
             </div>
 
-            {role === "admin" && (
-              <Link
-                href="/admin?tab=competitions"
-                onClick={() => playFx("pop")}
-                className="clay-btn-amber px-5 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-slate-950 inline-flex items-center justify-center gap-2 shrink-0 shadow-lg"
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => openRegistration(primaryQuickComp)}
+                className="clay-btn-amber px-6 py-4 rounded-2xl text-sm sm:text-base font-black text-slate-950 inline-flex items-center justify-center gap-2.5 shadow-xl transition-transform active:scale-95"
               >
-                <Settings className="w-4 h-4" />
-                <span>إدارة الإعلانات والمسجلين (الأدمن)</span>
-              </Link>
-            )}
+                <UserPlus className="w-5 h-5" />
+                <span>
+                  {isEn
+                    ? "Register for Competitions"
+                    : "📝 سجّل للمشاركة في المسابقات الآن"}
+                </span>
+              </button>
+
+              {role === "admin" && (
+                <Link
+                  href="/admin?tab=competitions"
+                  onClick={() => playFx("pop")}
+                  className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-black inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>إدارة الإعلانات والمسجلين (الأدمن)</span>
+                </Link>
+              )}
+            </div>
           </div>
         </section>
 
@@ -330,14 +391,16 @@ export default function CompetitionsHubPage() {
                 <span>التسجيل المباشر للبطولات</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-[#1E1B3A] dark:text-white">
-                📢 المسابقات المُعلَن عنها للتسجيل
+                📢 التسجيل في المسابقات والبطولات الرسمية
               </h2>
             </div>
 
-            <span className="clay-pill px-4 py-1.5 text-xs font-black text-brand-700 dark:text-brand-200 self-start sm:self-auto">
+            <span className="clay-pill px-4 py-1.5 text-xs font-black text-emerald-700 dark:text-emerald-300 self-start sm:self-auto">
               {loading
                 ? "جاري التحقق من الإعلانات..."
-                : `${announced.length} مسابقة مُعلنة`}
+                : announced.length > 0
+                ? `${announced.length} مسابقة مُعلنة للتسجيل`
+                : "التسجيل مفتوح للطلبة الآن ✅"}
             </span>
           </div>
 
@@ -349,16 +412,57 @@ export default function CompetitionsHubPage() {
               </span>
             </div>
           ) : announced.length === 0 ? (
-            <div className="clay-card p-8 sm:p-10 text-center space-y-3 border-2 border-dashed border-brand-300/70 dark:border-brand-700/50 bg-white/80 dark:bg-[#1A1736]">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
-                <Calendar className="w-7 h-7" />
+            <div className="clay-card p-6 sm:p-9 rounded-[2rem] bg-gradient-to-br from-amber-50/90 via-white to-brand-50/70 dark:from-[#241E46] dark:via-[#1B1839] dark:to-[#1F1A3F] border-2 border-amber-400/70 dark:border-amber-500/40 shadow-xl space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="flex items-start gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
+                    <UserPlus className="w-7 h-7" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-black px-3 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>متاح للتسجيل الإلكتروني المباشر</span>
+                    </span>
+                    <h3 className="text-lg sm:text-2xl font-black text-[#1E1B3A] dark:text-white">
+                      التسجيل للمشاركة في مسابقات وبطولات SUPER MIND مفتوح الآن!
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#5E5985] dark:text-[#BEB9E2] max-w-2xl leading-relaxed">
+                      يمكن للطلبة تسجيل أسمائهم ومعلوماتهم مباشرةً للمشاركة في المسابقات والبطولات القادمة، أو اختيار المسار التنافسي المفضّل أدناه ليصل تسجيلك فوراً إلى إدارة المنصة.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => openRegistration(primaryQuickComp)}
+                  className="clay-btn-amber px-6 py-4 rounded-2xl text-sm sm:text-base font-black text-slate-950 inline-flex items-center justify-center gap-2 shrink-0 shadow-lg transition-transform active:scale-95"
+                >
+                  <UserPlus className="w-5 h-5" />
+                  <span>سجّل اسمك ومعلوماتك الآن</span>
+                </button>
               </div>
-              <h3 className="text-lg font-black text-[#1E1B3A] dark:text-white">
-                لا توجد مسابقة موسمية معلنة للتسجيل في هذه اللحظة
-              </h3>
-              <p className="text-xs sm:text-sm text-[#5E5985] dark:text-[#BEB9E2] max-w-xl mx-auto leading-relaxed">
-                عند إعلان إدارة المنصة عن أي بطولة أو مسابقة جديدة، سيظهر نموذج التسجيل المباشر هنا فوراً. يمكنك التدرب يومياً الآن في المسابقات التفاعلية الدائمة بالأسفل!
-              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-amber-200/70 dark:border-white/10">
+                {Object.values(DEFAULT_COMPETITION_TRACKS).map((track) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() =>
+                      openRegistration(
+                        buildTrackCompetition(track.id, track.title)
+                      )
+                    }
+                    className="p-3.5 rounded-2xl bg-white/90 dark:bg-slate-900/70 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-right transition-all flex items-center justify-between gap-2 group shadow-sm"
+                  >
+                    <span className="text-xs font-black text-[#1E1B3A] dark:text-white leading-snug">
+                      {track.title}
+                    </span>
+                    <span className="text-[11px] font-black text-brand-600 dark:text-amber-300 shrink-0 group-hover:translate-x-[-2px] transition-transform">
+                      سجّل ←
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -528,19 +632,38 @@ export default function CompetitionsHubPage() {
                     </ul>
                   </div>
 
-                  <Link
-                    href={item.href}
-                    onClick={() => playFx("pop")}
-                    className={`${item.btnClass} w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-black inline-flex items-center justify-between shadow-md`}
-                  >
-                    <span>{item.cta}</span>
-                    <ArrowLeft className="w-4 h-4" />
-                  </Link>
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <Link
+                      href={item.href}
+                      onClick={() => playFx("pop")}
+                      className={`${item.btnClass} flex-1 py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-black inline-flex items-center justify-between shadow-md`}
+                    >
+                      <span>{item.cta}</span>
+                      <ArrowLeft className="w-4 h-4" />
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const track =
+                          DEFAULT_COMPETITION_TRACKS[item.trackId] ||
+                          DEFAULT_COMPETITION_TRACKS.general_competitions;
+                        openRegistration(
+                          buildTrackCompetition(track.id, track.title)
+                        );
+                      }}
+                      className="py-3.5 px-4 rounded-2xl bg-white/90 hover:bg-white dark:bg-slate-900/80 dark:hover:bg-slate-900 border-2 border-brand-300 dark:border-brand-700 text-[#1E1B3A] dark:text-white text-xs font-black inline-flex items-center justify-center gap-1.5 shadow-sm transition-all shrink-0"
+                    >
+                      <UserPlus className="w-4 h-4 text-brand-600 dark:text-amber-300" />
+                      <span>سجّل للمشاركة</span>
+                    </button>
+                  </div>
                 </div>
               );
             })}
           </div>
         </section>
+
       </div>
 
       {/* REGISTRATION MODAL */}
@@ -645,6 +768,28 @@ export default function CompetitionsHubPage() {
                     {regError}
                   </div>
                 )}
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                    المسابقة / المسار المطلوب المشاركة فيه <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={selectedComp.id}
+                    onChange={(e) => {
+                      const next = availableTrackChoices.find(
+                        (c) => c.id === e.target.value
+                      );
+                      if (next) setSelectedComp(next);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  >
+                    {availableTrackChoices.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">

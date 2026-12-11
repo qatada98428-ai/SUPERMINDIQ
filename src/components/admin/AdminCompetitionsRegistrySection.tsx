@@ -24,9 +24,10 @@ import {
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { downloadExcelXlsx } from "@/lib/excel-export";
 import { getWhatsAppLink } from "@/lib/constants";
-import type {
-  AnnouncedCompetition,
-  CompetitionRegistration,
+import {
+  DEFAULT_COMPETITION_TRACKS,
+  type AnnouncedCompetition,
+  type CompetitionRegistration,
 } from "@/lib/supabase/cloud-store-helper";
 
 interface AdminCompetitionsRegistrySectionProps {
@@ -368,7 +369,9 @@ export default function AdminCompetitionsRegistrySection({
         r.governorate || "",
         r.schoolOrCenter || "",
         r.trainerName || "",
-        r.competitionTitle || r.competitionId,
+        r.competitionTitle ||
+          DEFAULT_COMPETITION_TRACKS[r.competitionId]?.title ||
+          r.competitionId,
         r.notes || "",
         statusLabel(r.status),
         new Date(r.createdAt).toLocaleString("ar-IQ"),
@@ -580,6 +583,13 @@ export default function AdminCompetitionsRegistrySection({
                 {c.title}
               </option>
             ))}
+            {Object.values(DEFAULT_COMPETITION_TRACKS)
+              .filter((t) => !competitions.some((c) => c.id === t.id))
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
           </select>
 
           <select
