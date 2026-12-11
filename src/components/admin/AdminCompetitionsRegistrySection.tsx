@@ -350,7 +350,7 @@ export default function AdminCompetitionsRegistrySection({
         { header: "رقم الهاتف", width: 18 },
         { header: "العمر", width: 10 },
         { header: "الصف الدراسي", width: 22 },
-        { header: "مستوى الطالب", width: 28 },
+        { header: "مستوى الطالب", width: 42 },
         { header: "الدولة", width: 14 },
         { header: "المحافظة", width: 18 },
         { header: "المدرسة / المركز", width: 26 },
@@ -670,11 +670,18 @@ export default function AdminCompetitionsRegistrySection({
                         <div className="text-[10px] text-slate-500">العمر: {r.age} سنة</div>
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 min-w-[180px]">
                       {r.studentLevel ? (
-                        <span className="inline-block px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-200 text-[11px] font-black whitespace-nowrap">
-                          {r.studentLevel}
-                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {r.studentLevel.split("|").map((part, i) => (
+                            <span
+                              key={i}
+                              className="inline-block px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-200 text-[10px] font-black"
+                            >
+                              {part.trim()}
+                            </span>
+                          ))}
+                        </div>
                       ) : (
                         <span className="text-slate-400">—</span>
                       )}

@@ -30,7 +30,9 @@ import {
   saveExtendedProfile,
 } from "@/lib/platform-store";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import StudentLevelSelector from "@/components/ui/StudentLevelSelector";
+import StudentLevelSelector, {
+  isKnownStudentLevel,
+} from "@/components/ui/StudentLevelSelector";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -96,9 +98,9 @@ export default function RegisterPage() {
       );
       return;
     }
-    if (requestedRole === "student" && !studentLevel) {
+    if (requestedRole === "student" && !isKnownStudentLevel(studentLevel)) {
       setErrorMessage(
-        "يرجى تحديد مستوى الطالب (جمع وطرح بسيط أو مركب 5 أو مركب 10 مع اختيار آحاد / عشرات / مئات)."
+        "يرجى تحديد مستوى الطالب (اختيار مرتبة أو قاعدة واحدة على الأقل)."
       );
       return;
     }

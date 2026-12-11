@@ -202,9 +202,9 @@ export default function CompetitionsHubPage() {
       setRegError("يرجى إدخال رقم هاتف / واتساب صحيح للتواصل وتأكيد المشاركة.");
       return;
     }
-    if (!studentLevel) {
+    if (!isKnownStudentLevel(studentLevel)) {
       setRegError(
-        "يرجى تحديد مستوى الطالب (جمع وطرح بسيط أو مركب 5 أو مركب 10 مع اختيار آحاد / عشرات / مئات)."
+        "يرجى تحديد مستوى الطالب (اختيار مرتبة أو قاعدة واحدة على الأقل)."
       );
       return;
     }
