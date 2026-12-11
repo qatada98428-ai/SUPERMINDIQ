@@ -23,6 +23,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Smartphone,
+  Trophy,
 } from "lucide-react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import AudioControlPanel from "@/components/ui/AudioControlPanel";
@@ -57,6 +58,7 @@ export default function Navbar() {
   const navItems = [
     { href: "/", label: "الرئيسية", enLabel: "Home", icon: Sparkles },
     { href: "/mental-arithmetic", label: "برامج العقل الخارق", enLabel: "Super Mind Programs", icon: Brain },
+    { href: "/competitions", label: "المسابقات", enLabel: "Competitions", icon: Trophy },
     { href: "/trainers", label: "الاعتمادات والشراكات", enLabel: "Accreditations & Partnerships", icon: Award },
     {
       href: "/supporters",

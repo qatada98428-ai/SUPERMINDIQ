@@ -1,0 +1,834 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import {
+  Trophy,
+  Calendar,
+  MapPin,
+  Users,
+  Gift,
+  ShieldCheck,
+  Sparkles,
+  CheckCircle2,
+  X,
+  Send,
+  Zap,
+  Brain,
+  ArrowLeft,
+  Clock,
+  GraduationCap,
+  Award,
+  Copy,
+  Check,
+  Loader2,
+  User,
+  Phone,
+  Building2,
+  Settings,
+} from "lucide-react";
+import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
+import {
+  COUNTRIES_WITH_GOVERNORATES,
+  getExtendedProfile,
+} from "@/lib/platform-store";
+import type {
+  AnnouncedCompetition,
+  CompetitionRegistration,
+} from "@/lib/supabase/cloud-store-helper";
+
+const GRADE_OPTIONS = [
+  "الروضة / التمهيدي",
+  "الأول الابتدائي",
+  "الثاني الابتدائي",
+  "الثالث الابتدائي",
+  "الرابع الابتدائي",
+  "الخامس الابتدائي",
+  "السادس الابتدائي",
+  "الأول المتوسط",
+  "الثاني المتوسط",
+  "الثالث المتوسط",
+  "الرابع الإعدادي",
+  "الخامس الإعدادي",
+  "السادس الإعدادي",
+  "فئة المدربين / المفتوحة",
+];
+
+export default function CompetitionsHubPage() {
+  const { language, playFx } = useApp();
+  const { user, profile, role } = useAuth();
+  const isEn = language === "en";
+
+  const [announced, setAnnounced] = useState<AnnouncedCompetition[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Registration modal state
+  const [selectedComp, setSelectedComp] = useState<AnnouncedCompetition | null>(
+    null
+  );
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [age, setAge] = useState("");
+  const [gradeLevel, setGradeLevel] = useState(GRADE_OPTIONS[2]);
+  const [country, setCountry] = useState("العراق");
+  const [governorate, setGovernorate] = useState("الأنبار");
+  const [schoolOrCenter, setSchoolOrCenter] = useState("");
+  const [trainerName, setTrainerName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [regError, setRegError] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<{
+    registration: CompetitionRegistration;
+    duplicate?: boolean;
+  } | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const loadAnnounced = useCallback(async () => {
+    setLoading(true);
+    try {
+      const resp = await fetch("/api/announced-competitions", {
+        cache: "no-store",
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as {
+          competitions?: AnnouncedCompetition[];
+        };
+        setAnnounced(Array.isArray(data.competitions) ? data.competitions : []);
+      }
+    } catch {
+      // keep empty on network error
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAnnounced();
+  }, [loadAnnounced]);
+
+  const openRegistration = (comp: AnnouncedCompetition) => {
+    playFx("modal_open");
+    setSelectedComp(comp);
+    setRegError(null);
+    setTicket(null);
+    if (user?.id) {
+      const ext = getExtendedProfile(user.id);
+      if (ext?.name && ext.name !== "مستخدم جديد") setFullName(ext.name);
+      if (ext?.phone) setPhone(ext.phone);
+      if (ext?.country && COUNTRIES_WITH_GOVERNORATES[ext.country]) {
+        setCountry(ext.country);
+      }
+      if (ext?.governorate) setGovernorate(ext.governorate);
+      if (ext?.trainerName) setTrainerName(ext.trainerName);
+    } else if (profile?.name && profile.name !== "مستخدم جديد") {
+      setFullName(profile.name);
+    }
+  };
+
+  const handleSubmitReg = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedComp) return;
+    setRegError(null);
+
+    if (fullName.trim().length < 3) {
+      setRegError("يرجى كتابة الاسم الثلاثي الكامل للمتسابق.");
+      return;
+    }
+    const cleanDigits = phone
+      .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/[^0-9]/g, "");
+    if (cleanDigits.length < 8) {
+      setRegError("يرجى إدخال رقم هاتف / واتساب صحيح للتواصل وتأكيد المشاركة.");
+      return;
+    }
+
+    setSubmitting(true);
+    playFx("click");
+    try {
+      const resp = await fetch("/api/announced-competitions/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          competitionId: selectedComp.id,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          age: age ? Number(age) : null,
+          gradeLevel,
+          country,
+          governorate,
+          schoolOrCenter: schoolOrCenter.trim(),
+          trainerName: trainerName.trim(),
+          notes: notes.trim(),
+        }),
+      });
+      const data = (await resp.json()) as {
+        ok?: boolean;
+        duplicate?: boolean;
+        registration?: CompetitionRegistration;
+        error?: string;
+      };
+      if (!resp.ok || !data.ok || !data.registration) {
+        setRegError(data.error || "تعذر إتمام التسجيل، يرجى المحاولة مجدداً.");
+        playFx("wrong");
+        return;
+      }
+
+      playFx("fanfare");
+      setTicket({
+        registration: data.registration,
+        duplicate: data.duplicate,
+      });
+      loadAnnounced();
+    } catch {
+      setRegError("حدث خطأ في الاتصال بالخادم، حاول مرة أخرى.");
+      playFx("wrong");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const permanentCompetitions = [
+    {
+      href: "/mental-arithmetic/competition",
+      icon: Zap,
+      badge: isEn ? "Solo Speed" : "مسابقة فردية سريعة ⚡",
+      title: isEn
+        ? "Mental Arithmetic Speed Championship"
+        : "مسابقة السرعة الفردية في الحساب الذهني",
+      description: isEn
+        ? "Simulate real national & international Soroban & Flash Anzan tournaments with customizable timing, multi-digit levels, and instant accuracy scoring."
+        : "محاكي البطولات الرسمية للحساب الذهني والفلاش أنزان؛ اختبر سرعتك ودقتك مع توقيت تنازلي حقيقي ومستويات متعددة من الآحاد حتى المئات وقواعد المكملات.",
+      specs: [
+        "تحكم كامل بعدد الأسئلة وسرعة العرض والوقت",
+        "احتساب فوري لنسبة الدقة ومتوسط سرعة الاستجابة",
+        "مناسبة لتأهيل الأبطال قبل البطولات الحضورية",
+      ],
+      cta: "دخول مسابقة السرعة",
+      gradient:
+        "from-amber-50 via-white to-orange-50 dark:from-[#2B2014] dark:via-[#1C1838] dark:to-[#291B12] border-amber-300/80 dark:border-amber-700/50",
+      btnClass: "clay-btn-amber text-slate-950",
+    },
+    {
+      href: "/mental-arithmetic/teams-battle",
+      icon: Users,
+      badge: isEn ? "Live Classroom Arena" : "تحدي جماعي مباشر 🤝",
+      title: isEn
+        ? "Teams Battle Arena (Head-to-Head)"
+        : "حلبة تحدي الفرق المباشر (Team Battle)",
+      description: isEn
+        ? "Split classrooms or academies into two competing teams on a shared screen or projector with live buzzer points and celebration effects."
+        : "بيئة تنافسية حماسية لقاعات التدريب والشاشات الذكية والمدارس، حيث يتنافس فريقان وجهاً لوجه على الإجابة الأسرع بنقاط تفاعلية مباشرة.",
+      specs: [
+        "شاشة مزدوجة تفاعلية لفريقين (البطل أ vs البطل ب)",
+        "مؤثرات صوتية وبصرية تفاعلية وتشجيعية",
+        "مثالية للفعاليات المدرسية والأكاديميات والبطولات الصفية",
+      ],
+      cta: "بدء تحدي الفرق",
+      gradient:
+        "from-indigo-50 via-white to-purple-50 dark:from-[#1D1C42] dark:via-[#181634] dark:to-[#251A48] border-brand-300/80 dark:border-brand-700/50",
+      btnClass: "clay-btn-purple text-white",
+    },
+    {
+      href: "/intelligence/cognitive-abilities",
+      icon: Brain,
+      badge: isEn ? "6 Official Levels" : "أولمبياد 6 مستويات دراسية 🧠",
+      title: isEn
+        ? "Kangaroo International Math Olympiad (Levels 1–6)"
+        : "أولمبياد الكانجارو وتنمية القدرات (6 مستويات)",
+      description: isEn
+        ? "Comprehensive Kangaroo training covering Grades 1 to 12 with official problem banks, dynamic visuals, 3/4/5-point tiers, and step-by-step explanations."
+        : "بنك تدريبي ضخم يضم مئات القوالب الرسمية المتجددة لجميع الصفوف من الأول الابتدائي حتى السادس الإعدادي وفق نظام النقاط الرسمي (3 و4 و5 نقاط) مع شرح تفصيلي.",
+      specs: [
+        "مستوى 1 و2: 24 سؤالاً (96 نقطة) • مستوى 3 إلى 6: 30 سؤالاً (120 نقطة)",
+        "وضع الاختبار الموقوت + وضع التدريب الحر مع التلميحات",
+        "رسومات هندسية ومنطقية تفاعلية متجددة في كل محاولة",
+      ],
+      cta: "دخول أولمبياد القدرات",
+      gradient:
+        "from-emerald-50 via-white to-teal-50 dark:from-[#132B26] dark:via-[#181B36] dark:to-[#112622] border-emerald-300/80 dark:border-emerald-700/50",
+      btnClass: "clay-btn-purple !from-emerald-600 !to-teal-700 text-white",
+    },
+    {
+      href: "/dashboard",
+      icon: Award,
+      badge: isEn ? "Leaderboard & Assignments" : "التحديات ولوحة الشرف 🏅",
+      title: isEn
+        ? "Official Portal Challenges & Homework"
+        : "مسابقات البوابة الرسمية ولوحة الشرف",
+      description: isEn
+        ? "Participate in scheduled digital competitions published by SUPER MIND administration & verified coaches directly inside your student dashboard."
+        : "شارك في الاختبارات والمسابقات الإلكترونية الموجهة من إدارة المنصة ومدربك المعتمد مع تسجيل الترتيب الرسمي في لوحة المتصدرين.",
+      specs: [
+        "تنبيهات فورية داخل الحساب عند إطلاق أي تحدٍ جديد",
+        "حفظ تلقائي للدرجة والزمن في سجل الطالب ولوحة الشرف",
+        "عرض تفصيلي لنتيجة كل سؤال وإمكانية المراجعة",
+      ],
+      cta: "افتح بوابة الطالب",
+      gradient:
+        "from-sky-50 via-white to-blue-50 dark:from-[#13233C] dark:via-[#181A36] dark:to-[#101F35] border-sky-300/80 dark:border-sky-700/50",
+      btnClass: "clay-btn-purple !from-sky-600 !to-blue-700 text-white",
+    },
+  ];
+
+  const govOptions =
+    COUNTRIES_WITH_GOVERNORATES[country] || ["مدينة أخرى"];
+
+  return (
+    <div
+      className="min-h-screen bg-[#F7F5FE] dark:bg-[#100F24] pb-24 pt-6 sm:pt-10 px-4 sm:px-6 lg:px-8"
+      dir="rtl"
+    >
+      <div className="max-w-7xl mx-auto space-y-10">
+        {/* Hero Banner */}
+        <section className="clay-banner-lavender relative overflow-hidden p-6 sm:p-10 text-white rounded-[2.5rem] shadow-2xl">
+          <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-amber-300/20 blur-3xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3.5 max-w-3xl">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 border border-white/30 text-amber-300 text-xs sm:text-sm font-black shadow-sm">
+                <Trophy className="w-4 h-4" />
+                <span>
+                  {isEn
+                    ? "SUPER MIND Official Competitions Hub"
+                    : "قسم المسابقات والبطولات الرسمية • SUPER MIND"}
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black leading-tight">
+                {isEn
+                  ? "Competitions, Championships & Registration"
+                  : "المسابقات والبطولات التنافسية والتسجيل الرسمي"}
+              </h1>
+
+              <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-2xl">
+                {isEn
+                  ? "Explore active competition arenas, check full event rules, and register directly whenever a new championship is announced."
+                  : "تعرّف على جميع المسابقات المتاحة في منصة العقل الخارق، وسجّل اسمك ومعلوماتك مباشرةً في البطولات الرسمية المُعلَن عنها حضورياً أو أونلاين."}
+              </p>
+            </div>
+
+            {role === "admin" && (
+              <Link
+                href="/admin?tab=competitions"
+                onClick={() => playFx("pop")}
+                className="clay-btn-amber px-5 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-slate-950 inline-flex items-center justify-center gap-2 shrink-0 shadow-lg"
+              >
+                <Settings className="w-4 h-4" />
+                <span>إدارة الإعلانات والمسجلين (الأدمن)</span>
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* SECTION 1: ANNOUNCED COMPETITIONS & PUBLIC REGISTRATION */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-black text-amber-600 dark:text-amber-400 mb-1">
+                <Sparkles className="w-4 h-4" />
+                <span>التسجيل المباشر للبطولات</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-[#1E1B3A] dark:text-white">
+                📢 المسابقات المُعلَن عنها للتسجيل
+              </h2>
+            </div>
+
+            <span className="clay-pill px-4 py-1.5 text-xs font-black text-brand-700 dark:text-brand-200 self-start sm:self-auto">
+              {loading
+                ? "جاري التحقق من الإعلانات..."
+                : `${announced.length} مسابقة مُعلنة`}
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="clay-card p-10 text-center flex flex-col items-center gap-3 text-slate-500">
+              <Loader2 className="w-7 h-7 animate-spin text-brand-600" />
+              <span className="text-sm font-bold">
+                جاري تحميل تفاصيل المسابقات المعلنة...
+              </span>
+            </div>
+          ) : announced.length === 0 ? (
+            <div className="clay-card p-8 sm:p-10 text-center space-y-3 border-2 border-dashed border-brand-300/70 dark:border-brand-700/50 bg-white/80 dark:bg-[#1A1736]">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
+                <Calendar className="w-7 h-7" />
+              </div>
+              <h3 className="text-lg font-black text-[#1E1B3A] dark:text-white">
+                لا توجد مسابقة موسمية معلنة للتسجيل في هذه اللحظة
+              </h3>
+              <p className="text-xs sm:text-sm text-[#5E5985] dark:text-[#BEB9E2] max-w-xl mx-auto leading-relaxed">
+                عند إعلان إدارة المنصة عن أي بطولة أو مسابقة جديدة، سيظهر نموذج التسجيل المباشر هنا فوراً. يمكنك التدرب يومياً الآن في المسابقات التفاعلية الدائمة بالأسفل!
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {announced.map((comp) => (
+                <div
+                  key={comp.id}
+                  className="clay-card p-6 sm:p-7 rounded-[2rem] bg-white dark:bg-[#1B1839] border-2 border-amber-400/70 dark:border-amber-500/50 shadow-xl flex flex-col justify-between gap-5"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200 text-xs font-black">
+                        {comp.category}
+                      </span>
+
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-black inline-flex items-center gap-1.5 ${
+                          comp.registrationOpen
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                            : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            comp.registrationOpen
+                              ? "bg-emerald-500 animate-pulse"
+                              : "bg-slate-500"
+                          }`}
+                        />
+                        {comp.registrationOpen
+                          ? "التسجيل مفتوح الآن ✅"
+                          : "التسجيل مغلق 🔒"}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-black text-[#1E1B3A] dark:text-white leading-snug">
+                        {comp.title}
+                      </h3>
+                      {comp.description && (
+                        <p className="text-xs sm:text-sm text-[#5E5985] dark:text-[#C5BFEE] mt-2 leading-relaxed">
+                          {comp.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
+                      {comp.eventDate && (
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-brand-600 shrink-0" />
+                          <span>الموعد: {comp.eventDate}</span>
+                        </div>
+                      )}
+                      {comp.registrationDeadline && (
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-rose-500 shrink-0" />
+                          <span>آخر موعد للتسجيل: {comp.registrationDeadline}</span>
+                        </div>
+                      )}
+                      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>
+                          {comp.mode}
+                          {comp.location ? ` — ${comp.location}` : ""}
+                        </span>
+                      </div>
+                      {comp.targetGrades && (
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 flex items-center gap-2">
+                          <GraduationCap className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>الفئات: {comp.targetGrades}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {comp.prizes && (
+                      <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                        <Gift className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span>الجوائز والمزايا: {comp.prizes}</span>
+                      </div>
+                    )}
+
+                    {comp.rules && (
+                      <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <strong className="text-slate-900 dark:text-white">
+                          شروط وتعليمات المسابقة:
+                        </strong>{" "}
+                        {comp.rules}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-3 flex-wrap">
+                    <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
+                      👥 عدد المسجلين حتى الآن:{" "}
+                      <strong className="text-brand-600 dark:text-brand-300 font-mono">
+                        {comp.registrationsCount ?? 0}
+                      </strong>
+                    </span>
+
+                    {comp.registrationOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => openRegistration(comp)}
+                        className="clay-btn-purple px-6 py-3 rounded-2xl text-xs sm:text-sm font-black inline-flex items-center gap-2 shadow-lg hover:scale-[1.02] active:scale-95 transition-all"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>سجّل الآن في المسابقة</span>
+                      </button>
+                    ) : (
+                      <span className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 text-xs font-black">
+                        تم إغلاق التسجيل لهذه البطولة
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* SECTION 2: DETAILS OF EXISTING PLATFORM COMPETITIONS */}
+        <section className="space-y-5 pt-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-black text-brand-600 dark:text-brand-300 mb-1">
+              <Trophy className="w-4 h-4" />
+              <span>ساحات التنافس والتدريب المتاحة يومياً</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-[#1E1B3A] dark:text-white">
+              🏆 تفاصيل المسابقات الدائمة في المنصة
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {permanentCompetitions.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.href}
+                  className={`clay-card p-6 sm:p-7 rounded-[2rem] border-2 bg-gradient-to-br ${item.gradient} flex flex-col justify-between gap-5 shadow-lg hover:-translate-y-1 transition-all`}
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="w-12 h-12 rounded-2xl bg-white dark:bg-white/10 shadow-sm border border-black/5 dark:border-white/15 flex items-center justify-center text-brand-600 dark:text-brand-300">
+                        <Icon className="w-6 h-6" />
+                      </span>
+                      <span className="clay-pill px-3 py-1 text-xs font-black text-[#1E1B3A] dark:text-white">
+                        {item.badge}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg sm:text-xl font-black text-[#1E1B3A] dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#554E82] dark:text-[#CFC9F5] leading-relaxed">
+                      {item.description}
+                    </p>
+
+                    <ul className="space-y-2 pt-1">
+                      {item.specs.map((sp, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-2 text-xs font-bold text-[#3B3561] dark:text-[#E5E1FA]"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                          <span>{sp}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Link
+                    href={item.href}
+                    onClick={() => playFx("pop")}
+                    className={`${item.btnClass} w-full py-3.5 px-5 rounded-2xl text-xs sm:text-sm font-black inline-flex items-center justify-between shadow-md`}
+                  >
+                    <span>{item.cta}</span>
+                    <ArrowLeft className="w-4 h-4" />
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {/* REGISTRATION MODAL */}
+      {selectedComp && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overflow-y-auto"
+          onClick={() => setSelectedComp(null)}
+        >
+          <div
+            className="w-full max-w-xl bg-white dark:bg-[#1B1839] rounded-[2rem] border-2 border-brand-500/40 shadow-2xl overflow-hidden my-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="bg-gradient-to-l from-brand-700 via-indigo-700 to-purple-800 text-white p-5 sm:p-6 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                  <Trophy className="w-6 h-6 text-amber-300" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-amber-200">
+                    نموذج التسجيل الرسمي في المسابقة
+                  </div>
+                  <h3 className="text-base sm:text-lg font-black truncate">
+                    {selectedComp.title}
+                  </h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedComp(null)}
+                className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {ticket ? (
+              <div className="p-6 sm:p-8 text-center space-y-5">
+                <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-10 h-10" />
+                </div>
+
+                <div className="space-y-1.5">
+                  <h4 className="text-xl font-black text-slate-900 dark:text-white">
+                    {ticket.duplicate
+                      ? "تم العثور على تسجيلك السابق بنجاح!"
+                      : "تم تسجيلك في المسابقة بنجاح! 🎉"}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                    وصلت بياناتك الآن إلى إدارة المسابقة في منصة العقل الخارق. احتفظ برقم التذكرة أدناه للمراجعة.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/50 border-2 border-brand-200 dark:border-brand-800 space-y-2">
+                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                    رقم تذكرة المشاركة:
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-2xl font-black font-mono text-brand-700 dark:text-brand-300 tracking-wider">
+                      {ticket.registration.registrationCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(
+                          ticket.registration.registrationCode
+                        );
+                        setCopiedCode(true);
+                        setTimeout(() => setCopiedCode(false), 2000);
+                      }}
+                      className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200"
+                      title="نسخ رمز التذكرة"
+                    >
+                      {copiedCode ? (
+                        <Check className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-300 font-bold">
+                    المتسابق: {ticket.registration.fullName} • {ticket.registration.governorate}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedComp(null)}
+                  className="clay-btn-purple w-full py-3 rounded-2xl font-black text-sm"
+                >
+                  حسناً، إغلاق
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubmitReg}
+                className="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto"
+              >
+                {regError && (
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300">
+                    {regError}
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                    الاسم الثلاثي الكامل للمتسابق <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="مثال: علي حيدر محمد"
+                      className="w-full pr-10 pl-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      رقم الهاتف (واتساب) <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-emerald-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="tel"
+                        required
+                        dir="ltr"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="0780XXXXXXX"
+                        className="w-full pr-10 pl-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono text-right text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      العمر (بالسنوات)
+                    </label>
+                    <input
+                      type="number"
+                      min={4}
+                      max={60}
+                      value={age}
+                      onChange={(e) => setAge(e.target.value)}
+                      placeholder="مثال: 10"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      الصف / الفئة الدراسية
+                    </label>
+                    <select
+                      value={gradeLevel}
+                      onChange={(e) => setGradeLevel(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                      {GRADE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      الدولة
+                    </label>
+                    <select
+                      value={country}
+                      onChange={(e) => {
+                        const c = e.target.value;
+                        setCountry(c);
+                        const list = COUNTRIES_WITH_GOVERNORATES[c] || ["مدينة أخرى"];
+                        setGovernorate(c === "العراق" ? "الأنبار" : list[0]);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                      {Object.keys(COUNTRIES_WITH_GOVERNORATES).map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      المحافظة / المدينة
+                    </label>
+                    <select
+                      value={governorate}
+                      onChange={(e) => setGovernorate(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                      {govOptions.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      المدرسة / المركز التدريبي (اختياري)
+                    </label>
+                    <div className="relative">
+                      <Building2 className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={schoolOrCenter}
+                        onChange={(e) => setSchoolOrCenter(e.target.value)}
+                        placeholder="اسم المدرسة أو الأكاديمية"
+                        className="w-full pr-10 pl-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                      اسم المدرب المشرف (اختياري)
+                    </label>
+                    <input
+                      type="text"
+                      value={trainerName}
+                      onChange={(e) => setTrainerName(e.target.value)}
+                      placeholder="مثال: الأستاذ قتادة كريم"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+                    ملاحظات إضافية أو المستوى المطلوب (اختياري)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="أي ملاحظات أو مستوى محدد ترغب بالتسجيل فيه..."
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>
+                    تصل بياناتك بسرية تامة لإدارة المسابقة فقط للتواصل وتنظيم المشاركة.
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="clay-btn-purple w-full py-3.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>جاري تثبيت التسجيل...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>تأكيد التسجيل في المسابقة</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

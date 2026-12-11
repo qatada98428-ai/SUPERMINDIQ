@@ -6,6 +6,7 @@ import { PWAProvider } from "@/context/PWAContext";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import WhatsAppFloating from "@/components/ui/WhatsAppFloating";
+import PlatformRatingSystem from "@/components/reviews/PlatformRatingSystem";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
 import GuestProgressMigrationPrompt from "@/components/ui/GuestProgressMigrationPrompt";
 import WelcomePrayerModal from "@/components/ui/WelcomePrayerModal";
@@ -118,6 +119,7 @@ export default function RootLayout({
                 </main>
                 <Footer />
                 <WhatsAppFloating />
+                <PlatformRatingSystem />
                 <PWAInstallBanner />
               </ClayMotionProvider>
             </PWAProvider>

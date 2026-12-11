@@ -54,6 +54,8 @@ import {
   AdminAuditLogRecord,
 } from "@/lib/supabase/types";
 import AdminTrafficSection from "@/components/admin/AdminTrafficSection";
+import AdminCompetitionsRegistrySection from "@/components/admin/AdminCompetitionsRegistrySection";
+import AdminReviewsSection from "@/components/admin/AdminReviewsSection";
 
 export default function AdminDashboardPage() {
   const { user, profile, role, isLoading: authLoading } = useAuth();
@@ -65,12 +67,21 @@ export default function AdminDashboardPage() {
     | "traffic"
     | "subscriptions"
     | "competitions"
+    | "reviews"
     | "users"
     | "trainers"
     | "schools"
     | "supporters"
     | "audit"
   >("overview");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "competitions" || t === "reviews" || t === "users" || t === "traffic" || t === "subscriptions") {
+      setActiveTab(t);
+    }
+  }, []);
 
   // Extended Platform Profiles & Admin Competitions State
   const [extProfiles, setExtProfiles] = useState<ExtendedUserProfile[]>([]);
@@ -739,13 +750,14 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="mt-8 pt-4 border-t border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        {/* Navigation Tabs (Wrapped cleanly so all tabs remain visible) */}
+        <div className="mt-8 pt-4 border-t border-slate-800 flex flex-wrap items-center gap-2">
           {[
             { id: "overview", label: "نظرة عامة وإحصائيات", icon: BarChart3 },
             { id: "traffic", label: "إحصاءات الزيارات", icon: Activity },
             { id: "subscriptions", label: `👑 الاشتراكات والمدربون (${extProfiles.length})`, icon: Crown },
-            { id: "competitions", label: `🏆 المسابقات والواجبات العامة (${platformAssignments.length})`, icon: Trophy },
+            { id: "competitions", label: `🏆 المسابقات والمسجلون (${platformAssignments.length})`, icon: Trophy },
+            { id: "reviews", label: "⭐ تقييمات المنصة", icon: Award },
             { id: "users", label: `المستخدمون (${stats.totalUsers})`, icon: Users },
             { id: "trainers", label: `طلبات المدربين (${stats.pendingTrainerApps})`, icon: Award },
             { id: "schools", label: `طلبات المدارس (${stats.pendingSchoolApps})`, icon: Building2 },
@@ -1933,15 +1945,26 @@ export default function AdminDashboardPage() {
       )}
 
       {/* =========================================================================
-          TAB: ADMIN OFFICIAL COMPETITIONS, CHALLENGES & HOMEWORKS
+          TAB: ADMIN OFFICIAL COMPETITIONS, REGISTRATIONS & HOMEWORKS
          ========================================================================= */}
       {activeTab === "competitions" && (
-        <CompetitionManagementCenter
-          mode="admin"
-          creatorId={user?.id || "trainer-qatada"}
-          creatorName={profile?.name || "إدارة منصة العقل الخارق (الأستاذ قتادة كريم)"}
-          onAudioFx={(fx) => playFx(fx)}
-        />
+        <div className="space-y-8">
+          <AdminCompetitionsRegistrySection onAudioFx={(fx) => playFx(fx)} />
+
+          <CompetitionManagementCenter
+            mode="admin"
+            creatorId={user?.id || "trainer-qatada"}
+            creatorName={profile?.name || "إدارة منصة العقل الخارق (الأستاذ قتادة كريم)"}
+            onAudioFx={(fx) => playFx(fx)}
+          />
+        </div>
+      )}
+
+      {/* =========================================================================
+          TAB: PLATFORM REVIEWS & RATINGS
+         ========================================================================= */}
+      {activeTab === "reviews" && (
+        <AdminReviewsSection onAudioFx={(fx) => playFx(fx)} />
       )}
 
       {/* =========================================================================

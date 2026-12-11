@@ -65,12 +65,11 @@ export function checkModuleAccess(
     emailLower === "qatada98@gmail.com" ||
     devAdminActive;
 
-  const isTrainer = isAdmin || userRole === "trainer";
-
-  // 1. Open Modules: Mental Arithmetic, Intelligence, Memory & Focus, Sudoku, and Chess (Open for training)
+  // 1. Open Modules: Mental Arithmetic, Intelligence, Secrets of Numbers, Memory & Focus, Sudoku, and Chess (Open for training)
   if (
     moduleId === "mental-arithmetic" ||
     moduleId === "intelligence" ||
+    moduleId === "secrets-of-numbers" ||
     moduleId === "memory-focus" ||
     moduleId === "sudoku" ||
     moduleId === "chess"
@@ -87,21 +86,7 @@ export function checkModuleAccess(
     };
   }
 
-  // 2. Secrets of Numbers: Under Development & Trainers Only
-  if (moduleId === "secrets-of-numbers") {
-    return {
-      status: "trainer_only",
-      isAccessible: isTrainer,
-      badgeAr: "جاري التطوير 🚧 (خاص بالمدربين)",
-      badgeEn: "Under Dev 🚧 (Trainers Only)",
-      badgeTone: "amber",
-      statusTextAr: "جاري التطوير — متاح للمدربين فقط",
-      statusTextEn: "Under development — Accessible to trainers only",
-      requiresRoleTextAr: "خاص بالمدربين والإدارة فقط",
-    };
-  }
-
-  // 3. Remaining 6 Modules: Locked for everyone EXCEPT Admin!
+  // 2. Remaining Modules: Locked for everyone EXCEPT Admin during testing!
   return {
     status: "admin_only",
     isAccessible: isAdmin,

@@ -96,8 +96,11 @@ export default function Footer() {
               <Link href="/mental-arithmetic/teams-battle" className="hover:text-amber-400 transition-colors">
                 تحدي الفرق 🏆
               </Link>
-              <Link href="/learn" className="hover:text-brand-400 transition-colors">
-                شرح المراحل
+              <Link href="/competitions" className="hover:text-amber-400 transition-colors text-amber-300 font-bold">
+                المسابقات والتسجيل 🏆
+              </Link>
+              <Link href="/secrets-of-numbers" className="hover:text-brand-400 transition-colors">
+                أسرار الرياضيات ✨
               </Link>
               <Link href="/trainers" className="hover:text-brand-400 transition-colors">
                 الاعتمادات والشركاء

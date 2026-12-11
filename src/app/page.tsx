@@ -32,6 +32,7 @@ import {
   getTrainerAcceptedStudents,
   getUserMembershipCode,
 } from "@/lib/platform-store";
+import HomeRatingsSection from "@/components/reviews/HomeRatingsSection";
 
 interface SectionItem {
   href: string;
@@ -102,6 +103,44 @@ export default function HomePage() {
       ctaText: "text-[#7C3AED] dark:text-[#C4B5FD]",
       iconMotion:
         "group-hover:scale-110 group-hover:-rotate-6 group-focus-visible:scale-110 group-active:scale-95",
+    },
+    {
+      href: "/competitions",
+      title: isEn ? "Competitions & Events" : "المسابقات والبطولات",
+      subtitle: isEn
+        ? "Tournaments & official registration"
+        : "تفاصيل البطولات والتسجيل الرسمي",
+      icon: "trophy",
+      tone: "gold",
+      actionTheme: "orange",
+      cardSurface:
+        "bg-gradient-to-br from-white via-[#FFFDF7] to-[#FFF2D6] dark:from-[#1D1B3A] dark:via-[#261F18] dark:to-[#3A2810] border-amber-300/90 dark:border-amber-600/50",
+      hoverRing:
+        "hover:border-amber-500/80 hover:shadow-[0_20px_36px_-10px_rgba(245,158,11,0.3)] focus-visible:ring-amber-500/30",
+      auraBg: "bg-amber-400/25",
+      ctaText: "text-[#B45309] dark:text-[#FCD34D]",
+      iconMotion:
+        "group-hover:-translate-y-1.5 group-hover:rotate-6 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95",
+      badge: isEn ? "New 🏆" : "جديد 🏆",
+    },
+    {
+      href: "/secrets-of-numbers",
+      title: isEn ? "Secrets of Math" : "أسرار الرياضيات",
+      subtitle: isEn
+        ? "Vedic speed math & tricks"
+        : "حيل الفيدا والاختصارات الذهنية",
+      icon: "sparkles",
+      tone: "peach",
+      actionTheme: "gold",
+      cardSurface:
+        "bg-gradient-to-br from-white via-[#FFFBF2] to-[#FEF3C7] dark:from-[#1D1B3A] dark:via-[#262133] dark:to-[#362B12] border-amber-200/90 dark:border-amber-700/50",
+      hoverRing:
+        "hover:border-amber-500/75 hover:shadow-[0_20px_36px_-10px_rgba(245,158,11,0.28)] focus-visible:ring-amber-500/30",
+      auraBg: "bg-yellow-400/20",
+      ctaText: "text-[#D97706] dark:text-[#FCD34D]",
+      iconMotion:
+        "group-hover:-translate-y-1.5 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95",
+      badge: isEn ? "Open ✨" : "مفتوح ✨",
     },
     {
       href: "/trainers",
@@ -709,7 +748,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {platformSections.map((item, idx) => (
               <motion.div
                 key={item.href}
@@ -888,6 +927,16 @@ export default function HomePage() {
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+                <Link
+                  href="/competitions"
+                  onClick={() => playFx("pop")}
+                  className="clay-btn-secondary inline-flex items-center justify-center gap-2 font-black px-5 py-3.5 text-sm text-[#1E1B3A]"
+                >
+                  <span>🏆</span>
+                  <span>
+                    {isEn ? "All Competitions" : "التسجيل في المسابقات"}
+                  </span>
+                </Link>
                 <Link
                   href="/mental-arithmetic/competition"
                   onClick={() => playFx("pop")}
@@ -1230,6 +1279,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 6.5 COMMUNITY RATINGS & REVIEWS SECTION */}
+      <HomeRatingsSection />
 
       {/* 7. FAQ SECTION */}
       <section className="py-10 sm:py-14">

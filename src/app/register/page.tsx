@@ -44,7 +44,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState("العراق");
-  const [governorate, setGovernorate] = useState("كربلاء المقدسة");
+  const [governorate, setGovernorate] = useState("الأنبار");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [bio, setBio] = useState("");
   const [password, setPassword] = useState("");

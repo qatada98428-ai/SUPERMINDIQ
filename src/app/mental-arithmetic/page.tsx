@@ -660,7 +660,7 @@ export default function MentalArithmeticPage() {
                     <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 text-slate-950 flex items-center justify-center text-3xl shadow-lg border border-white/60 group-hover:scale-110 transition-transform">
                       ✨
                     </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                    <span className="text-xs font-black px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
                       {secAccess.badgeAr}
                     </span>
                   </div>

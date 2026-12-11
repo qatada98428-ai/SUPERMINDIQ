@@ -492,7 +492,26 @@ function getInitialProfiles(): Record<string, ExtendedUserProfile> {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PROFILES);
     if (raw) {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw) as Record<string, ExtendedUserProfile>;
+      // Migrate legacy Karbala label on Coach Qatadah profile to Anbar
+      const q = parsed["trainer-qatada"];
+      if (q && (q.governorate?.includes("كربلاء") || q.centerOrSchool?.includes("كربلاء"))) {
+        parsed["trainer-qatada"] = {
+          ...q,
+          governorate: "الأنبار - الرمادي",
+          centerOrSchool: "مؤسسة العقل الخارق - الأنبار",
+          achievements: (q.achievements || []).map((a) => ({
+            ...a,
+            description: a.description?.includes("كربلاء")
+              ? "إشراف كامل على مناهج الحساب الذهني في نخبة من رياض ومدارس الأنبار."
+              : a.description,
+          })),
+        };
+        try {
+          localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(parsed));
+        } catch {}
+      }
+      return parsed;
     }
   } catch (e) {
     console.error("Failed reading profiles:", e);
@@ -506,11 +525,11 @@ function getInitialProfiles(): Record<string, ExtendedUserProfile> {
     avatarUrl: "/trainers/qatada-kareem.jpg",
     phone: "07806086016",
     country: "العراق",
-    governorate: "كربلاء المقدسة",
+    governorate: "الأنبار - الرمادي",
     trainerCode: "QK-100",
     trainerTitle: "مؤسس منصة العقل الخارق ومدرب الحساب الذهني المعتمد",
     experienceYears: 8,
-    centerOrSchool: "مؤسسة العقل الخارق - كربلاء المقدسة",
+    centerOrSchool: "مؤسسة العقل الخارق - الأنبار",
     bio: "مدرب معتمد في برامج الحساب الذهني التخيلي (السوروبان والفلاش أنزان) وتنمية الذكاء والتركيز للأطفال واليافعين.",
     isVerifiedTrainer: true,
     showInDirectory: true,
@@ -527,7 +546,7 @@ function getInitialProfiles(): Record<string, ExtendedUserProfile> {
         title: "تدريب وتأهيل المئات من أبطال السوروبان في المدارس الأهلية",
         year: "2025",
         category: "students",
-        description: "إشراف كامل على مناهج الحساب الذهني في نخبة من رياض ومدارس كربلاء المقدسة.",
+        description: "إشراف كامل على مناهج الحساب الذهني في نخبة من رياض ومدارس الأنبار.",
       },
     ],
     subscription: {
