@@ -486,38 +486,8 @@ export async function compressAvatarImage(file: File): Promise<string> {
   });
 }
 
-// Default Seed Data so Trainer Qatada & Initial Platform State are always rich
-function getInitialProfiles(): Record<string, ExtendedUserProfile> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PROFILES);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, ExtendedUserProfile>;
-      // Migrate legacy Karbala label on Coach Qatadah profile to Anbar
-      const q = parsed["trainer-qatada"];
-      if (q && (q.governorate?.includes("كربلاء") || q.centerOrSchool?.includes("كربلاء"))) {
-        parsed["trainer-qatada"] = {
-          ...q,
-          governorate: "الأنبار - الرمادي",
-          centerOrSchool: "مؤسسة العقل الخارق - الأنبار",
-          achievements: (q.achievements || []).map((a) => ({
-            ...a,
-            description: a.description?.includes("كربلاء")
-              ? "إشراف كامل على مناهج الحساب الذهني في نخبة من رياض ومدارس الأنبار."
-              : a.description,
-          })),
-        };
-        try {
-          localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(parsed));
-        } catch {}
-      }
-      return parsed;
-    }
-  } catch (e) {
-    console.error("Failed reading profiles:", e);
-  }
-
-  const seedTrainer: ExtendedUserProfile = {
+function createDefaultQatadaProfile(): ExtendedUserProfile {
+  return {
     id: "trainer-qatada",
     email: "qatada98@gmail.com",
     name: "الأستاذ قتادة كريم",
@@ -527,10 +497,10 @@ function getInitialProfiles(): Record<string, ExtendedUserProfile> {
     country: "العراق",
     governorate: "الأنبار - الرمادي",
     trainerCode: "QK-100",
-    trainerTitle: "مؤسس منصة العقل الخارق ومدرب الحساب الذهني المعتمد",
+    trainerTitle: "المشرف العام ومؤسس منصة العقل الخارق ومدرب الحساب الذهني المعتمد",
     experienceYears: 8,
     centerOrSchool: "مؤسسة العقل الخارق - الأنبار",
-    bio: "مدرب معتمد في برامج الحساب الذهني التخيلي (السوروبان والفلاش أنزان) وتنمية الذكاء والتركيز للأطفال واليافعين.",
+    bio: "المشرف العام ومدرب معتمد في برامج الحساب الذهني التخيلي (السوروبان والفلاش أنزان) وتنمية الذكاء والتركيز للأطفال واليافعين.",
     isVerifiedTrainer: true,
     showInDirectory: true,
     achievements: [
@@ -568,6 +538,43 @@ function getInitialProfiles(): Record<string, ExtendedUserProfile> {
     lastActivity: new Date().toISOString(),
     createdAt: "2026-01-01T00:00:00.000Z",
   };
+}
+
+// Default Seed Data so Trainer Qatada & Initial Platform State are always rich
+function getInitialProfiles(): Record<string, ExtendedUserProfile> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PROFILES);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, ExtendedUserProfile>;
+      if (!parsed["trainer-qatada"]) {
+        parsed["trainer-qatada"] = createDefaultQatadaProfile();
+      }
+      // Migrate legacy Karbala label on Coach Qatadah profile to Anbar
+      const q = parsed["trainer-qatada"];
+      if (q && (q.governorate?.includes("كربلاء") || q.centerOrSchool?.includes("كربلاء"))) {
+        parsed["trainer-qatada"] = {
+          ...q,
+          governorate: "الأنبار - الرمادي",
+          centerOrSchool: "مؤسسة العقل الخارق - الأنبار",
+          achievements: (q.achievements || []).map((a) => ({
+            ...a,
+            description: a.description?.includes("كربلاء")
+              ? "إشراف كامل على مناهج الحساب الذهني في نخبة من رياض ومدارس الأنبار."
+              : a.description,
+          })),
+        };
+        try {
+          localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(parsed));
+        } catch {}
+      }
+      return parsed;
+    }
+  } catch (e) {
+    console.error("Failed reading profiles:", e);
+  }
+
+  const seedTrainer = createDefaultQatadaProfile();
 
   const initial: Record<string, ExtendedUserProfile> = {
     "trainer-qatada": seedTrainer,
@@ -2225,13 +2232,41 @@ export function getPendingCompetitionNotifications(
   });
 }
 
+function pinSupervisorFirst(list: ExtendedUserProfile[]): ExtendedUserProfile[] {
+  const supervisor =
+    list.find(
+      (t) =>
+        t.id === "trainer-qatada" ||
+        t.email?.toLowerCase() === "qatada98@gmail.com" ||
+        t.name.includes("قتادة كريم")
+    ) || createDefaultQatadaProfile();
+
+  const seenNames = new Set<string>([supervisor.name.trim()]);
+  const others = list.filter((t) => {
+    if (
+      t.id === supervisor.id ||
+      t.id === "trainer-qatada" ||
+      t.email?.toLowerCase() === "qatada98@gmail.com"
+    ) {
+      return false;
+    }
+    const nm = t.name.trim();
+    if (!nm || seenNames.has(nm)) return false;
+    seenNames.add(nm);
+    return true;
+  });
+
+  return [supervisor, ...others];
+}
+
 export function getVerifiedTrainersForDirectory(): ExtendedUserProfile[] {
   const all = getAllExtendedProfiles();
-  return all.filter((p) => {
+  const filtered = all.filter((p) => {
     if (p.role !== "trainer" && p.id !== "trainer-qatada") return false;
     const evalSub = evaluateSubscription(p.subscription);
     return (p.isVerifiedTrainer || evalSub.isActive) && p.showInDirectory !== false;
   });
+  return pinSupervisorFirst(filtered);
 }
 
 export interface ApprovedSchoolDirectoryEntry {
@@ -2265,7 +2300,10 @@ export async function fetchApprovedDirectoryFromCloud(): Promise<{
         if (payload.source === "cloud") {
           const cloudTrainers = Array.isArray(payload.trainers) ? payload.trainers : [];
           const cloudSchools = Array.isArray(payload.schools) ? payload.schools : [];
-          return { trainers: cloudTrainers, schools: cloudSchools };
+          return {
+            trainers: pinSupervisorFirst([...localTrainers, ...cloudTrainers]),
+            schools: cloudSchools,
+          };
         }
       }
     } catch {
@@ -2356,7 +2394,7 @@ export async function fetchApprovedDirectoryFromCloud(): Promise<{
       }
     }
 
-    return { trainers: mergedTrainers, schools };
+    return { trainers: pinSupervisorFirst(mergedTrainers), schools };
   } catch (err) {
     console.warn("Failed fetching cloud directory:", err);
     return { trainers: localTrainers, schools };

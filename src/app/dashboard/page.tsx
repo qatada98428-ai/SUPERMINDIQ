@@ -58,6 +58,7 @@ import {
   respondToTrainerStudentLink,
   sendTrainerStudentLinkRequest,
   getVerifiedTrainersForDirectory,
+  fetchApprovedDirectoryFromCloud,
   getUserMembershipCode,
 } from "@/lib/platform-store";
 import ProfileEditorModal from "@/components/profile/ProfileEditorModal";
@@ -115,6 +116,11 @@ export default function StudentDashboardPage() {
     }
     syncAllAssignmentsSubmissionsFromCloud().then(() => {
       loadStudentDashboard();
+    });
+    fetchApprovedDirectoryFromCloud().then(({ trainers }) => {
+      if (trainers && trainers.length > 0) {
+        setAvailableTrainers(trainers);
+      }
     });
 
     const handleUpdate = () => loadStudentDashboard();
@@ -1032,7 +1038,7 @@ export default function StudentDashboardPage() {
                             {tr.name}
                           </h4>
                           <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900/60 dark:text-brand-300">
-                            مدرب معتمد
+                            {tr.id === "trainer-qatada" ? "المشرف العام ⭐" : "مدرب معتمد"}
                           </span>
                         </div>
                         <div className="text-xs text-slate-500 font-mono">

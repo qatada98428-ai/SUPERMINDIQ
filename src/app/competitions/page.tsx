@@ -33,6 +33,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   COUNTRIES_WITH_GOVERNORATES,
   getExtendedProfile,
+  getVerifiedTrainersForDirectory,
+  fetchApprovedDirectoryFromCloud,
+  type ExtendedUserProfile,
 } from "@/lib/platform-store";
 import {
   DEFAULT_COMPETITION_TRACKS,
@@ -100,6 +103,8 @@ export default function CompetitionsHubPage() {
   const [country, setCountry] = useState("العراق");
   const [governorate, setGovernorate] = useState("الأنبار");
   const [schoolOrCenter, setSchoolOrCenter] = useState("");
+  const [availableTrainers, setAvailableTrainers] = useState<ExtendedUserProfile[]>([]);
+  const [trainerChoice, setTrainerChoice] = useState("");
   const [trainerName, setTrainerName] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -131,6 +136,12 @@ export default function CompetitionsHubPage() {
 
   useEffect(() => {
     loadAnnounced();
+    setAvailableTrainers(getVerifiedTrainersForDirectory());
+    fetchApprovedDirectoryFromCloud().then(({ trainers }) => {
+      if (trainers && trainers.length > 0) {
+        setAvailableTrainers(trainers);
+      }
+    });
   }, [loadAnnounced]);
 
   const openRegistration = (comp: AnnouncedCompetition) => {
@@ -146,7 +157,25 @@ export default function CompetitionsHubPage() {
         setCountry(ext.country);
       }
       if (ext?.governorate) setGovernorate(ext.governorate);
-      if (ext?.trainerName) setTrainerName(ext.trainerName);
+      if (ext?.trainerName) {
+        const matched = availableTrainers.find(
+          (t) =>
+            t.id === ext.trainerId ||
+            t.name === ext.trainerName ||
+            (ext.trainerName?.includes("قتادة") && t.id === "trainer-qatada")
+        );
+        if (matched) {
+          setTrainerChoice(matched.id);
+          setTrainerName(
+            matched.id === "trainer-qatada"
+              ? `المشرف العام: ${matched.name}`
+              : matched.name
+          );
+        } else {
+          setTrainerChoice("custom");
+          setTrainerName(ext.trainerName);
+        }
+      }
       if (isKnownStudentLevel(ext?.currentLevel)) {
         setStudentLevel(ext.currentLevel);
       }
@@ -945,15 +974,53 @@ export default function CompetitionsHubPage() {
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
-                      اسم المدرب المشرف (اختياري)
+                      المدرب المشرف (اختياري)
                     </label>
-                    <input
-                      type="text"
-                      value={trainerName}
-                      onChange={(e) => setTrainerName(e.target.value)}
-                      placeholder="مثال: الأستاذ قتادة كريم"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
-                    />
+                    <select
+                      value={trainerChoice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTrainerChoice(val);
+                        if (!val) {
+                          setTrainerName("");
+                        } else if (val === "self") {
+                          setTrainerName("تدريب ذاتي / بدون مدرب");
+                        } else if (val === "custom") {
+                          setTrainerName("");
+                        } else {
+                          const tr = availableTrainers.find((t) => t.id === val);
+                          setTrainerName(
+                            tr
+                              ? tr.id === "trainer-qatada"
+                                ? `المشرف العام: ${tr.name}`
+                                : tr.name
+                              : ""
+                          );
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                      <option value="">— اختر المدرب المشرف —</option>
+                      {availableTrainers.map((tr) => (
+                        <option key={tr.id} value={tr.id}>
+                          {tr.id === "trainer-qatada"
+                            ? `المشرف العام: ${tr.name} (${tr.governorate || "الأنبار"})`
+                            : `${tr.name} (${tr.governorate || "العراق"})`}
+                        </option>
+                      ))}
+                      <option value="self">تدريب ذاتي / بدون مدرب</option>
+                      <option value="custom">مدرب آخر (اكتب اسمه يدوياً)...</option>
+                    </select>
+
+                    {trainerChoice === "custom" && (
+                      <input
+                        type="text"
+                        value={trainerName}
+                        onChange={(e) => setTrainerName(e.target.value)}
+                        placeholder="اكتب اسم المدرب المشرف هنا..."
+                        className="w-full px-3.5 py-2.5 mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                      />
+                    )}
                   </div>
                 </div>
 

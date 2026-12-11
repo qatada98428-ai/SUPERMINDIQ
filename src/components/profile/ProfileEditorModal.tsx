@@ -582,7 +582,9 @@ export default function ProfileEditorModal({
                   >
                     {availableTrainers.map((tr) => (
                       <option key={tr.id} value={tr.id}>
-                        {tr.name} ({tr.governorate || "العراق"})
+                        {tr.id === "trainer-qatada"
+                          ? `المشرف العام: ${tr.name} (${tr.governorate || "الأنبار"})`
+                          : `${tr.name} (${tr.governorate || "العراق"})`}
                       </option>
                     ))}
                     <option value="self-study">تدريب حر مباشر على المنصة</option>
