@@ -43,6 +43,7 @@ import {
   syncAllAssignmentsSubmissionsFromCloud,
   getUserMembershipCode,
   unpackProfilePhoneColumn,
+  packProfilePhoneColumn,
 } from "@/lib/platform-store";
 import CompetitionManagementCenter from "@/components/competition/CompetitionManagementCenter";
 import {
@@ -386,6 +387,31 @@ export default function AdminDashboardPage() {
   };
 
   // Update User Role (Student <-> Trainer)
+  const callAdminUsersApi = async (payload: {
+    action: "update_role" | "update_phone";
+    targetUserId: string;
+    newRole?: "student" | "trainer";
+    packedPhone?: string | null;
+  }) => {
+    try {
+      const sb = getSupabaseClient();
+      if (!sb) return;
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return;
+      await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      // Non-blocking fallback
+    }
+  };
+
   const handleUpdateUserRole = async (
     targetUser: UserProfile,
     newRole: "student" | "trainer"
@@ -418,14 +444,11 @@ export default function AdminDashboardPage() {
 
     const supabase = getSupabaseClient();
     if (supabase && isAdmin) {
-      try {
-        await supabase
-          .from("profiles")
-          .update({ role: newRole })
-          .eq("id", targetUser.id);
-      } catch {
-        // Ignore if column-level grant restricts direct role column update
-      }
+      await callAdminUsersApi({
+        action: "update_role",
+        targetUserId: targetUser.id,
+        newRole,
+      });
 
       // Keep public trainer_applications directory immediately synced when promoting/demoting a trainer
       try {
@@ -533,22 +556,18 @@ export default function AdminDashboardPage() {
       phone: cleanPhone,
       avatarUrl: targetUser.avatar_url,
     });
-    await saveExtendedProfile({
+    const updatedExt = await saveExtendedProfile({
       ...ext,
       phone: cleanPhone,
     });
     setExtProfiles(getAllExtendedProfiles());
 
-    const supabase = getSupabaseClient();
-    if (supabase && isAdmin) {
-      try {
-        await supabase
-          .from("profiles")
-          .update({ phone: cleanPhone || null })
-          .eq("id", targetUser.id);
-      } catch (err) {
-        console.error("Phone update error:", err);
-      }
+    if (isAdmin) {
+      await callAdminUsersApi({
+        action: "update_phone",
+        targetUserId: targetUser.id,
+        packedPhone: packProfilePhoneColumn(updatedExt),
+      });
     }
 
     setUserActionNotice(`✅ تم حفظ رقم الواتساب للمستخدم (${targetUser.name}) بنجاح!`);
@@ -591,10 +610,11 @@ export default function AdminDashboardPage() {
             );
           });
           if (matchingUser && matchingUser.role !== "trainer") {
-            await supabase
-              .from("profiles")
-              .update({ role: "trainer" })
-              .eq("id", matchingUser.id);
+            await callAdminUsersApi({
+              action: "update_role",
+              targetUserId: matchingUser.id,
+              newRole: "trainer",
+            });
           }
         }
       }

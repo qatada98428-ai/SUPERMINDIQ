@@ -74,10 +74,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (process.env.NODE_ENV !== "development") {
+      setLocalAdminActive(false);
+      return;
+    }
     const h = window.location.hostname;
     const isLocalHost = h === "localhost" || h === "127.0.0.1" || h === "::1";
     const override = window.localStorage.getItem("supermind_dev_admin_override");
-    setLocalAdminActive(override !== "false" && (isLocalHost || override === "true"));
+    setLocalAdminActive(override !== "false" && isLocalHost);
   }, []);
 
   const supabaseReady = isSupabaseConfigured();
@@ -107,20 +111,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             phone: rawRow.phone,
             avatarUrl: rawRow.avatar_url,
           });
-        const effectiveRole: UserRole =
+        let effectiveRole: UserRole =
           rawRow.role === "admin"
             ? "admin"
-            : unpacked.meta?.role === "trainer" || resolvedExt?.role === "trainer"
+            : rawRow.role === "trainer"
             ? "trainer"
-            : rawRow.role;
+            : "student";
 
-        setExtendedProfile(resolvedExt);
+        // If profiles.role wasn't promoted directly (due to column GRANT limits), verify active admin-approved trainer_applications record in DB
+        if (effectiveRole === "student" && rawRow.email) {
+          try {
+            const { data: approvedApp } = await supabase
+              .from("trainer_applications")
+              .select("id")
+              .eq("status", "active")
+              .ilike("email", rawRow.email.trim())
+              .limit(1)
+              .maybeSingle();
+            if (approvedApp?.id) {
+              effectiveRole = "trainer";
+            }
+          } catch {
+            // Non-blocking fallback
+          }
+        }
+
+        const safeExt =
+          effectiveRole === "admin" || effectiveRole === "trainer"
+            ? { ...resolvedExt, role: effectiveRole }
+            : { ...resolvedExt, role: "student" as const };
+
+        setExtendedProfile(safeExt);
         setProfile({
           ...rawRow,
           role: effectiveRole,
           phone: unpacked.cleanPhone || null,
         });
-        return resolvedExt;
+        return safeExt;
       } else {
         // Fallback default profile if trigger hasn't fired yet
         setProfile({
@@ -371,24 +398,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error) {
           setIsLoading(false);
           return { success: false, error: error.message };
-        }
-
-        // If user submitted request as trainer, create a pending trainer application
-        if (requestedRole === "trainer" && data.user) {
-          try {
-            await supabase.from("trainer_applications").insert([
-              {
-                name: name.trim(),
-                phone: phone?.trim() || "",
-                email: email.trim(),
-                bio: `طلب ترقية إلى مدرب معتمد عند التسجيل`,
-                status: "pending",
-                annual_fee_iqd: 25000,
-              },
-            ]);
-          } catch {
-            // Non-blocking
-          }
         }
 
         if (data.user) {

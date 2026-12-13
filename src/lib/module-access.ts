@@ -33,23 +33,24 @@ export interface ModuleAccessInfo {
 
 export function isLocalDevMode(): boolean {
   if (typeof window === "undefined") return false;
+  if (process.env.NODE_ENV !== "development") return false;
   return (
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
-    window.location.hostname === "::1" ||
-    window.localStorage.getItem("supermind_dev_admin_override") === "true"
+    window.location.hostname === "::1"
   );
 }
 
 export function isLocalAdminAutoEnabled(): boolean {
   if (typeof window === "undefined") return false;
+  if (process.env.NODE_ENV !== "development") return false;
   const isLocalHost =
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
     window.location.hostname === "::1";
   const override = window.localStorage.getItem("supermind_dev_admin_override");
   if (override === "false") return false;
-  return isLocalHost || override === "true";
+  return isLocalHost;
 }
 
 export function checkModuleAccess(

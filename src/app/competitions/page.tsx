@@ -801,9 +801,12 @@ export default function CompetitionsHubPage() {
                       )}
                     </button>
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300 font-bold">
-                    المتسابق: {ticket.registration.fullName} • {ticket.registration.governorate}
-                  </div>
+                  {(ticket.registration.fullName || fullName.trim()) && (
+                    <div className="text-xs text-slate-600 dark:text-slate-300 font-bold">
+                      المتسابق: {ticket.registration.fullName || fullName.trim()}
+                      {ticket.registration.governorate ? ` • ${ticket.registration.governorate}` : ""}
+                    </div>
+                  )}
                   {ticket.registration.studentLevel && (
                     <div className="text-xs text-brand-700 dark:text-amber-300 font-black">
                       المستوى: {ticket.registration.studentLevel}

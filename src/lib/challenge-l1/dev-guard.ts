@@ -7,8 +7,12 @@
  */
 
 export function isLocalDevPreviewAllowed(hostHeader?: string | null): boolean {
-  // Never allow on Vercel deployments or CI production builds
-  if (process.env.VERCEL === "1" || process.env.VERCEL_ENV === "production") {
+  // Never allow on Vercel deployments or production builds
+  if (
+    process.env.VERCEL === "1" ||
+    process.env.VERCEL_ENV === "production" ||
+    process.env.NODE_ENV === "production"
+  ) {
     return false;
   }
 
@@ -21,10 +25,5 @@ export function isLocalDevPreviewAllowed(hostHeader?: string | null): boolean {
     normalizedHost === "[::1]" ||
     normalizedHost.startsWith("[::1]:");
 
-  if (process.env.NODE_ENV !== "production") {
-    return normalizedHost === "" || isLocalHost;
-  }
-
-  // Allow local `next start` verification ONLY on loopback localhost
-  return isLocalHost;
+  return normalizedHost === "" || isLocalHost;
 }

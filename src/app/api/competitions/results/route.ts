@@ -85,10 +85,15 @@ export async function GET(request: NextRequest) {
       const meta = (row.metadata || {}) as Record<string, unknown>;
       const assignId = typeof meta.assignmentId === "string" ? meta.assignmentId : "";
       if (!assignId) return false;
-      if (callerRole === "admin") return true;
+      if (callerRole === "admin") {
+        return requestedIds.size === 0 || requestedIds.has(assignId);
+      }
       const creatorId =
         typeof meta.assignmentCreatorId === "string" ? meta.assignmentCreatorId : "";
-      return creatorId === user.id || requestedIds.has(assignId);
+      return (
+        creatorId === user.id &&
+        (requestedIds.size === 0 || requestedIds.has(assignId))
+      );
     });
 
     // Fetch profile names/emails for the participating students

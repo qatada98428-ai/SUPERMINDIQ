@@ -144,7 +144,7 @@ export default function RegisterPage() {
       const baseProf = getExtendedProfile(userId, {
         email: email.trim(),
         name: name.trim(),
-        role: requestedRole,
+        role: "student",
         phone: phone.trim(),
       });
 
@@ -156,7 +156,8 @@ export default function RegisterPage() {
         country,
         governorate,
         avatarUrl: avatarUrl || baseProf.avatarUrl,
-        role: requestedRole,
+        role: "student",
+        requestedAccountMode: requestedRole === "trainer" ? "trainer" : "free_student",
         currentLevel:
           requestedRole === "student" && studentLevel
             ? studentLevel
@@ -198,13 +199,13 @@ export default function RegisterPage() {
     if (requestedRole === "trainer") {
       setSuccessMessage(
         isEn
-          ? "Trainer account created! Redirecting to your Trainer Dashboard..."
-          : "تم إنشاء حساب المدرب بنجاح! جاري تحويلك إلى واجهة المدرب الخاصة بك..."
+          ? "Account created & trainer application submitted for Admin approval! Redirecting..."
+          : "تم إنشاء حسابك وإرسال طلب اعتماد المدرب للإدارة للمراجعة! جاري التحويل..."
       );
       playFx("fanfare");
       setTimeout(() => {
-        router.push("/trainer");
-      }, 1200);
+        router.push("/dashboard");
+      }, 1400);
     } else {
       setSuccessMessage(
         isEn

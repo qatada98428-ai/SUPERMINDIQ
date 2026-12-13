@@ -70,7 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_user_progress_user_id ON public.user_progress(use
 CREATE TABLE IF NOT EXISTS public.training_sessions (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  session_type TEXT NOT NULL CHECK (session_type IN ('flash_anzan', 'abacus', 'multiplication', 'quiz', 'teams_battle')),
+  session_type TEXT NOT NULL CHECK (session_type IN ('flash_anzan', 'abacus', 'multiplication', 'quiz', 'teams_battle', 'chess', 'rubiks', 'sudoku', 'memory_focus', 'brain_games', 'kids_coding')),
   level TEXT NOT NULL DEFAULT 'المستوى الأول',
   total_questions INT NOT NULL DEFAULT 0,
   correct_answers INT NOT NULL DEFAULT 0,

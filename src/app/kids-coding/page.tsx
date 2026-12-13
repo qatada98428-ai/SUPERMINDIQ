@@ -164,7 +164,12 @@ export default function KidsCodingPage() {
           void supabase.from("training_sessions").insert({
             user_id: user.id,
             session_type: "kids_coding",
-            status: "completed",
+            level: `puzzle_${currentLevelIdx + 1}`,
+            total_questions: 1,
+            correct_answers: 1,
+            wrong_answers: 0,
+            accuracy_rate: 100,
+            duration_seconds: Math.max(10, program.length * 4),
             score: 150 * (currentLevelIdx + 1),
             metadata: { puzzleId: puzzle.id, programLength: program.length },
           });

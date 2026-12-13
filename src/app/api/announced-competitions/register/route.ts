@@ -303,7 +303,14 @@ export async function POST(request: NextRequest) {
         {
           ok: true,
           duplicate: true,
-          registration: duplicate,
+          registration: {
+            id: duplicate.id,
+            competitionId: duplicate.competitionId,
+            competitionTitle: duplicate.competitionTitle,
+            status: duplicate.status,
+            registrationCode: duplicate.registrationCode,
+            createdAt: duplicate.createdAt,
+          },
           message: "هذا الرقم مسجل مسبقاً في نفس المسابقة!",
         },
         { status: 200 }

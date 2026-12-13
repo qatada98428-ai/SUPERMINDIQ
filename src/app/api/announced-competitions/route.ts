@@ -201,10 +201,23 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });
     }
 
+    const p = body.patch || {};
     const merged: AnnouncedCompetition = {
       ...existing,
-      ...(body.patch || {}),
+      ...(p.title !== undefined ? { title: String(p.title).trim() } : {}),
+      ...(p.description !== undefined ? { description: p.description } : {}),
+      ...(p.category !== undefined ? { category: p.category } : {}),
+      ...(p.mode !== undefined ? { mode: p.mode } : {}),
+      ...(p.location !== undefined ? { location: p.location } : {}),
+      ...(p.targetGrades !== undefined ? { targetGrades: p.targetGrades } : {}),
+      ...(p.eventDate !== undefined ? { eventDate: p.eventDate } : {}),
+      ...(p.registrationDeadline !== undefined ? { registrationDeadline: p.registrationDeadline } : {}),
+      ...(p.prizes !== undefined ? { prizes: p.prizes } : {}),
+      ...(p.rules !== undefined ? { rules: p.rules } : {}),
+      ...(p.registrationOpen !== undefined ? { registrationOpen: Boolean(p.registrationOpen) } : {}),
+      ...(p.isActive !== undefined ? { isActive: Boolean(p.isActive) } : {}),
       id: existing.id,
+      createdAt: existing.createdAt,
       updatedAt: new Date().toISOString(),
     };
 

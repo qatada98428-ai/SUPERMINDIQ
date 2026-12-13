@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   Brain,
@@ -302,35 +302,61 @@ export default function MemoryFocusPage() {
   const stroopAcc =
     stroopStats.total > 0 ? (stroopStats.correct / stroopStats.total) * 100 : 75;
 
-  const profile: CognitiveProfile = calculateCognitiveScore({
+  const profile: CognitiveProfile = useMemo(
+    () =>
+      calculateCognitiveScore({
+        spatialMaxLevel,
+        chimpMaxNumbers,
+        auditoryMaxLen,
+        stroopAccuracy: stroopAcc,
+        avgReactionMs: avgReaction,
+      }),
+    [spatialMaxLevel, chimpMaxNumbers, auditoryMaxLen, stroopAcc, avgReaction]
+  );
+
+  const lastSyncedSigRef = useRef("");
+
+  // Sync to database only when cognitive metrics actually advance
+  useEffect(() => {
+    if (!user || !(spatialMaxLevel > 1 || reactionTimes.length > 0)) return;
+    const sig = `${user.id}:${spatialMaxLevel}:${chimpMaxNumbers}:${auditoryMaxLen}:${stroopScore}:${avgReaction}:${reactionTimes.length}`;
+    if (lastSyncedSigRef.current === sig) return;
+    lastSyncedSigRef.current = sig;
+
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      void supabase.from("training_sessions").insert({
+        user_id: user.id,
+        session_type: "memory_focus",
+        level: `spatial_${spatialMaxLevel}_aud_${auditoryMaxLen}`,
+        total_questions: Math.max(1, stroopStats.total + reactionTimes.length),
+        correct_answers: Math.max(1, stroopStats.correct + reactionTimes.length),
+        wrong_answers: Math.max(0, stroopStats.total - stroopStats.correct),
+        accuracy_rate: Math.round(stroopAcc),
+        duration_seconds: Math.max(5, Math.round((avgReaction * Math.max(1, reactionTimes.length)) / 1000)),
+        score: spatialMaxLevel * 100 + stroopScore,
+        metadata: {
+          profile,
+          spatialMaxLevel,
+          chimpMaxNumbers,
+          auditoryMaxLen,
+          avgReaction,
+        },
+      });
+    }
+  }, [
+    user,
     spatialMaxLevel,
     chimpMaxNumbers,
     auditoryMaxLen,
-    stroopAccuracy: stroopAcc,
-    avgReactionMs: avgReaction,
-  });
-
-  // Sync to database
-  useEffect(() => {
-    if (user && (spatialMaxLevel > 1 || reactionTimes.length > 0)) {
-      const supabase = getSupabaseClient();
-      if (supabase) {
-        void supabase.from("training_sessions").insert({
-          user_id: user.id,
-          session_type: "memory_focus",
-          status: "completed",
-          score: spatialMaxLevel * 100 + stroopScore,
-          metadata: {
-            profile,
-            spatialMaxLevel,
-            chimpMaxNumbers,
-            auditoryMaxLen,
-            avgReaction,
-          },
-        });
-      }
-    }
-  }, [user, spatialMaxLevel, chimpMaxNumbers, auditoryMaxLen, stroopScore, avgReaction, profile, reactionTimes.length]);
+    stroopScore,
+    stroopAcc,
+    stroopStats.total,
+    stroopStats.correct,
+    avgReaction,
+    profile,
+    reactionTimes.length,
+  ]);
 
   return (
     <ModuleLockedGate moduleId="memory-focus" moduleNameAr="الذاكرة والتركيز الفائق" moduleIcon="🎯">

@@ -540,7 +540,12 @@ export default function SudokuPage() {
             void supabase.from("training_sessions").insert({
               user_id: user.id,
               session_type: "sudoku",
-              status: "completed",
+              level: `${selectedSize}x${selectedSize}_${difficulty}`,
+              total_questions: 1,
+              correct_answers: 1,
+              wrong_answers: mistakes,
+              accuracy_rate: Math.max(0, Math.round(100 - mistakes * 10)),
+              duration_seconds: Math.max(1, timerSeconds),
               score: Math.max(10, selectedSize * 100 - mistakes * 25),
               metadata: {
                 size: selectedSize,

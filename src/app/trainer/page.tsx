@@ -52,8 +52,9 @@ import ProfileEditorModal from "@/components/profile/ProfileEditorModal";
 import CompetitionManagementCenter from "@/components/competition/CompetitionManagementCenter";
 
 export default function TrainerDashboardPage() {
-  const { user, profile: authProfile } = useAuth();
-  const activeTrainerId = user?.id || "trainer-qatada";
+  const { user, profile: authProfile, role, isLoading: authLoading } = useAuth();
+  const isAuthorizedTrainer = role === "trainer" || role === "admin";
+  const activeTrainerId = user?.id || (role === "admin" ? "trainer-qatada" : "");
 
   const [trainerProfile, setTrainerProfile] = useState<ExtendedUserProfile | null>(null);
   const [studentsList, setStudentsList] = useState<ExtendedUserProfile[]>([]);
@@ -122,6 +123,7 @@ export default function TrainerDashboardPage() {
   }, [activeTrainerId, user?.email, authProfile]);
 
   useEffect(() => {
+    if (!isAuthorizedTrainer) return;
     loadTrainerData();
     if (activeTrainerId && !activeTrainerId.startsWith("trainer-")) {
       syncExtendedProfileFromSupabase(activeTrainerId).then((synced) => {
@@ -139,7 +141,47 @@ export default function TrainerDashboardPage() {
       window.removeEventListener("supermind:profile-updated", handleUpdate);
       window.removeEventListener("supermind:assignments-updated", handleUpdate);
     };
-  }, [activeTrainerId, loadTrainerData]);
+  }, [isAuthorizedTrainer, activeTrainerId, loadTrainerData]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center p-6">
+        <div className="text-center space-y-2 text-slate-500 font-bold text-sm">
+          جاري التحقق من صلاحيات لوحة المدرب...
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthorizedTrainer) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-5" dir="rtl">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
+          <ShieldCheck className="w-8 h-8" />
+        </div>
+        <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+          بوابة المدربين المعتمدين 🔒
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          هذه اللوحة مخصّصة للمدربين المعتمدين وإدارة المنصة فقط. إذا كنت طالباً يمكنك متابعة واجباتك ومسابقاتك من لوحة الطالب، وإذا كنت مدرباً يمكنك التقديم للاعتماد عبر دليل المدربين.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            href={user ? "/dashboard" : "/login"}
+            className="clay-btn-purple px-6 py-3 rounded-2xl text-sm font-black"
+          >
+            {user ? "الانتقال إلى لوحة الطالب" : "تسجيل الدخول"}
+          </Link>
+          <Link
+            href="/trainers"
+            className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-black"
+          >
+            دليل وطلب اعتماد المدربين
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!trainerProfile) return null;
 

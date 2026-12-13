@@ -485,8 +485,11 @@ export async function PATCH(request: NextRequest) {
     const readRes = await readCloudCompetitions(clients.db);
     const existing = readRes.assignments.find((a) => a.id === targetId);
 
+    if (!existing) {
+      return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });
+    }
+
     if (
-      existing &&
       caller.role === "trainer" &&
       caller.userId &&
       existing.creatorId !== caller.userId
@@ -494,26 +497,44 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "يمكنك تعديل مسابقاتك الخاصة فقط" }, { status: 403 });
     }
 
-    const merged: PlatformAssignment | null = existing
-      ? {
-          ...existing,
-          ...(body.assignment || {}),
-          ...(body.patch || {}),
-          id: existing.id,
-          submissions: [],
-        }
-      : body.assignment
-      ? {
-          ...body.assignment,
-          ...(body.patch || {}),
-          id: targetId,
-          submissions: [],
-        }
-      : null;
+    const rawPatch: Partial<PlatformAssignment> = {
+      ...(body.assignment || {}),
+      ...(body.patch || {}),
+    };
 
-    if (!merged) {
-      return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });
-    }
+    // Strict allowlist — never let callers spoof creatorId, creatorRole, kind, or id
+    const merged: PlatformAssignment = {
+      ...existing,
+      ...(rawPatch.title !== undefined ? { title: String(rawPatch.title).trim() } : {}),
+      ...(rawPatch.description !== undefined ? { description: rawPatch.description } : {}),
+      ...(rawPatch.rulesLevel !== undefined ? { rulesLevel: rawPatch.rulesLevel } : {}),
+      ...(rawPatch.allowSubtraction !== undefined ? { allowSubtraction: Boolean(rawPatch.allowSubtraction) } : {}),
+      ...(rawPatch.digitPlace !== undefined ? { digitPlace: rawPatch.digitPlace } : {}),
+      ...(rawPatch.termsCount !== undefined ? { termsCount: rawPatch.termsCount } : {}),
+      ...(rawPatch.questionsCount !== undefined ? { questionsCount: rawPatch.questionsCount } : {}),
+      ...(rawPatch.timeLimitMinutes !== undefined ? { timeLimitMinutes: rawPatch.timeLimitMinutes } : {}),
+      ...(rawPatch.timeMode !== undefined ? { timeMode: rawPatch.timeMode } : {}),
+      ...(rawPatch.answerMode !== undefined ? { answerMode: rawPatch.answerMode } : {}),
+      ...(rawPatch.choicesCount !== undefined ? { choicesCount: rawPatch.choicesCount } : {}),
+      ...(rawPatch.displayMode !== undefined ? { displayMode: rawPatch.displayMode } : {}),
+      ...(rawPatch.voiceMode !== undefined ? { voiceMode: rawPatch.voiceMode } : {}),
+      ...(rawPatch.orderMode !== undefined ? { orderMode: rawPatch.orderMode } : {}),
+      ...(rawPatch.ruleGroups !== undefined ? { ruleGroups: rawPatch.ruleGroups } : {}),
+      ...(rawPatch.flashSpeedSeconds !== undefined ? { flashSpeedSeconds: rawPatch.flashSpeedSeconds } : {}),
+      ...(rawPatch.targetType !== undefined ? { targetType: rawPatch.targetType } : {}),
+      ...(rawPatch.targetValue !== undefined ? { targetValue: rawPatch.targetValue } : {}),
+      ...(rawPatch.targetStudentIds !== undefined ? { targetStudentIds: rawPatch.targetStudentIds } : {}),
+      ...(rawPatch.notifyStudents !== undefined ? { notifyStudents: Boolean(rawPatch.notifyStudents) } : {}),
+      ...(rawPatch.dueDate !== undefined ? { dueDate: rawPatch.dueDate } : {}),
+      ...(rawPatch.isActive !== undefined ? { isActive: Boolean(rawPatch.isActive) } : {}),
+      id: existing.id,
+      creatorId: existing.creatorId,
+      creatorName: existing.creatorName,
+      creatorRole: existing.creatorRole,
+      kind: existing.kind,
+      createdAt: existing.createdAt,
+      submissions: [],
+    };
 
     const res = await upsertCloudCompetition(clients.db, merged, caller.userId, caller.email);
     if (!res.ok) {
