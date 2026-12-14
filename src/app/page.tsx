@@ -161,6 +161,25 @@ export default function HomePage() {
         "group-hover:-translate-y-1.5 group-hover:scale-110 group-focus-visible:-translate-y-1 group-active:scale-95",
     },
     {
+      href: "/pro-trainer",
+      title: isEn ? "Pro Trainer Program" : "برنامج المدرب المحترف",
+      subtitle: isEn
+        ? "Soroban, Cube, Sudoku, Authoring & Career"
+        : "السوروبان، روبيك، السودوكو، والتأليف",
+      icon: "graduation",
+      tone: "lavender",
+      actionTheme: "indigo",
+      cardSurface:
+        "bg-gradient-to-br from-white via-white to-[#F2EEFF] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#241B4D] border-[#D7CEFF]/85 dark:border-[#3D317A]/60",
+      hoverRing:
+        "hover:border-[#7C3AED]/75 hover:shadow-[0_20px_36px_-10px_rgba(124,58,237,0.28)] focus-visible:ring-[#7C3AED]/30",
+      auraBg: "bg-violet-400/20",
+      ctaText: "text-[#6D28D9] dark:text-[#C4B5FD]",
+      iconMotion:
+        "group-hover:-translate-y-1.5 group-hover:scale-110 group-focus-visible:-translate-y-1 group-active:scale-95",
+      badge: isEn ? "New 🎓" : "جديد 🎓",
+    },
+    {
       href: "/curriculum",
       title: isEn ? "Books & Curriculum" : "المناهج والكتب",
       subtitle: isEn ? "Official Soroban editions" : "المناهج والحقائب التعليمية",
@@ -1140,8 +1159,8 @@ export default function HomePage() {
                     <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>
                       {isEn
-                        ? "Listing in the Official Trainers Directory (25k IQD)"
-                        : "إدراج الاسم في دليل المدربين (25 ألف د.ع)"}
+                        ? "Official listing in the Trainers Directory (Annual Plan)"
+                        : "إدراج الاسم في دليل المدربين المعتمدين (اشتراك سنوي)"}
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">

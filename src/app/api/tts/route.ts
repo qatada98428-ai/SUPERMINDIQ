@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 // Server-side in-memory audio cache for instant sub-millisecond response
 const serverAudioCache = new Map<string, { buffer: Buffer; contentType: string }>();
@@ -58,6 +59,13 @@ async function fallbackGoogleTts(text: string, lang: string): Promise<Buffer> {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = enforceRateLimit(req, {
+    namespace: "tts",
+    limit: 60,
+    windowMs: 60_000,
+    message: "Too many TTS requests. Please try again shortly.",
+  });
+  if (limited) return limited;
   const { searchParams } = new URL(req.url);
   const rawText = searchParams.get("text")?.trim() || "";
   const lang = searchParams.get("lang") === "en" ? "en" : "ar";

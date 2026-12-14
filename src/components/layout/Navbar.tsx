@@ -24,6 +24,7 @@ import {
   ArrowLeft,
   Smartphone,
   Trophy,
+  GraduationCap,
 } from "lucide-react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import AudioControlPanel from "@/components/ui/AudioControlPanel";
@@ -594,6 +595,29 @@ export default function Navbar() {
             </div>
             <span className="clay-btn-purple px-3.5 py-1.5 text-xs font-bold shrink-0 !rounded-xl">
               دخول 🚀
+            </span>
+          </Link>
+
+          {/* رابط مباشر لبرنامج المدرب المحترف على الهاتف */}
+          <Link
+            href="/pro-trainer"
+            onClick={() => {
+              playFx("pop");
+              setMobileMenuOpen(false);
+            }}
+            className="clay-card-sm p-3.5 bg-gradient-to-r from-violet-50 to-amber-50 dark:from-violet-950/40 dark:to-amber-950/30 border border-violet-200 dark:border-violet-800 flex items-center justify-between gap-2.5 active:scale-95 transition-all"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="text-right">
+                <div className="text-xs font-black text-slate-800 dark:text-white">برنامج المدرب المحترف</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">7 محاور متكاملة للتأهيل، التأليف، وفرص العمل</div>
+              </div>
+            </div>
+            <span className="clay-btn-amber px-3.5 py-1.5 text-xs font-black shrink-0 !rounded-xl">
+              التفاصيل 🎓
             </span>
           </Link>
 

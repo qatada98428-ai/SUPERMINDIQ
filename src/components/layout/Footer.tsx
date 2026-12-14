@@ -102,6 +102,9 @@ export default function Footer() {
               <Link href="/secrets-of-numbers" className="hover:text-brand-400 transition-colors">
                 أسرار الرياضيات ✨
               </Link>
+              <Link href="/pro-trainer" className="hover:text-amber-400 transition-colors text-amber-300 font-bold">
+                برنامج المدرب المحترف 🎓
+              </Link>
               <Link href="/trainers" className="hover:text-brand-400 transition-colors">
                 الاعتمادات والشركاء
               </Link>

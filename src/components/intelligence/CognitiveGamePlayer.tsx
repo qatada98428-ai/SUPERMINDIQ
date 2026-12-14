@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import {
   COGNITIVE_LEVELS,
-  buildCognitiveChallengeSession,
+  buildCognitiveChallengeSessionAsync,
   type CognitiveLevelConfig,
   type StudentChallengeItem,
 } from "@/lib/challenge-l1/session-engine";
@@ -34,6 +34,7 @@ import type { ChallengeOptionId } from "@/lib/challenge-l1/types";
 import { VisualSceneRenderer } from "@/components/challenge-l1/visuals/VisualSceneRenderer";
 import { useApp } from "@/context/AppContext";
 import { triggerClayCelebration } from "@/lib/celebrations";
+import { recordCompletedTrainingSession } from "@/lib/rating-trigger";
 
 type ScreenStage = "levels" | "mode" | "playing" | "finished";
 type TrainingMode = "free" | "timed";
@@ -82,12 +83,14 @@ export function CognitiveGamePlayer({
   const [expandedReview, setExpandedReview] = useState<Record<number, boolean>>(
     {}
   );
+  const [isLoadingSession, setIsLoadingSession] = useState(false);
 
   useEffect(() => {
     onFocusedChange?.(stage === "playing" || stage === "finished");
   }, [stage, onFocusedChange]);
 
   const finishSession = useCallback(() => {
+    recordCompletedTrainingSession();
     setStage("finished");
   }, []);
 
@@ -101,6 +104,7 @@ export function CognitiveGamePlayer({
         setSecondsLeft((prev) => {
           if (prev <= 1) {
             clearInterval(id);
+            recordCompletedTrainingSession();
             setStage("finished");
             return 0;
           }
@@ -113,26 +117,32 @@ export function CognitiveGamePlayer({
   }, [stage, mode]);
 
   const startTraining = useCallback(
-    (chosenMode: TrainingMode, level: CognitiveLevelConfig) => {
+    async (chosenMode: TrainingMode, level: CognitiveLevelConfig) => {
+      if (isLoadingSession) return;
       playFx("pop");
-      const generated = buildCognitiveChallengeSession(
-        level.questionCount,
-        level.id
-      );
-      setMode(chosenMode);
-      setSelectedLevel(level);
-      setQuestions(generated);
-      setCurrentIndex(0);
-      setAnswers({});
-      setShowHint(false);
-      setShowExplanation(false);
-      setSecondsLeft(level.durationMinutes * 60);
-      setElapsedSeconds(0);
-      setReviewFilter("all");
-      setExpandedReview({});
-      setStage("playing");
+      setIsLoadingSession(true);
+      try {
+        const generated = await buildCognitiveChallengeSessionAsync(
+          level.questionCount,
+          level.id
+        );
+        setMode(chosenMode);
+        setSelectedLevel(level);
+        setQuestions(generated);
+        setCurrentIndex(0);
+        setAnswers({});
+        setShowHint(false);
+        setShowExplanation(false);
+        setSecondsLeft(level.durationMinutes * 60);
+        setElapsedSeconds(0);
+        setReviewFilter("all");
+        setExpandedReview({});
+        setStage("playing");
+      } finally {
+        setIsLoadingSession(false);
+      }
     },
-    [playFx]
+    [playFx, isLoadingSession]
   );
 
   // Results calculation
@@ -371,8 +381,9 @@ export function CognitiveGamePlayer({
           {/* Free Practice Card */}
           <button
             type="button"
+            disabled={isLoadingSession}
             onClick={() => startTraining("free", selectedLevel)}
-            className="group text-start rounded-[28px] border-2 border-emerald-300/80 dark:border-emerald-700/50 bg-gradient-to-br from-[#F0FDF9] via-white to-[#DFFAF1] dark:from-[#122D2B] dark:via-[#191B36] dark:to-[#102725] p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-md hover:-translate-y-1.5 hover:shadow-xl transition-all"
+            className="group text-start rounded-[28px] border-2 border-emerald-300/80 dark:border-emerald-700/50 bg-gradient-to-br from-[#F0FDF9] via-white to-[#DFFAF1] dark:from-[#122D2B] dark:via-[#191B36] dark:to-[#102725] p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-md hover:-translate-y-1.5 hover:shadow-xl transition-all disabled:opacity-70"
           >
             <div className="space-y-3.5">
               <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg">
@@ -400,8 +411,9 @@ export function CognitiveGamePlayer({
           {/* Timed Challenge Card */}
           <button
             type="button"
+            disabled={isLoadingSession}
             onClick={() => startTraining("timed", selectedLevel)}
-            className="group text-start rounded-[28px] border-2 border-amber-300/80 dark:border-amber-700/50 bg-gradient-to-br from-[#FFFBF0] via-white to-[#FFF0D1] dark:from-[#2C2117] dark:via-[#1B183A] dark:to-[#281E1A] p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-md hover:-translate-y-1.5 hover:shadow-xl transition-all"
+            className="group text-start rounded-[28px] border-2 border-amber-300/80 dark:border-amber-700/50 bg-gradient-to-br from-[#FFFBF0] via-white to-[#FFF0D1] dark:from-[#2C2117] dark:via-[#1B183A] dark:to-[#281E1A] p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-md hover:-translate-y-1.5 hover:shadow-xl transition-all disabled:opacity-70"
           >
             <div className="space-y-3.5">
               <div className="w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-lg">

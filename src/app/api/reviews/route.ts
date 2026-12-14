@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SupabaseClient } from "@supabase/supabase-js";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   ADMIN_EMAIL,
   PlatformReview,
@@ -16,6 +17,19 @@ export const dynamic = "force-dynamic";
 const REVIEW_UPSERT = "platform_review_upsert";
 const REVIEW_DELETE = "platform_review_delete";
 const VALID_ROLES: ReviewerRole[] = ["طالب", "ولي أمر", "مدرب", "مؤسسة تعليمية", "زائر"];
+
+function sanitizePublicReviewerName(name: string, role: ReviewerRole): string {
+  const clean = name.trim();
+  if (!clean) return role === "طالب" ? "بطل العقل الخارق" : "مشارك في المنصة";
+  if (role === "طالب") {
+    // Protect children's full names on public endpoints
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length > 1) {
+      return `${parts[0]} ${parts[1].charAt(0)}.`;
+    }
+  }
+  return clean;
+}
 
 function mapReviewRow(row: Record<string, unknown>): PlatformReview {
   const roleStr = String(row.reviewer_role || "طالب") as ReviewerRole;
@@ -191,7 +205,25 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        reviews: includeHidden ? res.reviews : approved,
+        reviews: includeHidden
+          ? res.reviews
+          : approved.map((safe) => ({
+              id: safe.id,
+              userId: null,
+              reviewerName: sanitizePublicReviewerName(
+                safe.reviewerName,
+                safe.reviewerRole
+              ),
+              reviewerRole: safe.reviewerRole,
+              governorate:
+                safe.reviewerRole === "طالب" ? undefined : safe.governorate,
+              rating: safe.rating,
+              quickTags: safe.quickTags,
+              comment: safe.comment,
+              status: safe.status,
+              isFeatured: safe.isFeatured,
+              createdAt: safe.createdAt,
+            })),
         stats: {
           avgRating,
           totalCount: approved.length,
@@ -216,6 +248,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = enforceRateLimit(request, {
+    namespace: "reviews_post",
+    limit: 8,
+    windowMs: 300_000,
+  });
+  if (limited) return limited;
+
   const token = extractBearer(request);
   const clients = getSupabaseServerClients(token);
   if (!clients) {
@@ -257,8 +296,9 @@ export async function POST(request: NextRequest) {
 
     const saved = await upsertReview(clients.db, review, caller.userId, caller.email, true);
     if (!saved.ok) {
+      if (saved.error) console.warn("POST /api/reviews save error:", saved.error);
       return NextResponse.json(
-        { error: saved.error || "تعذر حفظ التقييم" },
+        { error: "تعذر حفظ التقييم حالياً، يرجى المحاولة لاحقاً." },
         { status: 500 }
       );
     }
@@ -307,7 +347,8 @@ export async function PATCH(request: NextRequest) {
 
     const saved = await upsertReview(clients.db, updated, caller.userId, caller.email);
     if (!saved.ok) {
-      return NextResponse.json({ error: saved.error || "تعذر التحديث" }, { status: 500 });
+      if (saved.error) console.warn("PATCH /api/reviews save error:", saved.error);
+      return NextResponse.json({ error: "تعذر تحديث التقييم" }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true, review: updated }, { status: 200 });

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import {
   School,
@@ -133,7 +134,14 @@ export default function AccreditationsAndPartnersPage() {
           </div>
 
           {/* Compact Non-Intrusive Apply Pill & Live Refresh */}
-          <div className="flex items-center gap-2 shrink-0 self-start lg:self-center">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-center">
+            <Link
+              href="/pro-trainer"
+              onClick={() => playFx("pop")}
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-black text-xs shadow-sm transition-colors"
+            >
+              🎓 برنامج المدرب المحترف
+            </Link>
             <button
               type="button"
               onClick={() => loadDirectory()}

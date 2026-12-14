@@ -1322,7 +1322,7 @@ export default function MentalMathCompetitionPage() {
                       : `🎁 حصتك التجريبية المجانية لهذا الشهر: متبقي لك (${trial.questionsRemaining} من ${MONTHLY_FREE_QUESTIONS_LIMIT} سؤال) وبحد أقصى ${MONTHLY_FREE_MINUTES_LIMIT} دقائق`}
                   </div>
                   <p className="text-xs text-slate-300">
-                    لفتح محاكي المسابقة بلا حدود طوال الوقت (حتى 1000 سؤال): اشتراك شهري 25,000 د.ع | 3 أشهر 50,000 د.ع | سنوي 100,000 د.ع
+                    باقات الطلاب: شهري 20,000 د.ع | 3 أشهر 45,000 د.ع | 6 أشهر 90,000 د.ع | سنوي 145,000 د.ع (مع المنهج المطبوع +5,000 د.ع)
                   </p>
                 </div>
                 <button
@@ -3259,11 +3259,11 @@ export default function MentalMathCompetitionPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {SUBSCRIPTION_PLANS.student.map((plan) => (
                 <div
                   key={plan.id}
-                  className={`rounded-3xl p-6 border-2 flex flex-col justify-between ${
+                  className={`rounded-3xl p-5 border-2 flex flex-col justify-between ${
                     plan.popular
                       ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-lg"
                       : "border-slate-200 dark:border-slate-800"
@@ -3273,11 +3273,16 @@ export default function MentalMathCompetitionPage() {
                     <span className="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 font-black text-[11px]">
                       {plan.badge}
                     </span>
-                    <h4 className="text-lg font-black text-slate-900 dark:text-white">
+                    <h4 className="text-base font-black text-slate-900 dark:text-white">
                       {plan.name}
                     </h4>
-                    <div className="text-2xl font-black text-brand-600 dark:text-amber-400 font-mono">
-                      {plan.priceFormatted}
+                    <div className="space-y-1 text-xs">
+                      <div className="font-mono font-black text-brand-600 dark:text-amber-400">
+                        المنصة فقط: {plan.priceFormatted}
+                      </div>
+                      <div className="font-mono font-black text-emerald-600 dark:text-emerald-400">
+                        مع المنهج المطبوع: {plan.withCurriculumPriceFormatted}
+                      </div>
                     </div>
                     <ul className="space-y-2 pt-2 text-xs text-slate-600 dark:text-slate-300">
                       {plan.features.map((f, i) => (
@@ -3291,13 +3296,13 @@ export default function MentalMathCompetitionPage() {
 
                   <a
                     href={getWhatsAppLink(
-                      `مرحباً إدارة منصة العقل الخارق، أود الاشتراك في محاكي المسابقة وتفعيل (${plan.name} - بسعر ${plan.priceFormatted}).`
+                      `مرحباً إدارة منصة العقل الخارق، أود الاشتراك وتفعيل (${plan.name} - المنصة فقط ${plan.priceFormatted} / مع المنهج ${plan.withCurriculumPriceFormatted}).`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-6 w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs text-center shadow-md block"
+                    className="mt-5 w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs text-center shadow-md block"
                   >
-                    اضغط للتواصل مع إدارة المنصة
+                    تواصل مع الإدارة عبر WhatsApp
                   </a>
                 </div>
               ))}

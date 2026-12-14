@@ -319,7 +319,7 @@ export default function TrainerDashboardPage() {
                 🌟 إشعار للمدرب: وثّق حسابك رسمياً وافتح كامل مميزات المنصة ودليل المدربين!
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                عند تفعيل اشتراك المدرب (شهري <span className="font-black text-amber-600 dark:text-amber-300">25,000 د.ع</span> | 3 أشهر <span className="font-black text-amber-600 dark:text-amber-300">50,000 د.ع</span> | سنوي <span className="font-black text-amber-600 dark:text-amber-300">100,000 د.ع</span>) تحصل على شارة التوثيق الرسمية، نشر صورتك وإنجازاتك في دليل المدربين المعتمدين، وإرسال الواجبات لطلابك بلا حدود.
+                عند تفعيل الاشتراك السنوي للمدرب تحصل على شارة التوثيق الرسمية، نشر صورتك وإنجازاتك في دليل المدربين المعتمدين، وإرسال الواجبات لطلابك بلا حدود. تواصل مع الإدارة عبر واتساب للتفعيل.
               </p>
             </div>
           </div>
@@ -918,53 +918,47 @@ export default function TrainerDashboardPage() {
         </section>
       )}
 
-      {/* TAB 4: TRAINER SUBSCRIPTION PACKAGES */}
+      {/* TAB 4: TRAINER SUBSCRIPTION PACKAGES (Annual Only — Direct WhatsApp with Admin) */}
       {activeTab === "packages" && (
-        <section className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {SUBSCRIPTION_PLANS.trainer.map((plan) => (
-              <div
-                key={plan.id}
-                className={`rounded-3xl p-6 bg-white dark:bg-slate-900 border-2 flex flex-col justify-between shadow-sm ${
-                  plan.popular
-                    ? "border-amber-500 ring-2 ring-amber-400/20"
-                    : "border-slate-200 dark:border-slate-800"
-                }`}
-              >
-                <div className="space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 font-black text-xs">
-                    {plan.badge}
-                  </span>
-                  <h4 className="text-xl font-black text-slate-900 dark:text-white">
-                    {plan.name}
-                  </h4>
-                  <div className="text-3xl font-black text-brand-600 dark:text-amber-400 font-mono">
-                    {plan.priceFormatted}
-                  </div>
-                  <ul className="space-y-2.5 pt-3 text-xs text-slate-600 dark:text-slate-300">
-                    {plan.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <a
-                  href={getWhatsAppLink(
-                    `مرحباً إدارة منصة العقل الخارق، أنا المدرب (${displayName}) من (${trainerProfile.country} - ${trainerProfile.governorate}) أود الاشتراك وتوثيق حسابي ضمن (${plan.name} - بسعر ${plan.priceFormatted}).`
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-6 w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>اضغط للتواصل مع إدارة المنصة للتفعيل</span>
-                </a>
+        <section className="max-w-2xl mx-auto">
+          {SUBSCRIPTION_PLANS.trainer.map((plan) => (
+            <div
+              key={plan.id}
+              className="rounded-3xl p-7 sm:p-8 bg-white dark:bg-slate-900 border-2 border-amber-500 ring-2 ring-amber-400/20 flex flex-col justify-between shadow-lg space-y-6"
+            >
+              <div className="space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 font-black text-xs">
+                  {plan.badge}
+                </span>
+                <h4 className="text-2xl font-black text-slate-900 dark:text-white">
+                  {plan.name}
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  اشتراك سنوي فقط — تُرتَّب تفاصيل التفعيل والشراكة والخصومات الخاصة مباشرة عبر إدارة المنصة.
+                </p>
+                <ul className="space-y-2.5 pt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                  {plan.features.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
-          </div>
+
+              <a
+                href={getWhatsAppLink(
+                  `مرحباً إدارة منصة العقل الخارق، أنا المدرب (${displayName}) من (${trainerProfile.country} - ${trainerProfile.governorate}) أود التواصل مع الإدارة لتفعيل الاشتراك السنوي للمدرب وتوثيق حسابي.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>تواصل مع الإدارة عبر WhatsApp للتفعيل</span>
+              </a>
+            </div>
+          ))}
         </section>
       )}
 

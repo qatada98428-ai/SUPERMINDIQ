@@ -12,6 +12,12 @@ import {
   getExtendedProfile,
 } from "@/lib/platform-store";
 import { triggerClayCelebration } from "@/lib/celebrations";
+import {
+  isRatingPromptEligible,
+  markUserCompletedRating,
+  snoozeRatingPromptForOneHour,
+  STORAGE_KEY_USER_RATED,
+} from "@/lib/rating-trigger";
 import type { ReviewerRole } from "@/lib/supabase/cloud-store-helper";
 
 const RATING_LABELS: Record<number, { emoji: string; ar: string }> = {
@@ -31,7 +37,7 @@ const QUICK_TAGS = [
   "👨‍🏫 مفيد للمدربين والمدارس",
 ];
 
-const ROLES: ReviewerRole[] = ["طالب", "ولي أمر", "مدرب", "مؤسسة تعليمية", "زائر"];
+const ROLES: ReviewerRole[] = ["طالب", "ولي أمر", "مدرب"];
 
 export default function PlatformRatingSystem() {
   const { playFx } = useApp();
@@ -79,7 +85,7 @@ export default function PlatformRatingSystem() {
 
   useEffect(() => {
     try {
-      setHasRatedBefore(localStorage.getItem("supermind_user_rated") === "true");
+      setHasRatedBefore(localStorage.getItem(STORAGE_KEY_USER_RATED) === "true");
     } catch {}
     setMounted(true);
     loadSummary();
@@ -90,8 +96,26 @@ export default function PlatformRatingSystem() {
       setIsOpen(true);
       playFx("modal_open");
     };
+    let autoTimer: ReturnType<typeof setTimeout> | null = null;
+    const onSessionCompleted = () => {
+      if (!isRatingPromptEligible()) return;
+      if (autoTimer) clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => {
+        if (!isRatingPromptEligible()) return;
+        setSubmittedOk(false);
+        setErrorMsg(null);
+        setIsOpen(true);
+        playFx("modal_open");
+      }, 750);
+    };
+
     window.addEventListener("supermind:open-rating", onOpen);
-    return () => window.removeEventListener("supermind:open-rating", onOpen);
+    window.addEventListener("supermind:session-completed", onSessionCompleted);
+    return () => {
+      if (autoTimer) clearTimeout(autoTimer);
+      window.removeEventListener("supermind:open-rating", onOpen);
+      window.removeEventListener("supermind:session-completed", onSessionCompleted);
+    };
   }, [loadSummary, playFx]);
 
   // Pre-fill authenticated profile when opening
@@ -168,9 +192,7 @@ export default function PlatformRatingSystem() {
         return;
       }
 
-      try {
-        localStorage.setItem("supermind_user_rated", "true");
-      } catch {}
+      markUserCompletedRating();
       setHasRatedBefore(true);
       setSubmittedOk(true);
       if (rating >= 4) {
@@ -187,12 +209,19 @@ export default function PlatformRatingSystem() {
     }
   };
 
+  const handleSkipOrDismiss = useCallback(() => {
+    if (!submittedOk && !hasRatedBefore) {
+      snoozeRatingPromptForOneHour();
+    }
+    setIsOpen(false);
+  }, [submittedOk, hasRatedBefore]);
+
   const displayStar = hoveredStar || rating;
   const activeRatingInfo = RATING_LABELS[displayStar] || RATING_LABELS[5];
 
   return (
     <>
-      {/* Floating Easy Rating Trigger Button (hides permanently once the user submits a rating) */}
+      {/* Floating Rating Trigger Button (hides permanently once user submits; never required on entry) */}
       {mounted && !hideFloatingBtn && !hasRatedBefore && (
         <div className="fixed bottom-5 right-5 z-40">
           <button
@@ -223,7 +252,7 @@ export default function PlatformRatingSystem() {
       {isOpen && (
         <div
           className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overflow-y-auto"
-          onClick={() => setIsOpen(false)}
+          onClick={handleSkipOrDismiss}
         >
           <div
             dir="rtl"
@@ -240,14 +269,19 @@ export default function PlatformRatingSystem() {
                   <h3 className="text-lg font-black">قيّم تجربتك في العقل الخارق</h3>
                   <p className="text-xs font-bold text-slate-800">
                     رأيك يدعم استمرار المنصة ويساعدنا على التطوير في 5 ثوانٍ!
+                    {avgStats.count > 0 && (
+                      <span className="ms-1.5 inline-block px-2 py-0.5 rounded-full bg-slate-950/15 font-mono text-[10px]">
+                        {avgStats.avg.toFixed(1)}★ ({avgStats.count} مشاركة)
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={handleSkipOrDismiss}
                 className="w-8 h-8 rounded-xl bg-slate-950/10 hover:bg-slate-950/20 flex items-center justify-center"
-                aria-label="إغلاق نافذة التقييم"
+                aria-label="تخطي وإغلاق نافذة التقييم"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -359,6 +393,31 @@ export default function PlatformRatingSystem() {
 
                 {/* Step 3: Name, Role & Governorate */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
+                      صفة المُقيّم *
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {ROLES.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => {
+                            playFx("toggle");
+                            setReviewerRole(r);
+                          }}
+                          className={`py-2 px-2 rounded-xl text-xs font-black border transition-all ${
+                            reviewerRole === r
+                              ? "bg-brand-600 text-white border-brand-600 shadow-xs"
+                              : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                          }`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="space-y-1">
                     <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
                       الاسم (اختياري)
@@ -367,31 +426,16 @@ export default function PlatformRatingSystem() {
                       type="text"
                       value={reviewerName}
                       onChange={(e) => setReviewerName(e.target.value)}
-                      placeholder="بطل المنصة"
+                      placeholder={reviewerRole === "طالب" ? "اسم أول أو لقب" : "الاسم"}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
                     />
                   </div>
+                </div>
 
+                {reviewerRole !== "طالب" && (
                   <div className="space-y-1">
                     <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
-                      الصفة
-                    </label>
-                    <select
-                      value={reviewerRole}
-                      onChange={(e) => setReviewerRole(e.target.value as ReviewerRole)}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:outline-none"
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
-                      المحافظة
+                      المحافظة (اختياري)
                     </label>
                     <select
                       value={governorate}
@@ -406,11 +450,11 @@ export default function PlatformRatingSystem() {
                       <option value="خارج العراق">خارج العراق</option>
                     </select>
                   </div>
-                </div>
+                )}
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
-                    كلمة أو اقتراح (اختياري)
+                    تعليق أو اقتراح (اختياري)
                   </label>
                   <textarea
                     rows={2}
@@ -421,23 +465,36 @@ export default function PlatformRatingSystem() {
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="clay-btn-purple w-full py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>جاري الإرسال...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4" />
-                      <span>إرسال التقييم الآن ⭐</span>
-                    </>
-                  )}
-                </button>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  🔒 التقييم اختياري وتتم مراجعته من الإدارة قبل النشر. حرصاً على خصوصية الأطفال، لا تُنشر أي بيانات شخصية أو أسماء كاملة للطلاب.
+                </p>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="clay-btn-purple flex-1 py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>جاري الإرسال...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>إرسال التقييم الآن ⭐</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSkipOrDismiss}
+                    className="px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs shrink-0 transition-colors"
+                  >
+                    تخطي الآن
+                  </button>
+                </div>
               </form>
             )}
           </div>

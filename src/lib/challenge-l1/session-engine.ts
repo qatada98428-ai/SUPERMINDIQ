@@ -16,48 +16,6 @@
  * - Zero technical IDs, seeds, or generator codes exposed to students
  */
 
-import { ALL_AXES_ORDER, GENERATORS_BY_AXIS } from "./generators/all-axes";
-import {
-  L1_K19_TIER3,
-  L1_K19_TIER4,
-  L1_K19_TIER5,
-} from "./generators/enriched-k19";
-import {
-  L1_INT_TIER3,
-  L1_INT_TIER4,
-  L1_INT_TIER5,
-} from "./generators/enriched-intl";
-import {
-  L2_TIER3_GENERATORS,
-  L2_TIER4_GENERATORS,
-  L2_TIER5_GENERATORS,
-} from "./generators/level2";
-import {
-  L3_TIER3_GENERATORS,
-  L3_TIER4_GENERATORS,
-  L3_TIER5_GENERATORS,
-} from "./generators/level3";
-import {
-  L4_TIER3_GENERATORS,
-  L4_TIER4_GENERATORS,
-  L4_TIER5_GENERATORS,
-} from "./generators/level4";
-import {
-  L5_TIER3_GENERATORS,
-  L5_TIER4_GENERATORS,
-  L5_TIER5_GENERATORS,
-} from "./generators/level5";
-import {
-  L6_TIER3_GENERATORS,
-  L6_TIER4_GENERATORS,
-  L6_TIER5_GENERATORS,
-} from "./generators/level6";
-import { KSA_L2_TIER3, KSA_L2_TIER4, KSA_L2_TIER5 } from "./generators/ksa-bank/l2";
-import { KSA_L3_TIER3, KSA_L3_TIER4, KSA_L3_TIER5 } from "./generators/ksa-bank/l3";
-import { KSA_L4_TIER3, KSA_L4_TIER4, KSA_L4_TIER5 } from "./generators/ksa-bank/l4";
-import { KSA_L5_TIER3, KSA_L5_TIER4, KSA_L5_TIER5 } from "./generators/ksa-bank/l5";
-import { KSA_L6_TIER3, KSA_L6_TIER4, KSA_L6_TIER5 } from "./generators/ksa-bank/l6";
-import { NUM_SCENARIOS_BY_TEMPLATE } from "./generators/num";
 import { validateChallengeQuestion } from "./validator";
 import { createDeterministicRng } from "./prng";
 import type {
@@ -233,69 +191,101 @@ interface UpperPoolConfig {
   baseTier5: readonly TemplateGeneratorModule[];
 }
 
-const UPPER_LEVEL_POOLS: Record<2 | 3 | 4 | 5 | 6, UpperPoolConfig> = {
-  2: {
-    perTier: 8,
-    ksaQuotaPerTier: 5,
-    ksaTier3: KSA_L2_TIER3,
-    ksaTier4: KSA_L2_TIER4,
-    ksaTier5: KSA_L2_TIER5,
-    baseTier3: L2_TIER3_GENERATORS,
-    baseTier4: L2_TIER4_GENERATORS,
-    baseTier5: L2_TIER5_GENERATORS,
-  },
-  3: {
-    perTier: 10,
-    ksaQuotaPerTier: 6,
-    ksaTier3: KSA_L3_TIER3,
-    ksaTier4: KSA_L3_TIER4,
-    ksaTier5: KSA_L3_TIER5,
-    baseTier3: L3_TIER3_GENERATORS,
-    baseTier4: L3_TIER4_GENERATORS,
-    baseTier5: L3_TIER5_GENERATORS,
-  },
-  4: {
-    perTier: 10,
-    ksaQuotaPerTier: 6,
-    ksaTier3: KSA_L4_TIER3,
-    ksaTier4: KSA_L4_TIER4,
-    ksaTier5: KSA_L4_TIER5,
-    baseTier3: L4_TIER3_GENERATORS,
-    baseTier4: L4_TIER4_GENERATORS,
-    baseTier5: L4_TIER5_GENERATORS,
-  },
-  5: {
-    perTier: 10,
-    ksaQuotaPerTier: 6,
-    ksaTier3: KSA_L5_TIER3,
-    ksaTier4: KSA_L5_TIER4,
-    ksaTier5: KSA_L5_TIER5,
-    baseTier3: L5_TIER3_GENERATORS,
-    baseTier4: L5_TIER4_GENERATORS,
-    baseTier5: L5_TIER5_GENERATORS,
-  },
-  6: {
-    perTier: 10,
-    ksaQuotaPerTier: 6,
-    ksaTier3: KSA_L6_TIER3,
-    ksaTier4: KSA_L6_TIER4,
-    ksaTier5: KSA_L6_TIER5,
-    baseTier3: L6_TIER3_GENERATORS,
-    baseTier4: L6_TIER4_GENERATORS,
-    baseTier5: L6_TIER5_GENERATORS,
-  },
-};
+async function loadUpperLevelPool(
+  levelId: 2 | 3 | 4 | 5 | 6
+): Promise<UpperPoolConfig> {
+  switch (levelId) {
+    case 2: {
+      const [base, ksa] = await Promise.all([
+        import("./generators/level2"),
+        import("./generators/ksa-bank/l2"),
+      ]);
+      return {
+        perTier: 8,
+        ksaQuotaPerTier: 5,
+        ksaTier3: ksa.KSA_L2_TIER3,
+        ksaTier4: ksa.KSA_L2_TIER4,
+        ksaTier5: ksa.KSA_L2_TIER5,
+        baseTier3: base.L2_TIER3_GENERATORS,
+        baseTier4: base.L2_TIER4_GENERATORS,
+        baseTier5: base.L2_TIER5_GENERATORS,
+      };
+    }
+    case 3: {
+      const [base, ksa] = await Promise.all([
+        import("./generators/level3"),
+        import("./generators/ksa-bank/l3"),
+      ]);
+      return {
+        perTier: 10,
+        ksaQuotaPerTier: 6,
+        ksaTier3: ksa.KSA_L3_TIER3,
+        ksaTier4: ksa.KSA_L3_TIER4,
+        ksaTier5: ksa.KSA_L3_TIER5,
+        baseTier3: base.L3_TIER3_GENERATORS,
+        baseTier4: base.L3_TIER4_GENERATORS,
+        baseTier5: base.L3_TIER5_GENERATORS,
+      };
+    }
+    case 4: {
+      const [base, ksa] = await Promise.all([
+        import("./generators/level4"),
+        import("./generators/ksa-bank/l4"),
+      ]);
+      return {
+        perTier: 10,
+        ksaQuotaPerTier: 6,
+        ksaTier3: ksa.KSA_L4_TIER3,
+        ksaTier4: ksa.KSA_L4_TIER4,
+        ksaTier5: ksa.KSA_L4_TIER5,
+        baseTier3: base.L4_TIER3_GENERATORS,
+        baseTier4: base.L4_TIER4_GENERATORS,
+        baseTier5: base.L4_TIER5_GENERATORS,
+      };
+    }
+    case 5: {
+      const [base, ksa] = await Promise.all([
+        import("./generators/level5"),
+        import("./generators/ksa-bank/l5"),
+      ]);
+      return {
+        perTier: 10,
+        ksaQuotaPerTier: 6,
+        ksaTier3: ksa.KSA_L5_TIER3,
+        ksaTier4: ksa.KSA_L5_TIER4,
+        ksaTier5: ksa.KSA_L5_TIER5,
+        baseTier3: base.L5_TIER3_GENERATORS,
+        baseTier4: base.L5_TIER4_GENERATORS,
+        baseTier5: base.L5_TIER5_GENERATORS,
+      };
+    }
+    case 6: {
+      const [base, ksa] = await Promise.all([
+        import("./generators/level6"),
+        import("./generators/ksa-bank/l6"),
+      ]);
+      return {
+        perTier: 10,
+        ksaQuotaPerTier: 6,
+        ksaTier3: ksa.KSA_L6_TIER3,
+        ksaTier4: ksa.KSA_L6_TIER4,
+        ksaTier5: ksa.KSA_L6_TIER5,
+        baseTier3: base.L6_TIER3_GENERATORS,
+        baseTier4: base.L6_TIER4_GENERATORS,
+        baseTier5: base.L6_TIER5_GENERATORS,
+      };
+    }
+  }
+}
 
 /**
- * Generates a fresh, verified Kangaroo-calibrated session for any Level 1..6:
- * - Levels 1 & 2: 24 questions (8×3 + 8×4 + 8×5 = 96 pts)
- * - Levels 3..6:  30 questions (10×3 + 10×4 + 10×5 = 120 pts)
- * - ZERO repeated templates inside any round
+ * Generates a fresh, verified Kangaroo-calibrated session for any Level 1..6
+ * using per-level dynamic code-splitting so initial bundle weight stays small.
  */
-export function buildCognitiveChallengeSession(
+export async function buildCognitiveChallengeSessionAsync(
   questionCount?: number,
   levelId: CognitiveLevelId = 1
-): StudentChallengeItem[] {
+): Promise<StudentChallengeItem[]> {
   const levelCfg =
     COGNITIVE_LEVELS.find((l) => l.id === levelId) ?? COGNITIVE_LEVELS[0];
   const targetCount = questionCount ?? levelCfg.questionCount;
@@ -311,9 +301,10 @@ export function buildCognitiveChallengeSession(
   });
 
   let plan: { mod: TemplateGeneratorModule; points: ChallengePoints }[];
+  let numScenariosMap: Record<string, readonly { id: string }[]> = {};
 
   if (levelId !== 1) {
-    const pool = UPPER_LEVEL_POOLS[levelId];
+    const pool = await loadUpperLevelPool(levelId);
     const blendTier = (
       ksaPool: readonly TemplateGeneratorModule[],
       basePool: readonly TemplateGeneratorModule[]
@@ -340,6 +331,17 @@ export function buildCognitiveChallengeSession(
       ...picked5.map((mod) => ({ mod, points: 5 as const })),
     ].slice(0, targetCount);
   } else {
+    const [allAxesMod, k19Mod, intlMod, numMod] = await Promise.all([
+      import("./generators/all-axes"),
+      import("./generators/enriched-k19"),
+      import("./generators/enriched-intl"),
+      import("./generators/num"),
+    ]);
+    numScenariosMap = numMod.NUM_SCENARIOS_BY_TEMPLATE;
+    const { ALL_AXES_ORDER, GENERATORS_BY_AXIS } = allAxesMod;
+    const { L1_K19_TIER3, L1_K19_TIER4, L1_K19_TIER5 } = k19Mod;
+    const { L1_INT_TIER3, L1_INT_TIER4, L1_INT_TIER5 } = intlMod;
+
     // Level 1 (Grades 1 & 2 — Pre-Ecolier):
     // Enriched 62-template pool = 26 original multi-axis generators + 21 Kangaroo-2019 + 15 International Kangaroo 2020–2024.
     const usedTemplateIds = new Set<string>();
@@ -407,7 +409,7 @@ export function buildCognitiveChallengeSession(
 
   for (let i = 0; i < plan.length; i++) {
     const { mod, points } = plan[i];
-    const numScenarios = NUM_SCENARIOS_BY_TEMPLATE[mod.templateId];
+    const numScenarios = numScenariosMap[mod.templateId];
     const chosenScenarioId =
       numScenarios && numScenarios.length > 0
         ? rng.pick(numScenarios).id

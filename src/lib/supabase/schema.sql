@@ -702,3 +702,23 @@ $$;
 
 REVOKE ALL ON FUNCTION public.record_site_traffic(DATE, TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.record_site_traffic(DATE, TEXT, TEXT) TO anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 9) Performance Indexes (P1 Audit)
+-- ---------------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_target_action_created
+  ON public.admin_audit_logs (target_type, action, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_target_id
+  ON public.admin_audit_logs (target_id)
+  WHERE target_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_training_sessions_assignment_id
+  ON public.training_sessions ((metadata->>'assignmentId'))
+  WHERE (metadata->>'assignmentId') IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_trainer_applications_status_created
+  ON public.trainer_applications (status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_school_applications_status_created
+  ON public.school_applications (status, created_at DESC);

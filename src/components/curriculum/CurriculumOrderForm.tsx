@@ -184,7 +184,10 @@ export default function CurriculumOrderForm() {
           </a>
         </div>
 
-        <p className="text-[11px] text-slate-400 text-center pt-1">
+        <p className="text-[11px] text-slate-500 text-center pt-1 font-medium">
+          📦 سعر المنهج منفرداً: 15,000 د.ع لكل مستوى (نسخة مطبوعة تُرسل للمنزل، وتُحدَّد أجور التوصيل بصورة منفصلة).
+        </p>
+        <p className="text-[11px] text-slate-400 text-center">
           🔒 يتم التواصل المباشر مع الأستاذ قتادة كريم لمتابعة الطلب والشحن لجميع المحافظات.
         </p>
       </form>

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "./rate-limit";
 import {
   buildTrafficReport,
   DailyTrafficRow,
@@ -207,6 +208,12 @@ export async function handleTrackTrafficRequest(
   request: NextRequest,
   deps: TrackHandlerDeps = {}
 ): Promise<NextResponse> {
+  const limited = enforceRateLimit(request, {
+    namespace: "traffic_track",
+    limit: 120,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
   const isProd = deps.isProductionEnv
     ? deps.isProductionEnv()
     : isProductionTrafficEnvironment({

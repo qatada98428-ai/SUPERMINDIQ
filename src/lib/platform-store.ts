@@ -1,11 +1,21 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { recordCompletedTrainingSession } from "@/lib/rating-trigger";
 
 export type SubscriptionPlanId =
   | "free"
   | "monthly_25k"
   | "quarterly_50k"
   | "yearly_100k"
-  | "school_yearly_150k";
+  | "school_yearly_150k"
+  | "student_monthly_20k"
+  | "student_monthly_25k_kit"
+  | "student_quarterly_45k"
+  | "student_quarterly_50k_kit"
+  | "student_semiannual_90k"
+  | "student_semiannual_95k_kit"
+  | "student_yearly_145k"
+  | "student_yearly_150k_kit"
+  | "partner_yearly_150k";
 
 export type SubscriptionStatus = "free" | "pending" | "active" | "expired" | "cancelled";
 
@@ -13,6 +23,7 @@ export interface SubscriptionInfo {
   plan: SubscriptionPlanId;
   planLabel: string;
   priceIqd: number;
+  partnerDiscountPercent?: number;
   status: SubscriptionStatus;
   startDate?: string; // ISO string
   endDate?: string;   // ISO string
@@ -214,106 +225,111 @@ export interface MonthlyTrialRecord {
 export const SUBSCRIPTION_PLANS = {
   student: [
     {
-      id: "monthly_25k" as SubscriptionPlanId,
-      name: "اشتراك شهري (شهر واحد)",
+      id: "student_monthly_20k" as SubscriptionPlanId,
+      withCurriculumPlanId: "student_monthly_25k_kit" as SubscriptionPlanId,
+      name: "الاشتراك الشهري",
+      durationLabel: "شهري",
       durationDays: 30,
-      priceIqd: 25000,
-      priceFormatted: "25,000 د.ع",
-      badge: "مرن للتجربة",
+      priceIqd: 20000,
+      priceFormatted: "20,000 د.ع",
+      withCurriculumPriceIqd: 25000,
+      withCurriculumPriceFormatted: "25,000 د.ع",
+      badge: "مرونة شهرية",
+      popular: false,
       features: [
-        "فتح محاكي المسابقة الاحترافي بلا حدود (حتى 1000 سؤال)",
-        "تعدد القواعد في نفس المسابقة + التصحيح الفوري",
-        "المشاركة في المسابقات والتحديات الرسمية للمنصة",
-        "حفظ التقدم الحقيقي والربط مع المدرب واستلام الواجبات",
+        "وصول غير محدود لمحاكي المسابقات وجميع المستويات",
+        "تدريبات السوروبان والفلاش أنزان والقدرات العقلية",
+        "خيار إضافة النسخة المطبوعة من المنهج (+5,000 د.ع)",
       ],
     },
     {
-      id: "quarterly_50k" as SubscriptionPlanId,
-      name: "اشتراك 3 أشهر (باقة التميز)",
+      id: "student_quarterly_45k" as SubscriptionPlanId,
+      withCurriculumPlanId: "student_quarterly_50k_kit" as SubscriptionPlanId,
+      name: "اشتراك 3 أشهر",
+      durationLabel: "3 أشهر",
       durationDays: 90,
-      priceIqd: 50000,
-      priceFormatted: "50,000 د.ع",
-      badge: "الأكثر طلباً - وفر 25,000 د.ع",
+      priceIqd: 45000,
+      priceFormatted: "45,000 د.ع",
+      withCurriculumPriceIqd: 50000,
+      withCurriculumPriceFormatted: "50,000 د.ع",
+      badge: "الأكثر طلباً",
       popular: true,
       features: [
-        "جميع مميزات الباقة الشهرية لمدة 90 يوماً كاملة",
-        "فتح محاكي المسابقة الاحترافي بلا حدود",
-        "توفير شهر كامل مجاناً مقارنة بالاشتراك الشهري",
-        "أولوية المشاركة في بطولات العقل الخارق الفصلية",
+        "جميع مميزات المنصة الكاملة لمدة 3 أشهر متواصلة",
+        "توفير مباشر مقارنة بالاشتراك الشهري",
+        "خيار إضافة النسخة المطبوعة من المنهج (+5,000 د.ع)",
       ],
     },
     {
-      id: "yearly_100k" as SubscriptionPlanId,
-      name: "اشتراك سنوي (باقة الأبطال)",
-      durationDays: 365,
-      priceIqd: 100000,
-      priceFormatted: "100,000 د.ع",
-      badge: "أفضل قيمة - وفر 200,000 د.ع",
+      id: "student_semiannual_90k" as SubscriptionPlanId,
+      withCurriculumPlanId: "student_semiannual_95k_kit" as SubscriptionPlanId,
+      name: "اشتراك 6 أشهر",
+      durationLabel: "6 أشهر",
+      durationDays: 180,
+      priceIqd: 90000,
+      priceFormatted: "90,000 د.ع",
+      withCurriculumPriceIqd: 95000,
+      withCurriculumPriceFormatted: "95,000 د.ع",
+      badge: "خيار نصف سنوي",
+      popular: false,
       features: [
-        "وصول كامل وغير محدود لجميع أدوات ومحاكي المسابقات لمدة سنة كاملة",
-        "توثيق حساب البطل في لوحة الشرف والمنافسات الكبرى",
-        "متابعة مستمرة وتقارير أداء شاملة طوال العام",
-        "دعم فني مباشر عبر واتساب",
+        "استمرارية تدريبية متكاملة لفصل دراسي كامل",
+        "شهادات إنجاز وتقارير تطور مستمرة",
+        "خيار إضافة النسخة المطبوعة من المنهج (+5,000 د.ع)",
+      ],
+    },
+    {
+      id: "student_yearly_145k" as SubscriptionPlanId,
+      withCurriculumPlanId: "student_yearly_150k_kit" as SubscriptionPlanId,
+      name: "الاشتراك السنوي",
+      durationLabel: "سنوي",
+      durationDays: 365,
+      priceIqd: 145000,
+      priceFormatted: "145,000 د.ع",
+      withCurriculumPriceIqd: 150000,
+      withCurriculumPriceFormatted: "150,000 د.ع",
+      badge: "أفضل قيمة سنوية",
+      popular: false,
+      features: [
+        "وصول سنوي كامل لمدة 365 يوماً لجميع الأقسام والتحديات",
+        "أولوية في البطولات الرسمية وتقارير المتابعة",
+        "خيار إضافة النسخة المطبوعة من المنهج (+5,000 د.ع)",
       ],
     },
   ],
+  curriculumStandalone: {
+    priceIqd: 15000,
+    priceFormatted: "15,000 د.ع لكل مستوى",
+    deliveryNote:
+      "نسخة مطبوعة وتُرسل للمنزل، وتُحدَّد أجور التوصيل بصورة منفصلة.",
+  },
   trainer: [
     {
-      id: "monthly_25k" as SubscriptionPlanId,
-      name: "اشتراك مدرب شهري",
-      durationDays: 30,
-      priceIqd: 25000,
-      priceFormatted: "25,000 د.ع",
-      badge: "بداية سريعة",
-      features: [
-        "توثيق حساب المدرب بالشارة الرسمية في المنصة",
-        "نشر بطاقة المدرب وصورته وإنجازاته في دليل المدربين المعتمدين",
-        "لوحة متابعة الطلاب وإرسال الواجبات الجاهزة بضغطة زر",
-        "فتح محاكي المسابقة وحلبة المنافسة بين الفرق بلا حدود",
-      ],
-    },
-    {
-      id: "quarterly_50k" as SubscriptionPlanId,
-      name: "اشتراك مدرب 3 أشهر",
-      durationDays: 90,
-      priceIqd: 50000,
-      priceFormatted: "50,000 د.ع",
-      badge: "الأكثر اختياراً للمدربين",
+      id: "partner_yearly_150k" as SubscriptionPlanId,
+      name: "اشتراك المدرب السنوي المعتمد",
+      durationDays: 365,
+      priceIqd: 150000,
+      priceFormatted: "تواصل مع الإدارة",
+      badge: "اشتراك سنوي فقط",
       popular: true,
       features: [
-        "توثيق الحساب والظهور في دليل المدربين لمدة 90 يوماً",
-        "إدارة الطلاب وإصدار الواجبات والتقارير لأولياء الأمور",
-        "إضافة كؤوس وإنجازات المدرب وطلابه في ملفه الرسمي",
-        "توفير 25,000 د.ع مقارنة بالاشتراك الشهري",
-      ],
-    },
-    {
-      id: "yearly_100k" as SubscriptionPlanId,
-      name: "اشتراك مدرب سنوي",
-      durationDays: 365,
-      priceIqd: 100000,
-      priceFormatted: "100,000 د.ع",
-      badge: "اعتماد سنوي كامل",
-      features: [
-        "اعتماد وتوثيق رسمي لمدة سنة كاملة (365 يوماً)",
-        "ظهور مميز في دليل المدربين المعتمدين مع كؤوس الإنجازات",
-        "صلاحيات كاملة لإدارة الفصول والواجبات وحلبة المنافسة",
-        "بطاقة عضوية رقمية كمدرب معتمد في منصة العقل الخارق",
+        "توثيق حساب المدرب بالشارة الرسمية في المنصة لمدة سنة",
+        "نشر بطاقة المدرب وصورته وإنجازاته في دليل المدربين المعتمدين",
+        "لوحة متابعة الطلاب وإرسال الواجبات الجاهزة والامتيازات الخاصة",
       ],
     },
   ],
   school: {
     id: "school_yearly_150k" as SubscriptionPlanId,
-    name: "اعتماد المدارس والمراكز (سنوي)",
+    name: "اعتماد المدارس والمراكز (سنوي فقط)",
     durationDays: 365,
     priceIqd: 150000,
-    priceFormatted: "150,000 د.ع / سنوياً",
-    badge: "الباقة المؤسسية الشاملة",
+    priceFormatted: "تواصل مع الإدارة",
+    badge: "اشتراك سنوي فقط",
     features: [
-      "اعتماد رسمي للمدرسة أو الروضة لمدة سنة كاملة",
-      "إتاحة كافة مميزات المنصة ومحاكي المسابقات وحلبة الفرق للشاشات الذكية",
-      "نشر بطاقة المدرسة ومعلوماتها في دليل المدارس المعتمدة مع زر تواصل مباشر",
-      "دعم فني وتدريبي مباشر لكادر المدرسة",
+      "اعتماد رسمي للمدرسة أو المؤسسة التعليمية لمدة سنة كاملة",
+      "دعم إعداد نسخ مناهج مطبوعة بهوية وشعار المدرسة وتدريب الكادر",
+      "نشر بطاقة المدرسة في دليل الشركاء وترتيب مزايا الطلاب عبر الإدارة",
     ],
   },
 };
@@ -403,25 +419,75 @@ export function evaluateSubscription(sub?: SubscriptionInfo): {
   };
 }
 
-export function createSubscriptionForPlan(planId: SubscriptionPlanId): SubscriptionInfo {
+export function createSubscriptionForPlan(
+  planId: SubscriptionPlanId,
+  options?: { partnerDiscountPercent?: number; customPriceIqd?: number }
+): SubscriptionInfo {
   const now = new Date();
   let days = 30;
-  let price = 25000;
-  let label = "اشتراك شهري (25,000 د.ع)";
+  let price = 20000;
+  let label = "اشتراك شهري - المنصة فقط (20,000 د.ع)";
 
-  if (planId === "quarterly_50k") {
-    days = 90;
-    price = 50000;
-    label = "اشتراك 3 أشهر (50,000 د.ع)";
-  } else if (planId === "yearly_100k") {
-    days = 365;
-    price = 100000;
-    label = "اشتراك سنوي (100,000 د.ع)";
-  } else if (planId === "school_yearly_150k") {
-    days = 365;
-    price = 150000;
-    label = "اعتماد مدرسة سنوي (150,000 د.ع)";
-  } else if (planId === "free") {
+  const planCatalog: Record<
+    Exclude<SubscriptionPlanId, "free">,
+    { days: number; price: number; label: string }
+  > = {
+    monthly_25k: { days: 30, price: 25000, label: "اشتراك شهري (25,000 د.ع)" },
+    quarterly_50k: { days: 90, price: 50000, label: "اشتراك 3 أشهر (50,000 د.ع)" },
+    yearly_100k: { days: 365, price: 100000, label: "اشتراك سنوي (100,000 د.ع)" },
+    school_yearly_150k: {
+      days: 365,
+      price: 150000,
+      label: "اعتماد سنوي للمدارس والمدربين (150,000 د.ع)",
+    },
+    partner_yearly_150k: {
+      days: 365,
+      price: 150000,
+      label: "اشتراك سنوي للمدربين والمدارس (150,000 د.ع)",
+    },
+    student_monthly_20k: {
+      days: 30,
+      price: 20000,
+      label: "اشتراك شهري - المنصة فقط (20,000 د.ع)",
+    },
+    student_monthly_25k_kit: {
+      days: 30,
+      price: 25000,
+      label: "اشتراك شهري + المنهج المطبوع (25,000 د.ع)",
+    },
+    student_quarterly_45k: {
+      days: 90,
+      price: 45000,
+      label: "اشتراك 3 أشهر - المنصة فقط (45,000 د.ع)",
+    },
+    student_quarterly_50k_kit: {
+      days: 90,
+      price: 50000,
+      label: "اشتراك 3 أشهر + المنهج المطبوع (50,000 د.ع)",
+    },
+    student_semiannual_90k: {
+      days: 180,
+      price: 90000,
+      label: "اشتراك 6 أشهر - المنصة فقط (90,000 د.ع)",
+    },
+    student_semiannual_95k_kit: {
+      days: 180,
+      price: 95000,
+      label: "اشتراك 6 أشهر + المنهج المطبوع (95,000 د.ع)",
+    },
+    student_yearly_145k: {
+      days: 365,
+      price: 145000,
+      label: "اشتراك سنوي - المنصة فقط (145,000 د.ع)",
+    },
+    student_yearly_150k_kit: {
+      days: 365,
+      price: 150000,
+      label: "اشتراك سنوي + المنهج المطبوع (150,000 د.ع)",
+    },
+  };
+
+  if (planId === "free") {
     return {
       plan: "free",
       planLabel: "الباقة المجانية",
@@ -431,11 +497,29 @@ export function createSubscriptionForPlan(planId: SubscriptionPlanId): Subscript
     };
   }
 
+  const entry = planCatalog[planId];
+  days = entry.days;
+  price = entry.price;
+  label = entry.label;
+
+  const isPartnerOwnPlan =
+    planId === "partner_yearly_150k" || planId === "school_yearly_150k";
+  const discount = !isPartnerOwnPlan ? options?.partnerDiscountPercent : undefined;
+  if (typeof discount === "number" && discount > 0 && discount < 100) {
+    price = Math.round(price * (1 - discount / 100));
+    label = `${label} — خصم طالب شريك ${discount}% (${price.toLocaleString("en-US")} د.ع)`;
+  } else if (typeof options?.customPriceIqd === "number" && options.customPriceIqd >= 0) {
+    price = options.customPriceIqd;
+  }
+
   const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
   return {
     plan: planId,
     planLabel: label,
     priceIqd: price,
+    ...(typeof discount === "number" && discount > 0
+      ? { partnerDiscountPercent: discount }
+      : {}),
     status: "active",
     startDate: now.toISOString(),
     endDate: end.toISOString(),
@@ -1075,6 +1159,9 @@ export async function recordRealTrainingSession(params: {
       const list: RealTrainingSession[] = raw ? JSON.parse(raw) : [];
       list.unshift(session);
       localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(list.slice(0, 500)));
+      if (params.totalQuestions >= 2) {
+        recordCompletedTrainingSession();
+      }
     } catch (e) {
       console.error("Failed saving training session:", e);
     }
@@ -2442,7 +2529,7 @@ export async function submitTrainerDirectoryCardToCloud(params: {
         governorate: params.governorate || "بغداد",
         bio: richBio || "مدرب حساب ذهني وسوروبان",
         photo_url: params.photoUrl || null,
-        annual_fee_iqd: params.annualFeeIqd || 25000,
+        annual_fee_iqd: params.annualFeeIqd || 150000,
         status: "pending",
       },
     ]);
@@ -2488,7 +2575,7 @@ export async function submitSchoolDirectoryCardToCloud(params: {
         curriculum_stage: params.curriculumStage.trim() || "المستوى التمهيدي والمستوى الأول",
         bio: params.bio.trim() || "مؤسسة تعليمية معتمدة لبرنامج العقل الخارق.",
         book_cover_url: params.logoUrl || null,
-        annual_fee_iqd: 75000,
+        annual_fee_iqd: 150000,
         status: "pending",
       },
     ]);

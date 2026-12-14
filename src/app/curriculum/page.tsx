@@ -103,7 +103,11 @@ export default function CurriculumPage() {
             منهاج تدريبي منظم ومتدرج المستويات يناسب مختلف الأعمار، يحظى باعتماد العديد من المدارس والمؤسسات التعليمية والمدربين، ومصمم لنقل الطفل من الصفر إلى مستوى البطولات العالمية.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-3">
+          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs sm:text-sm font-bold leading-relaxed max-w-2xl">
+            📦 سعر المنهج المطبوع منفرداً: <span className="font-black text-brand-700">15,000 دينار عراقي لكل مستوى</span> (نسخة مطبوعة وتُرسل للمنزل، وتُحدَّد أجور التوصيل بصورة منفصلة حسب المحافظة).
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-2">
             <a
               href={getCurriculumOrderLink()}
               target="_blank"

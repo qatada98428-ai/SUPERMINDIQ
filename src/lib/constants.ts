@@ -108,17 +108,17 @@ export function getWhatsAppLink(customMessage?: string, customPhone?: string): s
   return `https://wa.me/${phone}?text=${text}`;
 }
 
-// Trainer Directory Application WhatsApp Link (Fee: 25,000 IQD/year)
+// Trainer Directory Application WhatsApp Link (Annual membership — Admin coordinated)
 export function getTrainerApplicationLink(): string {
   const phone = PLATFORM_INFO.whatsappRaw;
-  const msg = "مرحباً، أرغب بالتقديم لإدراج معلوماتي في دليل مدربي منصة العقل الخارق، والاشتراك السنوي البالغ 25,000 دينار عراقي. أرجو تزويدي بالتفاصيل والخطوات المطلوبة.";
+  const msg = "مرحباً إدارة منصة العقل الخارق، أرغب بالتقديم للاشتراك السنوي للمدربين وإدراج معلوماتي في دليل مدربي المنصة. أرجو تزويدي بالتفاصيل والخطوات المطلوبة.";
   return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
 
-// School Directory Application WhatsApp Link (Fee: 75,000 IQD/year)
+// School Directory Application WhatsApp Link (Annual membership — Admin coordinated)
 export function getSchoolApplicationLink(): string {
   const phone = PLATFORM_INFO.whatsappRaw;
-  const msg = "مرحباً، نرغب بإدراج مدرستنا أو مؤسستنا التعليمية ضمن دليل المؤسسات التي تستخدم منصة العقل الخارق، والاشتراك السنوي البالغ 75,000 دينار عراقي. نرجو تزويدنا بالتفاصيل.";
+  const msg = "مرحباً إدارة منصة العقل الخارق، نرغب بالتواصل للاشتراك السنوي للمدارس وإدراج مؤسستنا التعليمية في المنصة. نرجو تزويدنا بالتفاصيل عبر واتساب.";
   return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -339,7 +339,7 @@ export const MOCK_TRAINER = {
 
 // =========================================================================
 // TRAINERS DIRECTORY (دليل مدربي العقل الخارق | SUPER MIND Trainers)
-// Annual listing fee: 25,000 IQD (25,000 دينار عراقي)
+// Annual partnership membership — coordinated via Admin WhatsApp
 // =========================================================================
 export interface TrainerProfile {
   id: string;
@@ -399,8 +399,8 @@ export const TRAINERS_DIRECTORY: TrainerProfile[] = [
     avatar: "",
     country: "العراق / الوطن العربي",
     governorate: "الأنبار / كافة المحافظات",
-    bio: "أدرج اسمك هنا لتصل إلى آلاف أولياء الأمور والطلاب الباحثين عن مدربين معتمدين في مدينتك وتفتح لوحة إدارة الطلاب والواجبات (شهري 25,000 د.ع | 3 أشهر 50,000 د.ع | سنوي 100,000 د.ع).",
-    enBio: "List your profile here to connect with parents and students in your city (25k/mo, 50k/3mo, or 100k/yr).",
+    bio: "أدرج اسمك هنا لتصل إلى آلاف أولياء الأمور والطلاب الباحثين عن مدربين معتمدين في مدينتك وتفتح لوحة إدارة الطلاب والواجبات عبر الاشتراك السنوي للمدربين.",
+    enBio: "List your profile here to connect with parents and students in your city through our annual certified trainer membership.",
     levelsTaught: ["المستوى الثاني", "الضرب والقسمة", "تحديات الفرق"],
     whatsapp: "+9647806086016",
     status: "Verified Directory",
@@ -497,8 +497,8 @@ export const SCHOOLS_DIRECTORY: SchoolProfile[] = [
     country: "العراق / الوطن العربي",
     governorate: "الأنبار / كافة المحافظات",
     address: "العنوان الرسمي للمؤسسة",
-    bio: "مساحة مخصصة لإدراج مدرستكم أو أكاديميتكم التعليمية مع صورة كتاب المنهاج المخصص أو شعار المدرسة وإتاحة كافة مميزات المنصة باشتراك سنوي 150,000 د.ع بعد تدقيق الإدارة.",
-    enBio: "Space reserved to display your school, official curriculum edition, and full platform access for 150,000 IQD/year.",
+    bio: "مساحة مخصصة لإدراج مدرستكم أو أكاديميتكم التعليمية مع صورة كتاب المنهاج المخصص أو شعار المدرسة وإتاحة كافة مميزات المنصة باشتراك سنوي مخصص بعد التنسيق مع الإدارة.",
+    enBio: "Space reserved to display your school, official curriculum edition, and annual institutional partnership coordinated with Administration.",
     partnershipType: "متاح للانضمام والاعتماد",
     curriculumStage: "طلب حقيبة ومنهاج مدرسي معتمد",
     whatsapp: "+9647806086016",

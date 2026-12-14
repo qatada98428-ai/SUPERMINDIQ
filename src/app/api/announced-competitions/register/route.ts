@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SupabaseClient } from "@supabase/supabase-js";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   ADMIN_EMAIL,
   CompetitionRegistration,
@@ -227,6 +228,13 @@ export async function GET(request: NextRequest) {
 
 // POST /api/announced-competitions/register — Public registration submission
 export async function POST(request: NextRequest) {
+  const limited = enforceRateLimit(request, {
+    namespace: "comp_register_post",
+    limit: 10,
+    windowMs: 300_000,
+  });
+  if (limited) return limited;
+
   const token = extractBearer(request);
   const clients = getSupabaseServerClients(token);
   if (!clients) {
@@ -340,8 +348,9 @@ export async function POST(request: NextRequest) {
 
     const saved = await saveRegistration(clients.db, reg, caller.userId, caller.email, true);
     if (!saved.ok) {
+      if (saved.error) console.warn("POST /api/announced-competitions/register error:", saved.error);
       return NextResponse.json(
-        { error: saved.error || "تعذر إتمام التسجيل، حاول مرة أخرى." },
+        { error: "تعذر إتمام التسجيل حالياً، حاول مرة أخرى." },
         { status: 500 }
       );
     }

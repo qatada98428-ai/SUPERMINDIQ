@@ -185,7 +185,7 @@ export default function RegisterPage() {
             governorate,
             bio: bio.trim() || "مدرب حساب ذهني وسوروبان",
             photo_url: avatarUrl || null,
-            annual_fee_iqd: 100000,
+            annual_fee_iqd: 150000,
             status: "pending",
           });
         } catch {}
@@ -300,7 +300,7 @@ export default function RegisterPage() {
               <div className="leading-relaxed space-y-1">
                 <div className="font-black">اعتماد وتوثيق حساب المدرب:</div>
                 <p>
-                  بعد التسجيل يمكنك تفعيل اشتراك المدرب (شهري 25 ألف / 3 أشهر 50 ألف / سنوي 100 ألف د.ع) عبر التواصل مع إدارة المنصة على الواتساب لتوثيق حسابك ونشر بطاقتك في دليل المدربين وإدارة طلابك.
+                  بعد التسجيل يمكنك تفعيل الاشتراك السنوي للمدربين بالتنسيق المباشر مع إدارة المنصة عبر الواتساب لتوثيق حسابك ونشر بطاقتك في دليل المدربين وإدارة طلابك.
                 </p>
               </div>
             </div>

@@ -19,6 +19,8 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
 import { useApp } from "@/context/AppContext";
 
+import { PasswordRecoveryPanel } from "@/components/auth/PasswordRecoveryPanel";
+
 export default function LoginPage() {
   const router = useRouter();
   const { language, dir, playFx } = useApp();
@@ -329,6 +331,8 @@ export default function LoginPage() {
           </div>
         </section>
       </div>
+
+      <PasswordRecoveryPanel isEn={isEn} />
 
       {/* Password Reset Modal */}
       {showResetModal && (

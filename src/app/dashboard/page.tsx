@@ -369,9 +369,14 @@ export default function StudentDashboardPage() {
                     <span>مشترك فعال ({extProfile.subscription.planLabel})</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 text-white/90 text-xs font-bold">
-                    <span>الباقة المجانية (متاح التعليم والمعداد والفلاش أنزان)</span>
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSubscriptionModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-black transition-colors cursor-pointer"
+                  >
+                    <Crown className="w-3.5 h-3.5 text-amber-300" />
+                    <span>الباقة المجانية • عرض الباقات</span>
+                  </button>
                 )}
               </div>
 
@@ -1093,7 +1098,7 @@ export default function StudentDashboardPage() {
               className="text-xs font-black text-brand-600 dark:text-amber-400 hover:underline flex items-center gap-1"
             >
               <Crown className="w-4 h-4" />
-              <span>عرض باقات اشتراك محاكي المسابقة (25 / 50 / 100 ألف)</span>
+              <span>عرض باقات اشتراك الطالب (20 / 45 / 90 / 145 ألف د.ع)</span>
             </button>
           )}
         </div>
@@ -1210,7 +1215,7 @@ export default function StudentDashboardPage() {
                     🎁 حصتك المجانية هذا الشهر: متبقي {monthlyTrial.questionsRemaining} من 100 سؤال (أو 10 دقائق)
                   </div>
                   <div className="text-[10px] text-slate-300">
-                    للوصول غير المحدود: 25 ألف شهري | 50 ألف (3 أشهر) | 100 ألف سنوي
+                    باقات الطلاب: شهري 20 ألف | 3 أشهر 45 ألف | 6 أشهر 90 ألف | سنوي 145 ألف د.ع
                   </div>
                 </div>
               )}
@@ -1422,11 +1427,11 @@ export default function StudentDashboardPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {SUBSCRIPTION_PLANS.student.map((plan) => (
                 <div
                   key={plan.id}
-                  className={`rounded-3xl p-6 border-2 flex flex-col justify-between ${
+                  className={`rounded-3xl p-5 border-2 flex flex-col justify-between ${
                     plan.popular
                       ? "border-brand-600 bg-brand-50/30 dark:bg-brand-950/20 shadow-lg"
                       : "border-slate-200 dark:border-slate-800"
@@ -1436,11 +1441,16 @@ export default function StudentDashboardPage() {
                     <span className="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-black text-[11px]">
                       {plan.badge}
                     </span>
-                    <h4 className="text-lg font-black text-slate-900 dark:text-white">
+                    <h4 className="text-base font-black text-slate-900 dark:text-white">
                       {plan.name}
                     </h4>
-                    <div className="text-2xl font-black text-brand-600 dark:text-amber-400 font-mono">
-                      {plan.priceFormatted}
+                    <div className="space-y-1 text-xs">
+                      <div className="font-mono font-black text-brand-600 dark:text-amber-400">
+                        المنصة فقط: {plan.priceFormatted}
+                      </div>
+                      <div className="font-mono font-black text-emerald-600 dark:text-emerald-400">
+                        مع المنهج المطبوع: {plan.withCurriculumPriceFormatted}
+                      </div>
                     </div>
                     <ul className="space-y-2 pt-2 text-xs text-slate-600 dark:text-slate-300">
                       {plan.features.map((f, i) => (
@@ -1454,14 +1464,14 @@ export default function StudentDashboardPage() {
 
                   <a
                     href={getWhatsAppLink(
-                      `مرحباً إدارة منصة العقل الخارق، أنا الطالب (${displayName}) من (${extProfile.country} - ${extProfile.governorate}) أود الاشتراك وتفعيل (${plan.name} - بسعر ${plan.priceFormatted}).`
+                      `مرحباً إدارة منصة العقل الخارق، أنا الطالب (${displayName}) من (${extProfile.country} - ${extProfile.governorate}) أود الاشتراك وتفعيل (${plan.name} - المنصة فقط ${plan.priceFormatted} / مع المنهج ${plan.withCurriculumPriceFormatted}).`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-6 w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md"
+                    className="mt-5 w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>اضغط للتواصل مع إدارة المنصة</span>
+                    <span>تواصل مع الإدارة عبر WhatsApp</span>
                   </a>
                 </div>
               ))}

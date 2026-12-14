@@ -116,6 +116,9 @@ export default function AdminDashboardPage() {
   const [newSupporterName, setNewSupporterName] = useState("");
   const [newSupporterDesc, setNewSupporterDesc] = useState("");
   const [newSupporterLink, setNewSupporterLink] = useState("");
+  const [partnerStudentDiscountMap, setPartnerStudentDiscountMap] = useState<
+    Record<string, boolean>
+  >({});
 
   const isAdmin = role === "admin";
 
@@ -483,7 +486,7 @@ export default function AdminDashboardPage() {
                 governorate: ext.governorate || "العراق",
                 bio: ext.bio || "مدرب معتمد في منصة برنامج العقل الخارق لتدريب السوروبان والحساب الذهني.",
                 photo_url: targetUser.avatar_url || ext.avatarUrl || null,
-                annual_fee_iqd: 25000,
+                annual_fee_iqd: 150000,
                 status: "active",
               },
             ]);
@@ -859,7 +862,7 @@ export default function AdminDashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-6 rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="text-xs font-bold text-amber-700 dark:text-amber-400">طلبات إدراج المدربين (25,000 د.ع)</div>
+                <div className="text-xs font-bold text-amber-700 dark:text-amber-400">طلبات إدراج المدربين (المرجعي: 150,000 د.ع سنوياً)</div>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">
                   {stats.pendingTrainerApps} طلبات بانتظار التدقيق
                 </div>
@@ -874,7 +877,7 @@ export default function AdminDashboardPage() {
 
             <div className="p-6 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 flex items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">طلبات اعتماد المدارس (75,000 د.ع)</div>
+                <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">طلبات اعتماد المدارس (المرجعي: 150,000 د.ع سنوياً)</div>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">
                   {stats.pendingSchoolApps} طلبات بانتظار التدقيق
                 </div>
@@ -1379,13 +1382,13 @@ export default function AdminDashboardPage() {
       )}
 
       {/* =========================================================================
-          TAB 3: TRAINERS APPLICATIONS (25,000 IQD)
+          TAB 3: TRAINERS APPLICATIONS (Internal Ref: 150,000 IQD/yr — Hidden on Public Site)
          ========================================================================= */}
       {activeTab === "trainers" && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-lg font-black text-slate-900 dark:text-white">
-              طلبات إدراج المدربين المعتمدين (الاشتراك السنوي: 25,000 دينار عراقي)
+              طلبات إدراج المدربين المعتمدين (الاشتراك السنوي المرجعي: 150,000 د.ع — خصم الشركاء 50% بيد الإدارة)
             </h2>
             <span className="text-xs text-amber-600 font-bold">
               تواصل الدفع والاعتماد عبر واتساب الإدارة: 07806086016
@@ -1429,7 +1432,7 @@ export default function AdminDashboardPage() {
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                     <a
                       href={`https://wa.me/${app.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                        `مرحباً كابتن ${app.name}، بخصوص طلبك للإدراج في دليل مدربي منصة العقل الخارق (25,000 د.ع)...`
+                        `مرحباً كابتن ${app.name}، بخصوص طلبك للاشتراك السنوي وإدراجك في دليل مدربي منصة العقل الخارق...`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1466,13 +1469,13 @@ export default function AdminDashboardPage() {
       )}
 
       {/* =========================================================================
-          TAB 4: SCHOOLS APPLICATIONS (75,000 IQD)
+          TAB 4: SCHOOLS APPLICATIONS (Internal Ref: 150,000 IQD/yr — Hidden on Public Site)
          ========================================================================= */}
       {activeTab === "schools" && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-lg font-black text-slate-900 dark:text-white">
-              طلبات المؤسسات والمدارس الأهلية (الاشتراك السنوي: 75,000 دينار عراقي)
+              طلبات المؤسسات والمدارس الأهلية (الاشتراك السنوي المرجعي: 150,000 د.ع — خصم الشركاء 50% بيد الإدارة)
             </h2>
             <span className="text-xs text-emerald-600 font-bold">
               تواصل الاعتماد عبر واتساب الإدارة: 07806086016
@@ -1532,7 +1535,7 @@ export default function AdminDashboardPage() {
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                     <a
                       href={`https://wa.me/${app.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                        `مرحباً إدارة ${app.name}، بخصوص طلبكم لإدراج المدرسة في منصة العقل الخارق (75,000 د.ع)...`
+                        `مرحباً إدارة ${app.name}، بخصوص طلبكم للاشتراك السنوي وإدراج المدرسة في منصة العقل الخارق...`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1702,8 +1705,8 @@ export default function AdminDashboardPage() {
                   <Crown className="w-6 h-6 text-amber-500" />
                   <span>إدارة اشتراكات الطلاب والمدربين وتواريخ الصلاحية</span>
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  فعّل اشتراك أي طالب أو مدرب بضغطة زر (شهري 25 ألف | 3 أشهر 50 ألف | سنوي 100 ألف د.ع)، وسيتم تثبيت تاريخ البدء والانتهاء والإلغاء التلقائي بعد انتهاء المدة!
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  فعّل اشتراك الطالب (شهري 20/25 ألف | 3 أشهر 45/50 ألف | 6 أشهر 90/95 ألف | سنوي 145/150 ألف) مع إمكانية تفعيل خصم 50% حصراً لطلاب المدارس والمدربين الشركاء، أو تفعيل الاشتراك السنوي للمدارس والمدربين (المرجعي 150 ألف د.ع دون خصم تلقائي على اشتراك الشريك).
                 </p>
               </div>
 
@@ -1781,8 +1784,11 @@ export default function AdminDashboardPage() {
                 .map((p) => {
                   const evalSub = evaluateSubscription(p.subscription);
                   const pCode = p.memberCode || getUserMembershipCode(p.id);
-                  const activatePlan = async (planId: SubscriptionPlanId) => {
-                    const newSub = createSubscriptionForPlan(planId);
+                  const activatePlan = async (
+                    planId: SubscriptionPlanId,
+                    options?: { partnerDiscountPercent?: number }
+                  ) => {
+                    const newSub = createSubscriptionForPlan(planId, options);
                     await saveExtendedProfile({
                       ...p,
                       subscription: newSub,
@@ -1911,27 +1917,104 @@ export default function AdminDashboardPage() {
                             {p.role === "trainer" ? "🎓 إعادة لطالب" : "👨‍🏫 تحويل لمدرب"}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => activatePlan("monthly_25k")}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] shadow-sm"
-                        >
-                          تفعيل شهر (25 ألف)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => activatePlan("quarterly_50k")}
-                          className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-[11px] shadow-sm"
-                        >
-                          تفعيل 3 أشهر (50 ألف)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => activatePlan("yearly_100k")}
-                          className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm"
-                        >
-                          تفعيل سنة (100 ألف)
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {p.role === "student" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPartnerStudentDiscountMap((prev) => ({
+                                  ...prev,
+                                  [p.id]: !prev[p.id],
+                                }))
+                              }
+                              className={`px-2.5 py-1.5 rounded-xl font-black text-[11px] border transition-colors ${
+                                partnerStudentDiscountMap[p.id]
+                                  ? "bg-purple-700 text-white border-purple-700 shadow-sm"
+                                  : "bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-700"
+                              }`}
+                            >
+                              {partnerStudentDiscountMap[p.id]
+                                ? "✓ خصم طلاب الشركاء 50% مُفعّل"
+                                : "🏷️ خصم طالب شريك 50%"}
+                            </button>
+                          )}
+                          {(() => {
+                            const hasPartnerStudentDiscount =
+                              p.role === "student" && Boolean(partnerStudentDiscountMap[p.id]);
+                            const opts = hasPartnerStudentDiscount
+                              ? { partnerDiscountPercent: 50 }
+                              : undefined;
+                            return (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_monthly_20k", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  شهر ({hasPartnerStudentDiscount ? "10k" : "20k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_monthly_25k_kit", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  شهر+منهج ({hasPartnerStudentDiscount ? "12.5k" : "25k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_quarterly_45k", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  3 أشهر ({hasPartnerStudentDiscount ? "22.5k" : "45k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_quarterly_50k_kit", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-brand-700 hover:bg-brand-600 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  3 أشهر+منهج ({hasPartnerStudentDiscount ? "25k" : "50k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_semiannual_90k", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  6 أشهر ({hasPartnerStudentDiscount ? "45k" : "90k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_semiannual_95k_kit", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  6 أشهر+منهج ({hasPartnerStudentDiscount ? "47.5k" : "95k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_yearly_145k", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm"
+                                >
+                                  سنة ({hasPartnerStudentDiscount ? "72.5k" : "145k"})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => activatePlan("student_yearly_150k_kit", opts)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-[11px] shadow-sm"
+                                >
+                                  سنة+منهج ({hasPartnerStudentDiscount ? "75k" : "150k"})
+                                </button>
+                              </>
+                            );
+                          })()}
+                          {p.role !== "student" && (
+                            <button
+                              type="button"
+                              onClick={() => activatePlan("partner_yearly_150k")}
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-[11px] shadow-sm"
+                            >
+                              مدرب/مدرسة سنوي (150k)
+                            </button>
+                          )}
+                        </div>
                         {evalSub.isActive && (
                           <button
                             type="button"

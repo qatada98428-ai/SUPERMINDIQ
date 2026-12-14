@@ -42,12 +42,12 @@ export default function ModuleLockedGate({
 
   const access = checkModuleAccess(
     moduleId,
-    devAdminOverride ? "admin" : role,
+    isLocalDevMode() && devAdminOverride ? "admin" : role,
     user?.email
   );
 
   const toggleDevAdmin = () => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !isLocalDevMode()) return;
     const nextVal = !devAdminOverride;
     window.localStorage.setItem("supermind_dev_admin_override", nextVal ? "true" : "false");
     setDevAdminOverride(nextVal);

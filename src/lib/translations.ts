@@ -167,12 +167,12 @@ export const TRANSLATIONS: TranslationDictionary = {
     en: "Directories & Partners",
   },
   trainerDirectoryFeeNotice: {
-    ar: "الاشتراك السنوي للإدراج في الدليل التعريفي: 25,000 دينار عراقي",
-    en: "Annual listing fee for directory profile: 25,000 IQD",
+    ar: "الاشتراك السنوي للمدربين وإدراج الاسم في الدليل يتم بالتنسيق المباشر مع الإدارة عبر واتساب",
+    en: "Annual trainer membership & directory listing via direct Administration coordination",
   },
   schoolDirectoryFeeNotice: {
-    ar: "الاشتراك السنوي لإدراج المؤسسة في الدليل: 75,000 دينار عراقي",
-    en: "Annual institution listing fee: 75,000 IQD",
+    ar: "الاشتراك السنوي للمدارس والمؤسسات وإصدار الحقائب الخاصة يتم بالتنسيق المباشر مع الإدارة عبر واتساب",
+    en: "Annual school partnership & custom curriculum editions via direct Administration coordination",
   },
 
   // Common UI words

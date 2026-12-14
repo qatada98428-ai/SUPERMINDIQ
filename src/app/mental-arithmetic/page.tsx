@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import { checkModuleAccess, isLocalDevMode } from "@/lib/module-access";
+import { checkModuleAccess, isLocalAdminAutoEnabled, isLocalDevMode } from "@/lib/module-access";
 import ClayIcon, { ClayBadgeTone, ClayIconName } from "@/components/design-system/ClayIcon";
 import {
   ClayActionCircle,
@@ -71,13 +71,11 @@ export default function MentalArithmeticPage() {
   const [devAdminOverride, setDevAdminOverride] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setDevAdminOverride(window.localStorage.getItem("supermind_dev_admin_override") === "true");
-    }
+    setDevAdminOverride(isLocalAdminAutoEnabled());
   }, []);
 
   const toggleDevAdmin = () => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !isLocalDevMode()) return;
     const nextVal = !devAdminOverride;
     if (nextVal) {
       window.localStorage.setItem("supermind_dev_admin_override", "true");
@@ -88,7 +86,7 @@ export default function MentalArithmeticPage() {
     window.location.reload();
   };
 
-  const effectiveRole = devAdminOverride ? "admin" : role;
+  const effectiveRole = isLocalDevMode() && devAdminOverride ? "admin" : role;
 
   // Module access evaluations
   const secAccess = checkModuleAccess("secrets-of-numbers", effectiveRole, user?.email);

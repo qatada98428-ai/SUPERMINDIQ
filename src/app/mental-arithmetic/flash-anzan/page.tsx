@@ -39,6 +39,7 @@ import { useApp } from "@/context/AppContext";
 import { soundSynth } from "@/lib/audio-synthesizer";
 import VoiceSettingsPanel from "@/components/audio/VoiceSettingsPanel";
 import ClayIcon from "@/components/design-system/ClayIcon";
+import { recordCompletedTrainingSession } from "@/lib/rating-trigger";
 
 const MOTIVATIONAL_SUCCESS_PHRASES = [
   "🌟 بطل خارق! تركيز مذهل وسرعة بديهة خيالية!",
@@ -370,6 +371,7 @@ export default function FlashAnzanPage() {
 
     setIsCorrect(correct);
     setSessionState("result");
+    recordCompletedTrainingSession();
 
     // Unified progress recording (Guest local storage + Supabase sync)
     const uniqueAnswerId = `fa-${Date.now()}-${numbersList.length}-${numbersList[0] || 0}`;
