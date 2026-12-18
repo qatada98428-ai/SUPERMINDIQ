@@ -35,6 +35,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
+  createSeededRng,
   generateFlashAnzanSeries,
   playSoundEffect,
   speakSorobanCountdown,
@@ -54,15 +55,11 @@ import {
   getStudentAssignmentAttemptCount,
   getExtendedProfile,
   evaluateSubscription,
-  getMonthlyTrialStatus,
-  consumeMonthlyTrialQuestions,
   parseAssignmentFromSearchParams,
   syncExtendedProfileFromSupabase,
   recordRealTrainingSession,
   getAllAssignments,
   SUBSCRIPTION_PLANS,
-  MONTHLY_FREE_QUESTIONS_LIMIT,
-  MONTHLY_FREE_MINUTES_LIMIT,
 } from "@/lib/platform-store";
 import {
   TrainerTournamentModal,
@@ -141,7 +138,8 @@ function formatGroupLabel(group: QuestionRuleGroup): string {
  */
 function generateChoicesForAnswer(
   correctAnswer: number,
-  choicesCount: ChoicesCount
+  choicesCount: ChoicesCount,
+  rand: () => number = Math.random
 ): number[] {
   const set = new Set<number>([correctAnswer]);
 
@@ -152,7 +150,7 @@ function generateChoicesForAnswer(
 
   // Shuffle candidate offsets
   for (let i = candidateOffsets.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     const tmp = candidateOffsets[i];
     candidateOffsets[i] = candidateOffsets[j];
     candidateOffsets[j] = tmp;
@@ -179,7 +177,7 @@ function generateChoicesForAnswer(
   const result = Array.from(set);
   // Shuffle final choices
   for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     const tmp = result[i];
     result[i] = result[j];
     result[j] = tmp;
@@ -248,6 +246,7 @@ export default function MentalMathCompetitionPage() {
   const [timeMode, setTimeMode] = useState<TimeMode>("countdown");
   const [durationMinutes, setDurationMinutes] = useState<number>(10); // 5 to 30 mins
   const [orderMode, setOrderMode] = useState<OrderMode>("sequential");
+  const [questionSeedMode, setQuestionSeedMode] = useState<"unified" | "randomized">("randomized");
   const [displayMode, setDisplayMode] = useState<DisplayMode>("focus");
   const [answerMode, setAnswerMode] = useState<AnswerMode>("typing");
   const [choicesCount, setChoicesCount] = useState<ChoicesCount>(4);
@@ -424,6 +423,11 @@ export default function MentalMathCompetitionPage() {
   // ── Generate All Competition Questions Across Rule Groups ──
   const generateCompetitionSheet = useCallback((): CompetitionQuestion[] => {
     const rawList: Omit<CompetitionQuestion, "id">[] = [];
+    const useUnified =
+      activeAssignment !== null && questionSeedMode === "unified";
+    const rand = useUnified
+      ? createSeededRng(`supermind-unified-${activeAssignment.id}`)
+      : Math.random;
 
     for (let gIdx = 0; gIdx < ruleGroups.length; gIdx++) {
       const group = ruleGroups[gIdx];
@@ -447,6 +451,7 @@ export default function MentalMathCompetitionPage() {
           targetRules:
             group.targetRules.length > 0 ? group.targetRules : undefined,
           numeralSystem: "western",
+          rng: rand,
         });
 
         const sum = series.reduce((acc, n) => acc + n, 0);
@@ -456,7 +461,7 @@ export default function MentalMathCompetitionPage() {
           groupLabel,
           numbers: series,
           correctAnswer: sum,
-          choices: generateChoicesForAnswer(sum, choicesCount),
+          choices: generateChoicesForAnswer(sum, choicesCount, rand),
           userAnswer: "",
         });
       }
@@ -465,7 +470,7 @@ export default function MentalMathCompetitionPage() {
 
     if (orderMode === "shuffled" && rawList.length > 1) {
       for (let i = rawList.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rand() * (i + 1));
         const temp = rawList[i];
         rawList[i] = rawList[j];
         rawList[j] = temp;
@@ -476,7 +481,7 @@ export default function MentalMathCompetitionPage() {
       ...item,
       id: idx + 1,
     }));
-  }, [ruleGroups, orderMode, choicesCount]);
+  }, [ruleGroups, orderMode, choicesCount, activeAssignment, questionSeedMode]);
 
   // ── Live Cloud Subscription Sync & Profile Update Listener ──
   useEffect(() => {
@@ -512,6 +517,7 @@ export default function MentalMathCompetitionPage() {
     setAnswerMode(found.answerMode || "typing");
     setChoicesCount(found.choicesCount || 4);
     if (found.orderMode) setOrderMode(found.orderMode);
+    setQuestionSeedMode(found.questionSeedMode === "unified" ? "unified" : "randomized");
     if (found.displayMode) setDisplayMode(found.displayMode);
     if (found.voiceMode) setVoiceMode(found.voiceMode);
 
@@ -568,7 +574,10 @@ export default function MentalMathCompetitionPage() {
       extProf.role === "trainer" ||
       extProf.role === "admin" ||
       authProfile?.role === "trainer" ||
-      authProfile?.role === "admin";
+      authProfile?.role === "admin" ||
+      authRole === "trainer" ||
+      authRole === "admin" ||
+      user?.email?.toLowerCase() === "qatada98@gmail.com";
     let hasUnlimitedAccess =
       authIsSubscribed ||
       subEval.isActive ||
@@ -592,39 +601,17 @@ export default function MentalMathCompetitionPage() {
     if (!hasUnlimitedAccess) {
       if (isGuest) {
         setPaywallReason(
-          "سجّل دخولك بحسابك الرسمي أولاً للحصول على حصتك التجريبية المجانية شهرياً (100 سؤال أو 10 دقائق)، أو اشترك في إحدى باقات المحاكي للوصول المفتوح بلا حدود."
+          "محاكي المسابقة مخصص حصرياً للمشتركين والمدربين المعتمدين — سجّل دخولك بحسابك المشترك أو اشترك الآن لفتح محاكي المسابقة ومولد أوراق التدريب ومؤقت المسابقة بلا حدود!"
         );
         setShowSubPaywallModal(true);
         return;
       }
 
-      const trial = getMonthlyTrialStatus(activeUserId);
-      if (!trial.hasTrialRemaining) {
-        setPaywallReason(
-          `لقد استنفدت حصتك التجريبية المجانية لهذا الشهر (${MONTHLY_FREE_QUESTIONS_LIMIT} سؤال). اشترك الآن في إحدى الباقات لفتح المحاكي بلا حدود (حتى 1000 سؤال في الجلسة)!`
-        );
-        setShowSubPaywallModal(true);
-        return;
-      }
-
-      if (totalQuestionsCount > trial.questionsRemaining) {
-        setPaywallReason(
-          `متبقي لك في حصتك الشهرية المجانية (${trial.questionsRemaining} سؤال فقط من أصل 100 سؤال). قلل عدد الأسئلة إلى ${trial.questionsRemaining} أو اشترك الآن لفتح حتى 1000 سؤال بلا حدود!`
-        );
-        setShowSubPaywallModal(true);
-        return;
-      }
-
-      if (timeMode !== "countdown" || durationMinutes > MONTHLY_FREE_MINUTES_LIMIT) {
-        setPaywallReason(
-          `التجربة المجانية الشهرية تتيح وقتاً بحد أقصى ${MONTHLY_FREE_MINUTES_LIMIT} دقائق. اختر 5 أو 7 أو 10 دقائق، أو اشترك بالباقة الكاملة لفتح الوقت حتى 30 دقيقة والتايمر المفتوح!`
-        );
-        setShowSubPaywallModal(true);
-        return;
-      }
-
-      // Consume questions from the student's monthly free trial
-      consumeMonthlyTrialQuestions(activeUserId, totalQuestionsCount);
+      setPaywallReason(
+        "محاكي المسابقة متاح حصرياً للطلاب المشتركين والمدربين المعتمدين — اشترك الآن لفتح محاكي المسابقة ومولد أوراق التدريب ومؤقت المسابقة معاً بلا حدود!"
+      );
+      setShowSubPaywallModal(true);
+      return;
     }
 
     clearCompetitionTimer();
@@ -1144,6 +1131,17 @@ export default function MentalMathCompetitionPage() {
                     <span>تفاصيل القواعد المقررة في البطولة (للعرض فقط):</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <span
+                      className={`px-3 py-1 rounded-xl border text-xs font-black ${
+                        questionSeedMode === "unified"
+                          ? "bg-indigo-600/40 border-indigo-400/50 text-indigo-100"
+                          : "bg-slate-900/90 border-white/10 text-slate-200"
+                      }`}
+                    >
+                      {questionSeedMode === "unified"
+                        ? "📌 أسئلة موحّدة لجميع المتسابقين"
+                        : "🎲 أسئلة عشوائية بنفس القواعد"}
+                    </span>
                     {ruleGroups.map((g, i) => (
                       <span
                         key={g.id}
@@ -1283,7 +1281,6 @@ export default function MentalMathCompetitionPage() {
                 role: (authProfile?.role as "student" | "trainer" | "admin") || "student",
               });
             const subEval = evaluateSubscription(extProf.subscription);
-            const trial = getMonthlyTrialStatus(activeUserId);
 
             if (
               authIsSubscribed ||
@@ -1291,7 +1288,8 @@ export default function MentalMathCompetitionPage() {
               extProf.role === "trainer" ||
               extProf.role === "admin" ||
               authProfile?.role === "trainer" ||
-              authProfile?.role === "admin"
+              authProfile?.role === "admin" ||
+              user?.email?.toLowerCase() === "qatada98@gmail.com"
             ) {
               const isTrainer = extProf.role === "trainer" || authProfile?.role === "trainer";
               return (
@@ -1300,8 +1298,8 @@ export default function MentalMathCompetitionPage() {
                     <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                     <span>
                       {isTrainer
-                        ? "حساب مدرب معتمد 🎓 — محاكي المسابقة وجميع الميزات مفتوحة لك بلا حدود!"
-                        : `اشتراكك في محاكي المسابقة فعال (${extProf.subscription.planLabel}) — متاح لك حتى 1000 سؤال بلا حدود!`}
+                        ? "حساب مدرب معتمد 🎓 — محاكي المسابقة وجميع الأدوات الاحترافية مفتوحة لك بلا حدود!"
+                        : `اشتراكك في الأدوات الاحترافية فعال (${extProf.subscription.planLabel}) — متاح لك حتى 1000 سؤال بلا حدود!`}
                     </span>
                   </div>
                   {!isTrainer && subEval.daysRemaining > 0 && (
@@ -1317,12 +1315,10 @@ export default function MentalMathCompetitionPage() {
               <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-l from-indigo-950 via-slate-900 to-brand-950 text-white border border-amber-400/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md">
                 <div className="space-y-1">
                   <div className="text-xs sm:text-sm font-black text-amber-300">
-                    {isGuest
-                      ? "🎁 سجّل دخولك بحسابك الرسمي لتحصل شهرياً على تجربة مجانية (100 سؤال أو 10 دقائق)!"
-                      : `🎁 حصتك التجريبية المجانية لهذا الشهر: متبقي لك (${trial.questionsRemaining} من ${MONTHLY_FREE_QUESTIONS_LIMIT} سؤال) وبحد أقصى ${MONTHLY_FREE_MINUTES_LIMIT} دقائق`}
+                    👑 محاكي المسابقة مخصّص للمشتركين والمدربين (باقي أقسام المنصة مجانية 100%!)
                   </div>
                   <p className="text-xs text-slate-300">
-                    باقات الطلاب: شهري 20,000 د.ع | 3 أشهر 45,000 د.ع | 6 أشهر 90,000 د.ع | سنوي 145,000 د.ع (مع المنهج المطبوع +5,000 د.ع)
+                    الاشتراك يفتح لك الأدوات الثلاث: محاكي المسابقة + مولّد أوراق التدريب + مؤقت المسابقة • شهري 20,000 د.ع | 3 أشهر 45,000 د.ع | 6 أشهر 90,000 د.ع | سنوي 145,000 د.ع
                   </p>
                 </div>
                 <button
@@ -2108,6 +2104,7 @@ export default function MentalMathCompetitionPage() {
             answerMode={answerMode}
             choicesCount={choicesCount}
             orderMode={orderMode}
+            questionSeedMode={questionSeedMode}
             displayMode={displayMode}
             voiceMode={voiceMode}
             onCreated={() => setTournamentsRefreshTick((t) => t + 1)}

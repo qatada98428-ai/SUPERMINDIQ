@@ -26,6 +26,9 @@ import {
   Crown,
   ExternalLink,
   UserPlus,
+  Printer,
+  Headphones,
+  Timer,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { getWhatsAppLink } from "@/lib/constants";
@@ -505,7 +508,7 @@ export default function TrainerDashboardPage() {
           <Sparkles className="w-5 h-5 text-amber-500" />
           <span>أدوات المدرب والتدريب الصفي المباشر</span>
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <Link
             href="/mental-arithmetic/learn"
             className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 transition-all flex items-center gap-3 shadow-sm"
@@ -552,12 +555,45 @@ export default function TrainerDashboardPage() {
 
           <Link
             href="/mental-arithmetic/teams-battle"
-            className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-500 transition-all flex items-center gap-3 shadow-sm col-span-2 sm:col-span-1"
+            className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-500 transition-all flex items-center gap-3 shadow-sm"
           >
             <Swords className="w-6 h-6 text-rose-500 shrink-0" />
             <div>
               <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">حلبة الفرق</div>
               <div className="text-[10px] text-rose-600 font-bold">منافسة صفية</div>
+            </div>
+          </Link>
+
+          <Link
+            href="/mental-arithmetic/worksheets"
+            className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 transition-all flex items-center gap-3 shadow-sm"
+          >
+            <Printer className="w-6 h-6 text-cyan-600 shrink-0" />
+            <div>
+              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">أوراق التدريب</div>
+              <div className="text-[10px] text-cyan-600 font-bold">PDF / Word / Excel</div>
+            </div>
+          </Link>
+
+          <Link
+            href="/mental-arithmetic/dictation"
+            className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition-all flex items-center gap-3 shadow-sm"
+          >
+            <Headphones className="w-6 h-6 text-indigo-600 shrink-0" />
+            <div>
+              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">أسئلة السماع</div>
+              <div className="text-[10px] text-indigo-600 font-bold">نطق صوتي + حلول</div>
+            </div>
+          </Link>
+
+          <Link
+            href="/mental-arithmetic/competition-timer"
+            className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition-all flex items-center gap-3 shadow-sm"
+          >
+            <Timer className="w-6 h-6 text-amber-600 shrink-0" />
+            <div>
+              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">مؤقت المسابقة</div>
+              <div className="text-[10px] text-amber-600 font-bold">توقيت + فائزون</div>
             </div>
           </Link>
         </div>

@@ -424,6 +424,17 @@ export default function CompetitionsHubPage() {
                 </span>
               </button>
 
+              {(role === "admin" || role === "trainer") && (
+                <Link
+                  href="/mental-arithmetic/competition-timer"
+                  onClick={() => playFx("pop")}
+                  className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-black inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Clock className="w-4 h-4" />
+                  <span>⏱️ مؤقت المسابقة المباشر والترتيب</span>
+                </Link>
+              )}
+
               {role === "admin" && (
                 <Link
                   href="/admin?tab=competitions"

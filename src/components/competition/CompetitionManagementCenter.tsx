@@ -41,6 +41,7 @@ import {
 } from "@/lib/platform-store";
 import AdminCompetitionCreatorModal from "@/components/admin/AdminCompetitionCreatorModal";
 import StudentResultDetailModal from "@/components/competition/StudentResultDetailModal";
+import CompetitionResultsReportModal from "@/components/competition/CompetitionResultsReportModal";
 
 interface CompetitionManagementCenterProps {
   mode: "admin" | "trainer";
@@ -80,6 +81,7 @@ export default function CompetitionManagementCenter({
     title: string;
     rank: number;
   } | null>(null);
+  const [reportAssignment, setReportAssignment] = useState<PlatformAssignment | null>(null);
 
   // Toast feedback
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -533,6 +535,17 @@ export default function CompetitionManagementCenter({
                         ? `🔘 ${item.choicesCount} اختيارات`
                         : "✍️ كتابة الجواب"}
                     </span>
+                    <span
+                      className={`px-2.5 py-1 rounded-lg font-black ${
+                        item.questionSeedMode === "unified"
+                          ? "bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+                      }`}
+                    >
+                      {item.questionSeedMode === "unified"
+                        ? "📌 أسئلة موحّدة للجميع"
+                        : "🎲 عشوائية بنفس القواعد"}
+                    </span>
                     <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
                       {formatTargetBadge(item)}
                     </span>
@@ -650,8 +663,16 @@ export default function CompetitionManagementCenter({
                   {/* Student Results Leaderboard */}
                   {item.submissions && item.submissions.length > 0 ? (
                     <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-black text-amber-600">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-amber-600">
                         <span>🥇 نتائج الطلاب المشاركين ({item.submissions.length}):</span>
+                        <button
+                          type="button"
+                          onClick={() => setReportAssignment(item)}
+                          className="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] inline-flex items-center gap-1 shadow-xs"
+                        >
+                          <Trophy className="w-3.5 h-3.5" />
+                          <span>حساب الفائزين وتصدير PDF / Excel</span>
+                        </button>
                       </div>
                       <div className="space-y-1.5 max-h-48 overflow-y-auto">
                         {item.submissions.map((sub, idx) => {
@@ -812,6 +833,16 @@ export default function CompetitionManagementCenter({
         assignmentTitle={selectedDetail?.title}
         rank={selectedDetail?.rank}
         onClose={() => setSelectedDetail(null)}
+      />
+
+      {/* Winners Podium & Excel / A4 PDF Export Modal */}
+      <CompetitionResultsReportModal
+        open={reportAssignment !== null}
+        onClose={() => setReportAssignment(null)}
+        title={reportAssignment?.title || ""}
+        totalQuestions={reportAssignment?.questionsCount || 20}
+        submissions={reportAssignment?.submissions || []}
+        questionSeedMode={reportAssignment?.questionSeedMode}
       />
     </div>
   );

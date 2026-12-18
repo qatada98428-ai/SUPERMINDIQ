@@ -90,6 +90,15 @@ export default function Footer() {
               <Link href="/mental-arithmetic/competition" className="hover:text-amber-400 transition-colors text-amber-300 font-bold">
                 محاكي المسابقات 🏅
               </Link>
+              <Link href="/mental-arithmetic/worksheets" className="hover:text-cyan-400 transition-colors">
+                مولد أوراق التدريب 📄
+              </Link>
+              <Link href="/mental-arithmetic/dictation" className="hover:text-indigo-400 transition-colors">
+                مولد أسئلة السماع 🎧
+              </Link>
+              <Link href="/mental-arithmetic/competition-timer" className="hover:text-amber-400 transition-colors">
+                مؤقت المسابقة ⏱️
+              </Link>
               <Link href="/mental-arithmetic/flash-anzan" className="hover:text-brand-400 transition-colors">
                 فلاش أنزان
               </Link>

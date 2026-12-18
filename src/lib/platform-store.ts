@@ -205,6 +205,7 @@ export interface PlatformAssignment {
   displayMode?: "sheet" | "focus";
   voiceMode?: "arabic" | "english" | "off";
   orderMode?: "sequential" | "shuffled";
+  questionSeedMode?: "unified" | "randomized";
   ruleGroups?: AssignmentRuleGroup[];
   notifyStudents?: boolean;
   flashSpeedSeconds?: number;
@@ -1358,6 +1359,9 @@ export function buildShareableAssignmentPath(assignment: PlatformAssignment): st
   if (assignment.orderMode) {
     sp.set("ord", assignment.orderMode);
   }
+  if (assignment.questionSeedMode) {
+    sp.set("qsm", assignment.questionSeedMode === "unified" ? "u" : "r");
+  }
   if (assignment.displayMode) {
     sp.set("disp", assignment.displayMode);
   }
@@ -1410,6 +1414,9 @@ export function parseAssignmentFromSearchParams(
       : 4;
   const timeMode = (params.get("tm") as PlatformAssignment["timeMode"]) || "countdown";
   const orderMode = (params.get("ord") as PlatformAssignment["orderMode"]) || "sequential";
+  const rawSeedMode = params.get("qsm");
+  const questionSeedMode: PlatformAssignment["questionSeedMode"] =
+    rawSeedMode === "u" ? "unified" : "randomized";
   const displayMode = (params.get("disp") as PlatformAssignment["displayMode"]) || "focus";
   const voiceMode = (params.get("vc") as PlatformAssignment["voiceMode"]) || "arabic";
   const creatorName = params.get("by") || "الأستاذ قتادة كريم";
@@ -1440,6 +1447,7 @@ export function parseAssignmentFromSearchParams(
     displayMode,
     voiceMode,
     orderMode,
+    questionSeedMode,
     ruleGroups: parsedGroups,
     notifyStudents: false,
     dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -1741,7 +1749,8 @@ export async function syncAllAssignmentsSubmissionsFromCloud(options?: {
             }
             existingSubs.sort((a, b) => {
               if (b.correctAnswers !== a.correctAnswers) return b.correctAnswers - a.correctAnswers;
-              return a.durationSeconds - b.durationSeconds;
+              if (a.durationSeconds !== b.durationSeconds) return a.durationSeconds - b.durationSeconds;
+              return (a.wrongAnswers ?? 0) - (b.wrongAnswers ?? 0);
             });
             list[idx].submissions = existingSubs;
           }
@@ -2697,20 +2706,29 @@ export interface FeatureAccessDecision {
 /**
  * فحص صلاحيات الأقسام والفعاليات داخل المنصة بدقة:
  * - المدرب والمدير: كل شيء متاح 100% بدون أي قيد أو طلب اشتراك.
- * - الطالب المشترك: كل شيء متاح 100%.
+ * - الطالب المشترك الفعّال: كل شيء متاح 100%.
  * - الحساب المجاني / الزائر:
- *     - محاكي المسابقة: متاح مرة واحدة كل شهر لمدة 10 دقائق أو 100 سؤال.
- *     - تحدي البالونات: مقفل تماماً ومخصص للمشتركين والمدربين فقط.
+ *     - جميع أقسام وأدوات المنصة مجانية 100% (السوروبان، فلاش أنزان، مولد أسئلة السماع، البالونات، تحدي الفرق، القدرات العقلية...).
+ *     - الأدوات المدفوعة حصرياً للمشتركين والمدربين: محاكي المسابقة، مولد أوراق التدريب، ومؤقت المسابقة.
  */
 export function checkFeatureAccess(params: {
   role?: string;
   subscriptionStatus?: SubscriptionStatus;
   subscription?: SubscriptionInfo;
   isSubscribed?: boolean;
-  feature: "competition" | "balloon" | "teams_battle" | "flash_anzan" | "abacus" | "homework";
+  feature:
+    | "competition"
+    | "worksheets"
+    | "competition_timer"
+    | "balloon"
+    | "teams_battle"
+    | "flash_anzan"
+    | "abacus"
+    | "homework"
+    | "dictation";
   userId?: string;
 }): FeatureAccessDecision {
-  const { role, subscriptionStatus, subscription, isSubscribed, feature, userId } = params;
+  const { role, subscriptionStatus, subscription, isSubscribed, feature } = params;
 
   // 1. المدرب والمدير: وصول كامل بلا حدود ولا يطلب منه أي اشتراك آخر
   if (role === "trainer" || role === "admin") {
@@ -2726,41 +2744,38 @@ export function checkFeatureAccess(params: {
     return { allowed: true, reason: "pro_student_unlimited" };
   }
 
-  // 3. الحساب المجاني / الزائر
-  if (feature === "balloon") {
+  // 3. الأدوات الثلاث المدفوعة حصراً للمشتركين والمدربين:
+  if (feature === "competition") {
     return {
       allowed: false,
       isLocked: true,
       reason: "locked_feature",
-      message: "تحدي البالونات الذكية مخصص حصرياً للطلاب المشتركين والمدربين المعتمدين 🎈",
+      message:
+        "محاكي المسابقة متاح حصرياً للمشتركين والمدربين المعتمدين — اشترك الآن لفتح محاكي المسابقة ومولد أوراق التدريب ومؤقت المسابقة بلا حدود!",
     };
   }
 
-  if (feature === "competition") {
-    if (!userId) {
-      return {
-        allowed: true,
-        reason: "free_trial_available",
-        message: "تجربة شهرية مجانية (10 دقائق أو 100 سؤال كحد أقصى).",
-      };
-    }
-    const trial = getMonthlyTrialStatus(userId);
-    if (!trial.hasTrialRemaining) {
-      return {
-        allowed: false,
-        isLocked: true,
-        reason: "free_trial_exhausted",
-        message:
-          "لقد استنفدت جلستك التجريبية المجانية لهذا الشهر (100 سؤال أو 10 دقائق). اشترك الآن لتكرار المسابقة والمنافسة بلا حدود!",
-      };
-    }
+  if (feature === "worksheets") {
     return {
-      allowed: true,
-      reason: "free_trial_available",
-      message: `متبقي من جلستك المجانية لهذا الشهر: ${trial.questionsRemaining} سؤالاً (حد أقصى ${trial.maxMinutesAllowed} دقائق).`,
+      allowed: false,
+      isLocked: true,
+      reason: "locked_feature",
+      message:
+        "مولّد أوراق التدريب الاحترافية (PDF / Word / Excel) متاح حصرياً للمشتركين والمدربين المعتمدين.",
     };
   }
 
+  if (feature === "competition_timer") {
+    return {
+      allowed: false,
+      isLocked: true,
+      reason: "locked_feature",
+      message:
+        "مؤقت المسابقة المباشر وحاسبة الفائزين متاح حصرياً للمشتركين والمدربين المعتمدين.",
+    };
+  }
+
+  // 4. باقي أقسام وأدوات المنصة بالكامل (بما فيها البالونات ومولد السماع وفلاش أنزان): مجانية 100%
   return { allowed: true };
 }
 

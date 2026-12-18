@@ -95,6 +95,7 @@ export default function AdminCompetitionCreatorModal({
   const [answerMode, setAnswerMode] = useState<"typing" | "choices">("typing");
   const [choicesCount, setChoicesCount] = useState<2 | 3 | 4 | 5>(4);
   const [orderMode, setOrderMode] = useState<"sequential" | "shuffled">("sequential");
+  const [questionSeedMode, setQuestionSeedMode] = useState<"unified" | "randomized">("randomized");
   const [displayMode, setDisplayMode] = useState<"focus" | "sheet">("focus");
   const [voiceMode, setVoiceMode] = useState<"arabic" | "english" | "off">("arabic");
 
@@ -137,6 +138,9 @@ export default function AdminCompetitionCreatorModal({
       setAnswerMode(editingAssignment.answerMode || "typing");
       setChoicesCount(editingAssignment.choicesCount || 4);
       setOrderMode(editingAssignment.orderMode || "sequential");
+      setQuestionSeedMode(
+        editingAssignment.questionSeedMode === "unified" ? "unified" : "randomized"
+      );
       setDisplayMode(editingAssignment.displayMode || "focus");
       setVoiceMode(editingAssignment.voiceMode || "arabic");
       if (editingAssignment.ruleGroups && editingAssignment.ruleGroups.length > 0) {
@@ -176,6 +180,7 @@ export default function AdminCompetitionCreatorModal({
       setAnswerMode("typing");
       setChoicesCount(4);
       setOrderMode("sequential");
+      setQuestionSeedMode("randomized");
       setDisplayMode("focus");
       setVoiceMode("arabic");
       setRuleGroups([{ ...DEFAULT_RULE_GROUP, id: `g-${Date.now()}` }]);
@@ -352,6 +357,7 @@ export default function AdminCompetitionCreatorModal({
       displayMode,
       voiceMode,
       orderMode,
+      questionSeedMode,
       ruleGroups: ruleGroups.map((g) => ({
         ...g,
         targetRules: [...g.targetRules],
@@ -982,6 +988,44 @@ export default function AdminCompetitionCreatorModal({
                   <option value="english">🔊 English</option>
                   <option value="off">🔇 بدون صوت</option>
                 </select>
+              </div>
+            </div>
+
+            {/* 3.5 Distribution Mode (Unified for all vs Randomized per student) */}
+            <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5 text-xs">
+              <div className="font-black text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
+                <Shuffle className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <span>توزيع أسئلة المسابقة للمتسابقين:</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setQuestionSeedMode("unified")}
+                  className={`p-3 rounded-xl border text-right transition-all ${
+                    questionSeedMode === "unified"
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                  }`}
+                >
+                  <div className="font-black">📌 أسئلة موحّدة لجميع المشاركين</div>
+                  <div className="text-[10px] opacity-85 mt-0.5">
+                    يحلّ جميع المتسابقين نفس الأرقام والأسئلة بالضبط للمقارنة العادلة.
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuestionSeedMode("randomized")}
+                  className={`p-3 rounded-xl border text-right transition-all ${
+                    questionSeedMode === "randomized"
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                  }`}
+                >
+                  <div className="font-black">🎲 عشوائية لكل متسابق (بنفس القواعد)</div>
+                  <div className="text-[10px] opacity-85 mt-0.5">
+                    توليد أرقام مختلفة لكل طالب تلقائياً مع الالتزام بنفس القواعد والمراتب.
+                  </div>
+                </button>
               </div>
             </div>
 

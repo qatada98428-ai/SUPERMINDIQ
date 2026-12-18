@@ -57,6 +57,26 @@ export interface FlashAnzanConfig {
   targetRule?: number; // Legacy single rule: e.g. 1
   targetRules?: number[]; // Multi-rule selection: e.g. [1, 2] or [1, 2, 3]
   numeralSystem: "western" | "arabic";
+  rng?: () => number; // Optional deterministic PRNG for unified competition questions
+}
+
+/**
+ * Creates a deterministic Mulberry32 PRNG seeded by any string (e.g. assignmentId)
+ * so unified competitions generate identical questions & numbers across all devices.
+ */
+export function createSeededRng(seedInput: string): () => number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedInput.length; i++) {
+    h ^= seedInput.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let state = h >>> 0 || 1;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**
@@ -231,7 +251,8 @@ export function isFriendsOf10Subtraction(current: number, sub: number, targetFri
 function generateStrictSimpleSeries(
   termsCount: number,
   digitsCount: number,
-  allowSubtraction: boolean
+  allowSubtraction: boolean,
+  rand: () => number = Math.random
 ): number[] {
   const safeStartDigits = [1, 2, 3, 5, 6, 7];
 
@@ -240,7 +261,7 @@ function generateStrictSimpleSeries(
     let startNum = 0;
     for (let d = 0; d < digitsCount; d++) {
       const place = Math.pow(10, d);
-      const digit = safeStartDigits[Math.floor(Math.random() * safeStartDigits.length)];
+      const digit = safeStartDigits[Math.floor(rand() * safeStartDigits.length)];
       startNum += digit * place;
     }
 
@@ -276,7 +297,7 @@ function generateStrictSimpleSeries(
           let moveVal = 0;
           for (let d = 0; d < digitsCount; d++) {
             const choices = addDigitsPerRod[d];
-            const picked = choices[Math.floor(Math.random() * choices.length)];
+            const picked = choices[Math.floor(rand() * choices.length)];
             moveVal += picked * Math.pow(10, d);
           }
           if (moveVal > 0) possibleMoves.push(moveVal);
@@ -309,7 +330,7 @@ function generateStrictSimpleSeries(
             let moveVal = 0;
             for (let d = 0; d < digitsCount; d++) {
               const choices = subDigitsPerRod[d];
-              const picked = choices[Math.floor(Math.random() * choices.length)];
+              const picked = choices[Math.floor(rand() * choices.length)];
               moveVal += picked * Math.pow(10, d);
             }
             if (moveVal > 0 && running - moveVal >= 0) {
@@ -329,7 +350,7 @@ function generateStrictSimpleSeries(
         break;
       }
 
-      const chosen = filteredMoves[Math.floor(Math.random() * filteredMoves.length)];
+      const chosen = filteredMoves[Math.floor(rand() * filteredMoves.length)];
       series.push(chosen);
       running += chosen;
     }
@@ -359,11 +380,12 @@ function generateStrictSimpleSeries(
 }
 
 export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
-  const { termsCount, digitsCount, allowSubtraction, level, targetRules, targetRule } = config;
+  const { termsCount, digitsCount, allowSubtraction, level, targetRules, targetRule, rng } = config;
+  const rand = rng || Math.random;
 
   // 1. Strict Simple Level
   if (level === "simple") {
-    return generateStrictSimpleSeries(termsCount, digitsCount, allowSubtraction);
+    return generateStrictSimpleSeries(termsCount, digitsCount, allowSubtraction, rand);
   }
 
   let activeRules: number[] = [];
@@ -391,33 +413,33 @@ export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
     if (level === "complex_5" && activeRules.length > 0) {
       const validRules = activeRules.filter((r) => r >= 1 && r <= 4);
       const rulesToUse = validRules.length > 0 ? validRules : [1, 2, 3, 4];
-      const r = rulesToUse[Math.floor(Math.random() * rulesToUse.length)];
-      const wantSub = allowSubtraction && Math.random() < 0.45;
+      const r = rulesToUse[Math.floor(rand() * rulesToUse.length)];
+      const wantSub = allowSubtraction && rand() < 0.45;
       if (wantSub) {
         const validUnits: number[] = [];
         for (let u = 5; u <= 5 + r - 1; u++) validUnits.push(u);
-        startNum = validUnits[Math.floor(Math.random() * validUnits.length)];
+        startNum = validUnits[Math.floor(rand() * validUnits.length)];
       } else {
         const validUnits: number[] = [];
         for (let u = 5 - r; u <= 4; u++) validUnits.push(u);
-        startNum = validUnits[Math.floor(Math.random() * validUnits.length)];
+        startNum = validUnits[Math.floor(rand() * validUnits.length)];
       }
     } else if ((level === "complex_10" || level === "mixed") && activeRules.length > 0) {
-      const r = activeRules[Math.floor(Math.random() * activeRules.length)];
-      const wantSub = allowSubtraction && Math.random() < 0.4;
+      const r = activeRules[Math.floor(rand() * activeRules.length)];
+      const wantSub = allowSubtraction && rand() < 0.4;
       if (wantSub) {
-        startNum = 10 + Math.floor(Math.random() * Math.max(1, r));
+        startNum = 10 + Math.floor(rand() * Math.max(1, r));
       } else {
-        startNum = 10 - r + Math.floor(Math.random() * r);
+        startNum = 10 - r + Math.floor(rand() * r);
       }
     } else {
-      startNum = Math.floor(Math.random() * (max - min + 1)) + min;
+      startNum = Math.floor(rand() * (max - min + 1)) + min;
     }
 
     if (digitsCount > 1 && startNum < min) {
       let higherPart = 0;
       for (let d = 1; d < digitsCount; d++) {
-        const digit = Math.floor(Math.random() * 4) + 1; // 1..4 on higher rods so room to add
+        const digit = Math.floor(rand() * 4) + 1; // 1..4 on higher rods so room to add
         higherPart += digit * Math.pow(10, d);
       }
       startNum = (startNum % 10) + higherPart;
@@ -471,7 +493,7 @@ export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
             if (isNeg && isSimpleSubtraction(currDigit, hd)) validDigits.push(hd);
           }
           const picked = validDigits.length > 0
-            ? validDigits[Math.floor(Math.random() * validDigits.length)]
+            ? validDigits[Math.floor(rand() * validDigits.length)]
             : 1;
           higherMove += picked * Math.pow(10, d);
         }
@@ -483,8 +505,8 @@ export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
       };
 
       // Execute target rule move if available
-      if (targetCandidates.length > 0 && (targetRuleAppliedCount === 0 || Math.random() < 0.65)) {
-        const picked = targetCandidates[Math.floor(Math.random() * targetCandidates.length)];
+      if (targetCandidates.length > 0 && (targetRuleAppliedCount === 0 || rand() < 0.65)) {
+        const picked = targetCandidates[Math.floor(rand() * targetCandidates.length)];
         const fullVal = attachHigherDigits(picked.val);
         if (fullVal !== null) {
           series.push(fullVal);
@@ -499,7 +521,7 @@ export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
       if (level === "complex_5") {
         const rules5 = activeRules.filter((r) => r >= 1 && r <= 4);
         const list = rules5.length > 0 ? rules5 : [1, 2, 3, 4];
-        const targetR = list[Math.floor(Math.random() * list.length)];
+        const targetR = list[Math.floor(rand() * list.length)];
         const desiredUnits: number[] = [];
         for (let du = 5 - targetR; du <= 4; du++) desiredUnits.push(du);
 
@@ -516,7 +538,7 @@ export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
           }
         }
       } else if (level === "complex_10" || level === "mixed") {
-        const targetR = activeRules[Math.floor(Math.random() * activeRules.length)] || 5;
+        const targetR = activeRules[Math.floor(rand() * activeRules.length)] || 5;
         const desiredUnits: number[] = [];
         for (let du = 10 - targetR; du <= 9; du++) desiredUnits.push(du);
 
@@ -541,7 +563,7 @@ export function generateFlashAnzanSeries(config: FlashAnzanConfig): number[] {
       }
 
       if (bridgeMoves.length > 0) {
-        const rawMove = bridgeMoves[Math.floor(Math.random() * bridgeMoves.length)];
+        const rawMove = bridgeMoves[Math.floor(rand() * bridgeMoves.length)];
         const finalMove = level === "general" ? rawMove : attachHigherDigits(rawMove);
         if (finalMove !== null && runningTotal + finalMove >= 0) {
           series.push(finalMove);
@@ -673,16 +695,26 @@ export function shouldUseCloudSpeech(
 ): { useCloud: boolean; gender: VoiceGender } {
   const uri = langMode === "arabic" ? prefs.voiceUriAr : prefs.voiceUriEn;
   const detectGender = (): VoiceGender => {
-    if (uri === CLOUD_VOICE_MALE_2_URI || uri.includes("male_2") || uri.includes("tarik")) {
+    const low = uri.toLowerCase();
+    if (
+      uri === CLOUD_VOICE_FEMALE_URI ||
+      low.includes("female") ||
+      uri.includes("أنثى") ||
+      low.includes("zariyah") ||
+      low.includes("jenny")
+    ) {
+      return "female";
+    }
+    if (uri === CLOUD_VOICE_MALE_2_URI || low.includes("male_2") || low.includes("tarik")) {
       return "male_2";
     }
     if (
       uri === CLOUD_VOICE_MALE_URI ||
-      uri.toLowerCase().includes("male") ||
+      low.includes("male") ||
       uri.includes("ذكر") ||
-      uri.includes("hamed") ||
-      uri.includes("shakir") ||
-      uri.includes("naayf")
+      low.includes("hamed") ||
+      low.includes("shakir") ||
+      low.includes("naayf")
     ) {
       return "male";
     }

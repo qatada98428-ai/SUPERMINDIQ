@@ -561,3 +561,89 @@ body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+/* ==========================================================================
+   A4 Printable Worksheet Studio Styles (PDF Export via Browser Print)
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body,
+  main,
+  main > div {
+    display: block !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body:has(.worksheet-print-only-portal) > *:not(.worksheet-print-only-portal) {
+    display: none !important;
+  }
+
+  .worksheet-print-only-portal {
+    display: block !important;
+  }
+
+  body:has(#worksheet-print-root):not(:has(.worksheet-print-only-portal)) > *:not(main),
+  nav,
+  header,
+  footer:not(.worksheet-a4-footer),
+  .no-print,
+  .fixed {
+    display: none !important;
+  }
+
+  .worksheet-print-shell,
+  .worksheet-print-grid,
+  .worksheet-print-section,
+  #worksheet-print-root {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+
+  #worksheet-print-root > .worksheet-print-page {
+    width: 210mm !important;
+    height: 294mm !important;
+    min-height: 294mm !important;
+    max-height: 294mm !important;
+    margin: 0 auto !important;
+    padding: 8mm !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  #worksheet-print-root > .worksheet-print-page + .worksheet-print-page {
+    margin-top: 0 !important;
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
+  .worksheet-a4-footer {
+    display: flex !important;
+  }
+}

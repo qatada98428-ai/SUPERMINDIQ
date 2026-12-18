@@ -13,13 +13,13 @@ export interface FutureFeatureGateRule {
   moduleId: string;
   labelAr: string;
   labelEn: string;
-  currentMode: "open_free";
+  currentMode: "open_free" | "subscription_required";
   plannedModeAfterReview: "subscription_required" | "remain_free";
   adminEnabledOverride: boolean;
 }
 
 export const COMMERCIAL_GOVERNANCE_CONFIG = {
-  /** Global master switch — MUST stay false until Admin explicitly approves activation */
+  /** Global master switch for general modules — only the 3 explicit Pro tools require subscription */
   PAYWALL_ENFORCEMENT_ENABLED: false,
   /** Scheduled review date (never auto-locks modules by date alone) */
   PLANNED_REVIEW_DATE: "2027-01-01",
@@ -36,10 +36,10 @@ export const COMMERCIAL_GOVERNANCE_CONFIG = {
 export const FUTURE_FEATURE_GATES: readonly FutureFeatureGateRule[] = [
   {
     moduleId: "mental_arithmetic_core",
-    labelAr: "قسم الحساب الذهني والسوروبان",
-    labelEn: "Mental Arithmetic & Soroban",
+    labelAr: "قسم الحساب الذهني والسوروبان (التعليم، العداد، فلاش أنزان، البالونات، تحدي الفرق)",
+    labelEn: "Mental Arithmetic & Soroban Core",
     currentMode: "open_free",
-    plannedModeAfterReview: "subscription_required",
+    plannedModeAfterReview: "remain_free",
     adminEnabledOverride: false,
   },
   {
@@ -55,15 +55,15 @@ export const FUTURE_FEATURE_GATES: readonly FutureFeatureGateRule[] = [
     labelAr: "القدرات العقلية والكانجارو (المستويات 1–6)",
     labelEn: "Cognitive Abilities & Kangaroo",
     currentMode: "open_free",
-    plannedModeAfterReview: "subscription_required",
+    plannedModeAfterReview: "remain_free",
     adminEnabledOverride: false,
   },
   {
     moduleId: "mind_games_suite",
-    labelAr: "ألعاب الذكاء (الشطرنج، روبيك، السودوكو، الذاكرة)",
+    labelAr: "ألعاب الذكاء (الشطرنج، السودوكو، الذاكرة والتركيز)",
     labelEn: "Mind Games Suite",
     currentMode: "open_free",
-    plannedModeAfterReview: "subscription_required",
+    plannedModeAfterReview: "remain_free",
     adminEnabledOverride: false,
   },
   {
@@ -73,6 +73,38 @@ export const FUTURE_FEATURE_GATES: readonly FutureFeatureGateRule[] = [
     currentMode: "open_free",
     plannedModeAfterReview: "remain_free",
     adminEnabledOverride: false,
+  },
+  {
+    moduleId: "dictation_audio_generator",
+    labelAr: "مولد أسئلة السماع الصوتي الاحترافي",
+    labelEn: "Audio Dictation Question Generator",
+    currentMode: "open_free",
+    plannedModeAfterReview: "remain_free",
+    adminEnabledOverride: false,
+  },
+  {
+    moduleId: "competition_simulator",
+    labelAr: "محاكي المسابقة الرسمي",
+    labelEn: "Official Competition Simulator",
+    currentMode: "subscription_required",
+    plannedModeAfterReview: "subscription_required",
+    adminEnabledOverride: true,
+  },
+  {
+    moduleId: "training_worksheets_generator",
+    labelAr: "مولد أوراق التدريب الاحترافية (PDF / Word / Excel)",
+    labelEn: "Printable Training Worksheet Studio",
+    currentMode: "subscription_required",
+    plannedModeAfterReview: "subscription_required",
+    adminEnabledOverride: true,
+  },
+  {
+    moduleId: "competition_live_timer",
+    labelAr: "مؤقت المسابقة المباشر وحاسبة الفائزين",
+    labelEn: "Live Competition Timer & Winners Ranking",
+    currentMode: "subscription_required",
+    plannedModeAfterReview: "subscription_required",
+    adminEnabledOverride: true,
   },
 ] as const;
 

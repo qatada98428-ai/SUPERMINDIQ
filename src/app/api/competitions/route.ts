@@ -55,6 +55,8 @@ function mapPlatformAssignmentRow(row: Record<string, unknown>): PlatformAssignm
     displayMode: (cfg.displayMode as PlatformAssignment["displayMode"]) || "focus",
     voiceMode: (cfg.voiceMode as PlatformAssignment["voiceMode"]) || "arabic",
     orderMode: (cfg.orderMode as PlatformAssignment["orderMode"]) || "sequential",
+    questionSeedMode:
+      cfg.questionSeedMode === "unified" ? "unified" : "randomized",
     ruleGroups: Array.isArray(cfg.ruleGroups)
       ? (cfg.ruleGroups as AssignmentRuleGroup[])
       : undefined,
@@ -258,6 +260,7 @@ async function upsertCloudCompetition(
         displayMode: assignment.displayMode || "focus",
         voiceMode: assignment.voiceMode || "arabic",
         orderMode: assignment.orderMode || "sequential",
+        questionSeedMode: assignment.questionSeedMode || "randomized",
         ruleGroups: assignment.ruleGroups || [],
       },
       is_active: assignment.isActive,
