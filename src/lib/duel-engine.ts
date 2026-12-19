@@ -51,6 +51,13 @@ export interface DuelSettings {
   choicesCount: DuelChoicesCount;
   hostCharacterId?: string;
   guestCharacterId?: string;
+  // Optional Tug-of-War shared extensions (keeps single unified settings model)
+  gameType?: "duel" | "tug_of_war";
+  teamSize?: number; // 1..5 members per team
+  pullStrength?: number; // 8..35% per pull
+  tieRule?: "speed_advantage" | "both_points_no_move";
+  team1Name?: string;
+  team2Name?: string;
 }
 
 export interface DuelTerm {
@@ -260,6 +267,12 @@ export function sanitizeDuelSettings(raw?: Partial<DuelSettings> | null): DuelSe
     choicesCount,
     hostCharacterId: typeof d.hostCharacterId === "string" ? d.hostCharacterId : "raed",
     guestCharacterId: typeof d.guestCharacterId === "string" ? d.guestCharacterId : "sara",
+    gameType: d.gameType === "tug_of_war" ? "tug_of_war" : "duel",
+    teamSize: Math.max(1, Math.min(5, Math.floor(Number(d.teamSize) || 3))),
+    pullStrength: Math.max(8, Math.min(35, Math.floor(Number(d.pullStrength) || 18))),
+    tieRule: d.tieRule === "both_points_no_move" ? "both_points_no_move" : "speed_advantage",
+    team1Name: typeof d.team1Name === "string" ? d.team1Name.slice(0, 40) : undefined,
+    team2Name: typeof d.team2Name === "string" ? d.team2Name.slice(0, 40) : undefined,
   };
 }
 

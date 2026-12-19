@@ -15,6 +15,7 @@ import {
   sanitizeDuelSettings,
   toClientProblems,
 } from "@/lib/duel-engine";
+import { computeTugRopeSnapshot } from "@/lib/tug-of-war-engine";
 
 export interface DuelMatchInternal {
   id: string;
@@ -643,6 +644,23 @@ export async function resolveProblemAndAdvance(
 
   // Brief 2.2s pause between problems so both players see the round feedback before next countdown
   const nextStartIso = new Date(Date.now() + 2200).toISOString();
+
+  // Tug-of-War Early Victory Check: If rope reaches ±100 win zone, crown winner immediately on server!
+  if (match.settings.gameType === "tug_of_war") {
+    const tugSnap = computeTugRopeSnapshot({
+      answers: match.answers,
+      team1Id: match.hostId,
+      team2Id: match.guestId,
+      pullStrength: match.settings.pullStrength ?? 18,
+      tieRule: match.settings.tieRule ?? "speed_advantage",
+    });
+    if (Math.abs(tugSnap.ropePosition) >= 100) {
+      match.status = "completed";
+      match.winnerId = tugSnap.ropePosition >= 100 ? match.hostId : match.guestId;
+      await recordCompletedDuelToTrainingSessions(db, match);
+      return persistMatchUpdate(db, match, storage);
+    }
+  }
 
   // Case A: We are in a Tiebreaker Round!
   if (match.isTiebreaker) {

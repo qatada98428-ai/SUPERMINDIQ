@@ -41,7 +41,8 @@ export type ClayIconName =
   | "ai"
   | "duel"
   | "headphones"
-  | "timer";
+  | "timer"
+  | "tug";
 
 export type ClayBadgeTone =
   | "lavender"
@@ -1024,6 +1025,32 @@ export default function ClayIcon({
             <circle cx="32" cy="36" r="15" fill={`url(#${uid}-tmFace)`} />
             <path d="M32 25v11l7 5" stroke="#B45309" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx="32" cy="36" r="2.8" fill="#E11D48" />
+          </svg>
+        );
+
+      case "tug":
+        return (
+          <svg viewBox="0 0 64 64" className={sz.svg} fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id={`${uid}-rope`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#F59E0B" />
+                <stop offset="50%" stopColor="#FDE047" />
+                <stop offset="100%" stopColor="#D97706" />
+              </linearGradient>
+              <linearGradient id={`${uid}-rib`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FB7185" />
+                <stop offset="100%" stopColor="#E11D48" />
+              </linearGradient>
+            </defs>
+            {/* Braided Tug Rope */}
+            <rect x="6" y="27" width="52" height="10" rx="5" fill={`url(#${uid}-rope)`} stroke="#92400E" strokeWidth="1.4" />
+            <path d="M14 28l4 8M22 28l4 8M38 28l4 8M46 28l4 8" stroke="#B45309" strokeWidth="2.2" strokeLinecap="round" />
+            {/* Center Ribbon Knot */}
+            <rect x="28" y="24" width="8" height="16" rx="3" fill={`url(#${uid}-rib)`} />
+            <path d="M29 39l-4 11 7-4 7 4-4-11z" fill={`url(#${uid}-rib)`} />
+            {/* Left & Right Pull Arrows */}
+            <path d="M15 16l-6 5 6 5" stroke="#10B981" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M49 16l6 5-6 5" stroke="#6366F1" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         );
 

@@ -47,6 +47,7 @@ export default function DuelResultsView({
   onNewDuel,
   onBackToLobby,
 }: DuelResultsViewProps) {
+  const isTug = match.settings.gameType === "tug_of_war";
   const hostChar = getDuelCharacterById(hostCharacterId || match.settings.hostCharacterId || "raed");
   const guestChar = getDuelCharacterById(guestCharacterId || match.settings.guestCharacterId || "sara");
   const hostWon = match.winnerId === match.host.id;
@@ -79,7 +80,11 @@ export default function DuelResultsView({
         <div className="relative z-10 space-y-3">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-xs text-xs font-black">
             <Sparkles className="w-4 h-4 text-amber-200" />
-            <span>🏆 VICTORY — نتائج مبارزة العباقرة SUPER MIND DUEL</span>
+            <span>
+              {isTug
+                ? "🏆 CHAMPIONS — نتائج مسابقة شد الحبل SUPER MIND TUG OF WAR"
+                : "🏆 VICTORY — نتائج مبارزة العباقرة SUPER MIND DUEL"}
+            </span>
           </div>
 
           {/* Animated Confetti Sparkles */}
@@ -116,7 +121,13 @@ export default function DuelResultsView({
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-black">
-            {iAmWinner ? "VICTORY! ألف مبروك أنت البطل 🏆" : "VICTORY! انتهت المبارزة بأداء رائع 👏"}
+            {isTug
+              ? iAmWinner
+                ? "CHAMPIONS! فريقك بطل شد الحبل 🏆"
+                : "CHAMPIONS! انتهت مسابقة شد الحبل 👏"
+              : iAmWinner
+              ? "VICTORY! ألف مبروك أنت البطل 🏆"
+              : "VICTORY! انتهت المبارزة بأداء رائع 👏"}
           </h1>
 
           {winnerPlayer && (
@@ -342,7 +353,7 @@ export default function DuelResultsView({
           className="px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 flex items-center gap-2 transition-all"
         >
           <Swords className="w-4 h-4" />
-          <span>مبارزة جديدة ⚔️</span>
+          <span>{isTug ? "مسابقة شد حبل جديدة 🪢" : "مبارزة جديدة ⚔️"}</span>
         </button>
         <button
           type="button"
@@ -350,7 +361,7 @@ export default function DuelResultsView({
           className="px-6 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-black text-sm flex items-center gap-2 transition-all"
         >
           <ArrowRight className="w-4 h-4" />
-          <span>العودة إلى ساحة المبارزات</span>
+          <span>{isTug ? "العودة إلى ساحة شد الحبل" : "العودة إلى ساحة المبارزات"}</span>
         </button>
       </div>
     </div>
