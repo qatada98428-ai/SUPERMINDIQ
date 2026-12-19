@@ -11,6 +11,7 @@ import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
 import GuestProgressMigrationPrompt from "@/components/ui/GuestProgressMigrationPrompt";
 import WelcomePrayerModal from "@/components/ui/WelcomePrayerModal";
 import CompetitionNotificationModal from "@/components/ui/CompetitionNotificationModal";
+import PlatformAccessGate from "@/components/auth/PlatformAccessGate";
 import { ClayMotionProvider, ClayPageTransition } from "@/components/design-system/ClayMotion";
 import { Analytics } from "@vercel/analytics/next";
 import TrafficTracker from "@/components/analytics/TrafficTracker";
@@ -115,7 +116,9 @@ export default function RootLayout({
                 <CompetitionNotificationModal />
                 <GuestProgressMigrationPrompt />
                 <main className="flex-1 flex flex-col">
-                  <ClayPageTransition>{children}</ClayPageTransition>
+                  <PlatformAccessGate>
+                    <ClayPageTransition>{children}</ClayPageTransition>
+                  </PlatformAccessGate>
                 </main>
                 <Footer />
                 <WhatsAppFloating />

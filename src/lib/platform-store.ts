@@ -49,9 +49,11 @@ export interface ExtendedUserProfile {
   requestedPlanId?: SubscriptionPlanId;
   avatarUrl?: string;
   phone?: string; // WhatsApp phone
+  birthDate?: string; // YYYY-MM-DD or YYYY
   country: string;
   governorate: string;
   ageOrGrade?: string;
+  profileCompleted?: boolean;
   // Student specific
   trainerId?: string;
   trainerName?: string;
@@ -698,6 +700,73 @@ export interface PackedPhoneMetadata {
   showInDirectory?: boolean;
   trainerId?: string;
   trainerName?: string;
+  birthDate?: string;
+  centerOrSchool?: string;
+  profileCompleted?: boolean;
+}
+
+const GENERIC_PLACEHOLDER_NAMES = new Set([
+  "بطل العقل الخارق",
+  "مستخدم",
+  "طالب",
+  "guest",
+  "student",
+  "user",
+]);
+
+export function isValidPhoneNumber(phone?: string | null): boolean {
+  const digits = String(phone || "").replace(/[^0-9]/g, "");
+  if (digits.length < 8 || digits.length > 15) return false;
+  // Reject trivial fake numbers like 00000000 or 11111111
+  if (/^(\d)\1+$/.test(digits)) return false;
+  return true;
+}
+
+export function isValidBirthDate(birthDate?: string | null): boolean {
+  const raw = String(birthDate || "").trim();
+  if (!raw) return false;
+  // Accept YYYY-MM-DD or 4-digit year YYYY
+  const yearMatch = raw.match(/^(\d{4})(?:-\d{2}-\d{2})?$/);
+  if (!yearMatch) return false;
+  const year = Number(yearMatch[1]);
+  const currentYear = new Date().getFullYear();
+  return year >= 1935 && year <= currentYear - 3;
+}
+
+export function getMissingProfileFields(
+  profile?: Partial<ExtendedUserProfile> | null
+): Array<"name" | "birthDate" | "phone" | "country" | "governorate"> {
+  if (!profile) return ["name", "birthDate", "phone", "country", "governorate"];
+  const missing: Array<"name" | "birthDate" | "phone" | "country" | "governorate"> = [];
+  const trimmedName = String(profile.name || "").trim();
+  if (
+    trimmedName.length < 3 ||
+    GENERIC_PLACEHOLDER_NAMES.has(trimmedName.toLowerCase())
+  ) {
+    missing.push("name");
+  }
+  if (!isValidBirthDate(profile.birthDate)) {
+    missing.push("birthDate");
+  }
+  const cleanPhone = unpackProfilePhoneColumn(profile.phone).cleanPhone;
+  if (!isValidPhoneNumber(cleanPhone)) {
+    missing.push("phone");
+  }
+  if (!String(profile.country || "").trim()) {
+    missing.push("country");
+  }
+  if (!String(profile.governorate || "").trim()) {
+    missing.push("governorate");
+  }
+  return missing;
+}
+
+export function isUserProfileComplete(
+  profile?: Partial<ExtendedUserProfile> | null
+): boolean {
+  if (!profile) return false;
+  if (profile.role === "admin") return true;
+  return getMissingProfileFields(profile).length === 0;
 }
 
 export function unpackProfilePhoneColumn(rawPhoneField?: string | null): {
@@ -748,6 +817,9 @@ export function packProfilePhoneColumn(profile: ExtendedUserProfile): string | n
     showInDirectory: profile.showInDirectory,
     trainerId: profile.trainerId,
     trainerName: profile.trainerName,
+    birthDate: profile.birthDate,
+    centerOrSchool: profile.centerOrSchool,
+    profileCompleted: profile.profileCompleted ?? isUserProfileComplete(profile),
   };
   const base = `${cleanPhone}${locationSuffix}`.trim();
   return `${base} || ${JSON.stringify(metaObj)}`;
@@ -795,6 +867,15 @@ export function getExtendedProfile(
     }
     if (cloudMeta?.trainerName) {
       existing.trainerName = cloudMeta.trainerName;
+    }
+    if (cloudMeta?.birthDate && !existing.birthDate) {
+      existing.birthDate = cloudMeta.birthDate;
+    }
+    if (cloudMeta?.centerOrSchool && !existing.centerOrSchool) {
+      existing.centerOrSchool = cloudMeta.centerOrSchool;
+    }
+    if (cloudMeta?.profileCompleted !== undefined) {
+      existing.profileCompleted = cloudMeta.profileCompleted;
     }
     if (cloudMeta?.sub && cloudMeta.sub.status === "active") {
       existing.subscription = cloudMeta.sub;
@@ -912,6 +993,12 @@ export async function syncExtendedProfileFromSupabase(
       requestedPlanId: unpacked.meta?.requestedPlanId || localProf.requestedPlanId,
       trainerId: unpacked.meta?.trainerId || localProf.trainerId,
       trainerName: unpacked.meta?.trainerName || localProf.trainerName,
+      birthDate: unpacked.meta?.birthDate || localProf.birthDate,
+      centerOrSchool: unpacked.meta?.centerOrSchool || localProf.centerOrSchool,
+      profileCompleted:
+        unpacked.meta?.profileCompleted ??
+        localProf.profileCompleted ??
+        undefined,
       subscription: unpacked.meta?.sub || localProf.subscription,
       isVerifiedTrainer:
         unpacked.meta?.isVerifiedTrainer ?? localProf.isVerifiedTrainer,

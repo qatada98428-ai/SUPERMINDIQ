@@ -19,6 +19,8 @@ import {
   Globe,
   MapPin,
   Camera,
+  Calendar,
+  School,
 } from "lucide-react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
@@ -27,6 +29,8 @@ import {
   COUNTRIES_WITH_GOVERNORATES,
   compressAvatarImage,
   getExtendedProfile,
+  isValidBirthDate,
+  isValidPhoneNumber,
   saveExtendedProfile,
 } from "@/lib/platform-store";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -44,10 +48,12 @@ export default function RegisterPage() {
 
   const [requestedRole, setRequestedRole] = useState<"student" | "trainer">("student");
   const [name, setName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState("العراق");
   const [governorate, setGovernorate] = useState("الأنبار");
+  const [trainerOrSchool, setTrainerOrSchool] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [studentLevel, setStudentLevel] = useState("");
   const [bio, setBio] = useState("");
@@ -90,7 +96,11 @@ export default function RegisterPage() {
       setErrorMessage(isEn ? "Please enter your full name." : "يرجى إدخال الاسم الثلاثي الحقيقي.");
       return;
     }
-    if (!phone.trim() || phone.trim().length < 8) {
+    if (!isValidBirthDate(birthDate)) {
+      setErrorMessage(isEn ? "Please select a valid date of birth." : "يرجى تحديد تاريخ الميلاد الصحيح.");
+      return;
+    }
+    if (!isValidPhoneNumber(phone)) {
       setErrorMessage(
         isEn
           ? "Please enter a valid WhatsApp phone number."
@@ -152,9 +162,16 @@ export default function RegisterPage() {
         ...baseProf,
         name: name.trim(),
         email: email.trim(),
+        birthDate: birthDate.trim(),
         phone: phone.trim(),
         country,
         governorate,
+        trainerName:
+          requestedRole === "student" && trainerOrSchool.trim()
+            ? trainerOrSchool.trim()
+            : baseProf.trainerName,
+        centerOrSchool: trainerOrSchool.trim() || baseProf.centerOrSchool,
+        profileCompleted: true,
         avatarUrl: avatarUrl || baseProf.avatarUrl,
         role: "student",
         requestedAccountMode: requestedRole === "trainer" ? "trainer" : "free_student",
@@ -366,6 +383,24 @@ export default function RegisterPage() {
               </div>
             </div>
 
+            {/* Birth Date */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                <span>{isEn ? "Date of Birth" : "تاريخ الميلاد"}</span>
+                <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                min="1935-01-01"
+                max={`${new Date().getFullYear() - 3}-12-31`}
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
+              />
+            </div>
+
             {/* Country & Governorate */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -428,6 +463,29 @@ export default function RegisterPage() {
                   } py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono text-right focus:ring-2 focus:ring-brand-500 focus:outline-none`}
                 />
               </div>
+            </div>
+
+            {/* Optional Trainer or School */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                <School className="w-3.5 h-3.5 text-amber-500" />
+                <span>
+                  {isEn
+                    ? "Trainer or School Name (Optional)"
+                    : "اسم المدرب أو المدرسة (اختياري)"}
+                </span>
+              </label>
+              <input
+                type="text"
+                placeholder={
+                  isEn
+                    ? "e.g. Coach Qatadah Karim or Al-Tamayoz School"
+                    : "مثال: الأستاذ قتادة كريم أو مدرسة التميز الابتدائية"
+                }
+                value={trainerOrSchool}
+                onChange={(e) => setTrainerOrSchool(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
+              />
             </div>
 
             {requestedRole === "student" && (

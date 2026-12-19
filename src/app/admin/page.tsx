@@ -350,8 +350,12 @@ export default function AdminDashboardPage() {
     const headers = [
       "User ID",
       "Full Name",
+      "Birth Date",
       "Email",
       "Phone",
+      "Country",
+      "Governorate",
+      "Trainer / School",
       "Role",
       "Status",
       "Registered At",
@@ -363,11 +367,27 @@ export default function AdminDashboardPage() {
 
     const rows = filteredUsers.map((u) => {
       const prog = progressList.find((p) => p.user_id === u.id);
+      const extProf = extProfiles.find((ep) => ep.id === u.id);
+      const unpacked = unpackProfilePhoneColumn(u.phone || extProf?.phone || "");
+      const cleanPhone = unpacked.cleanPhone || extProf?.phone || "";
+      const birthDate = unpacked.meta?.birthDate || extProf?.birthDate || "";
+      const country = unpacked.country || extProf?.country || "";
+      const governorate = unpacked.governorate || extProf?.governorate || "";
+      const trainerOrSchool =
+        unpacked.meta?.trainerName ||
+        unpacked.meta?.centerOrSchool ||
+        extProf?.trainerName ||
+        extProf?.centerOrSchool ||
+        "";
       return [
         `"${u.id}"`,
-        `"${u.name || ""}"`,
+        `"${(u.name || "").replace(/"/g, '""')}"`,
+        `"${birthDate}"`,
         `"${u.email || ""}"`,
-        `"${u.phone || ""}"`,
+        `"${cleanPhone}"`,
+        `"${country.replace(/"/g, '""')}"`,
+        `"${governorate.replace(/"/g, '""')}"`,
+        `"${trainerOrSchool.replace(/"/g, '""')}"`,
         `"${u.role}"`,
         `"${u.status}"`,
         `"${new Date(u.created_at).toLocaleDateString("en-GB")}"`,
@@ -997,6 +1017,13 @@ export default function AdminDashboardPage() {
                           : extProf?.governorate
                           ? `${extProf.country || "العراق"} - ${extProf.governorate}`
                           : "";
+                      const displayBirthDate = unpacked.meta?.birthDate || extProf?.birthDate || "";
+                      const displayTrainerOrSchool =
+                        unpacked.meta?.trainerName ||
+                        unpacked.meta?.centerOrSchool ||
+                        extProf?.trainerName ||
+                        extProf?.centerOrSchool ||
+                        "";
                       const avatarSrc = u.avatar_url || extProf?.avatarUrl || "";
 
                       return (
@@ -1038,6 +1065,16 @@ export default function AdminDashboardPage() {
                                   <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                                     <MapPin className="w-3 h-3" />
                                     <span>{displayLocation}</span>
+                                  </div>
+                                )}
+                                {displayBirthDate && (
+                                  <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">
+                                    🎂 الميلاد: {displayBirthDate}
+                                  </div>
+                                )}
+                                {displayTrainerOrSchool && (
+                                  <div className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
+                                    🏫 {displayTrainerOrSchool}
                                   </div>
                                 )}
                                 <div className="text-[10px] text-slate-400">
