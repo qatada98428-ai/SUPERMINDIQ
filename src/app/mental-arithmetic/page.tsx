@@ -2,11 +2,9 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2,
-  Info,
   X,
   Play,
   ArrowRight,
@@ -15,15 +13,24 @@ import {
   Clock,
   ChevronLeft,
   Shield,
+  LayoutGrid,
+  BookOpen,
+  Zap,
+  Trophy,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { checkModuleAccess, isLocalAdminAutoEnabled, isLocalDevMode } from "@/lib/module-access";
 import ClayIcon, { ClayBadgeTone, ClayIconName } from "@/components/design-system/ClayIcon";
 import {
-  ClayActionCircle,
   ClayActionTheme,
 } from "@/components/design-system/ClayMotion";
+import {
+  CompactClayPillButton,
+  GlassInfoModal,
+  GlassNavPill,
+} from "@/components/design-system/GlassDesignSystem";
+import { type GlassInfoItem, type GlassSemanticTone } from "@/components/design-system/glass-tokens";
 import { INTELLIGENCE_BRANCHES } from "@/lib/kangaroo-data";
 import { VEDIC_LEVELS, VedicLesson } from "@/lib/vedic-math-data";
 import VedicLessonModal from "@/components/vedic/VedicLessonModal";
@@ -66,7 +73,9 @@ export default function MentalArithmeticPage() {
   const [activeProgram, setActiveProgram] = useState<MainProgramSection>("hub");
   const [hubCategory, setHubCategory] = useState<"all" | "math" | "strategy" | "tech">("all");
   const [filter, setFilter] = useState<CategoryFilter>("all");
+  const [selectedCardId, setSelectedCardId] = useState<string>("duel");
   const [selectedModule, setSelectedModule] = useState<MentalModule | null>(null);
+  const [hubInfoItem, setHubInfoItem] = useState<GlassInfoItem | null>(null);
   const [activeVedicLesson, setActiveVedicLesson] = useState<VedicLesson | null>(null);
   const [devAdminOverride, setDevAdminOverride] = useState(false);
 
@@ -637,559 +646,230 @@ export default function MentalArithmeticPage() {
       {/* الواجهة الرئيسية للكبسولات الثلاث (تظهر الكبسولات فقط دون تفاصيل أسفلها)   */}
       {/* ========================================================================= */}
       {activeProgram === "hub" && (
-        <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-200">
-          {/* العرض السينمائي الشامل لأبطال العقل الخارق والمعداد الياباني 1:4 */}
-          <div className="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden shadow-2xl border-2 border-white/60 dark:border-brand-500/30 bg-gradient-to-br from-[#1E1838] via-[#2A1D54] to-[#16122E] group">
-            <div className="relative w-full aspect-[16/9] max-h-[480px] overflow-hidden">
-              <Image
-                src="/images/clay/math-fun-mascot.jpg"
-                alt="أبطال العقل الخارق ومعداد السوروبان الياباني 1:4"
-                width={1376}
-                height={768}
-                priority
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700 ease-out"
-              />
-            </div>
-          </div>
-
-          {/* تبويبات الفئات الثلاث الكبرى لتصفح البرامج */}
-          <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/70 border border-brand-200/50 dark:border-brand-900/40 max-w-2xl mx-auto shadow-sm">
+        <div className="space-y-6 animate-in fade-in duration-200">
+          {/* تبويبات الفئات الزجاجية المصغّرة */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {[
-              { id: "all", label: "الكل (9 برامج عبقرية 🚀)" },
-              { id: "math", label: "🧮 الحساب والرياضيات" },
-              { id: "strategy", label: "♟️ الذكاء والاستراتيجية" },
-              { id: "tech", label: "💻 القدرات والتكنولوجيا" },
+              { id: "all", label: "الكل (9 برامج)", tone: "games" as GlassSemanticTone, icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+              { id: "math", label: "الحساب والرياضيات", tone: "learning" as GlassSemanticTone, icon: <BookOpen className="w-3.5 h-3.5" /> },
+              { id: "strategy", label: "الذكاء والاستراتيجية", tone: "competitions" as GlassSemanticTone, icon: <Trophy className="w-3.5 h-3.5" /> },
+              { id: "tech", label: "القدرات والتكنولوجيا", tone: "tools" as GlassSemanticTone, icon: <Zap className="w-3.5 h-3.5" /> },
             ].map((tab) => (
-              <button
+              <GlassNavPill
                 key={tab.id}
-                type="button"
+                tone={tab.tone}
+                selected={hubCategory === tab.id}
+                icon={tab.icon}
+                label={tab.label}
                 onClick={() => {
                   playFx("click");
                   setHubCategory(tab.id as "all" | "math" | "strategy" | "tech");
                 }}
-                className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-black transition-all ${
-                  hubCategory === tab.id
-                    ? "bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 text-white shadow-md scale-102"
-                    : "text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white"
-                }`}
-              >
-                {tab.label}
-              </button>
+              />
             ))}
           </div>
 
-          {/* الكبسولات التسع الكبرى التفاعلية */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-1">
-            {/* 1. قسم الحساب الذهني */}
-            {(hubCategory === "all" || hubCategory === "math") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-indigo-50/50 to-brand-50/70 dark:from-[#1E1B3E] dark:via-[#25204C] dark:to-[#191537] border-2 border-brand-500/40 dark:border-brand-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 via-indigo-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
-                      🧮
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-900/70 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                      6 أقسام تدريبية 🌟
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      الحساب الذهني (السوروبان)
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      المنظومة الاحترافية للسوروبان الياباني، فلاش أنزان السريع، محاكي المسابقات، حلبة سباق الفرق، وتفجير البالونات.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-brand-200/60 dark:border-brand-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>العداد السوروبان 1:4 وفلاش أنزان</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>محاكي المسابقات الدولية وسباقات الفرق</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>ألعاب البالونات وخوارزميات الضرب والقسمة</span>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    playFx("pop");
-                    setActiveProgram("mental-math");
+          {/* أزرار البرامج التسعة في شبكة مربعات كبيرة ومنسّقة + زر المعلومات (i) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4 pt-1">
+            {[
+              {
+                id: "mental-math",
+                cats: ["all", "math"],
+                title: "الحساب الذهني والسوروبان",
+                badge: "12 أداة ولعبة",
+                tone: "learning" as GlassSemanticTone,
+                icon: "soroban" as ClayIconName,
+                clayTone: "gold" as ClayBadgeTone,
+                locked: false,
+                onOpen: () => {
+                  playFx("pop");
+                  setActiveProgram("mental-math");
+                },
+                info: {
+                  title: "برنامج الحساب الذهني والسوروبان",
+                  description: "منظومة متكاملة لتعلم السوروبان، الفلاش أنزان، المبارزة ثلاثية الأبعاد، شد الحبل 3D، تحدي الفرق، ومولد الأوراق.",
+                  howToUse: "اضغط لفتح الأقسام الـ 12 واختر بين التعلم، التدريب السريع، أو الألعاب التنافسية.",
+                  learningGoal: "بناء سرعة حساب ذهني فائقة وذاكرة بصرية قوية للأطفال واليافعين.",
+                  tone: "learning" as GlassSemanticTone,
+                  ctaLabel: "افتح أقسام الحساب الذهني",
+                },
+              },
+              {
+                id: "intelligence",
+                cats: ["all", "strategy"],
+                title: "أسئلة الذكاء والقدرات",
+                badge: !intelAccess.isAccessible ? "قريباً" : "كانجارو",
+                tone: "games" as GlassSemanticTone,
+                icon: "brain" as ClayIconName,
+                clayTone: "purple" as ClayBadgeTone,
+                locked: !intelAccess.isAccessible,
+                href: "/intelligence",
+                info: {
+                  title: "تنمية القدرات العقلية وأسئلة الذكاء",
+                  description: "بنك مسائل بصرية وهندسية ومنطقية على نمط كانجارو الرياضيات لستة مستويات دراسية.",
+                  howToUse: "اختر مستواك الدراسي وابدأ اختباراً بوقت محدد أو تدريباً مفتوحاً مع الشرح.",
+                  learningGoal: "تطوير مهارات التحليل المنطقي والاستنتاج وحل المشكلات.",
+                  tone: "games" as GlassSemanticTone,
+                  href: "/intelligence",
+                },
+              },
+              {
+                id: "secrets-of-numbers",
+                cats: ["all", "math"],
+                title: "أسرار الرياضيات",
+                badge: !secAccess.isAccessible ? "قريباً" : "مفتوح",
+                tone: "competitions" as GlassSemanticTone,
+                icon: "star" as ClayIconName,
+                clayTone: "gold" as ClayBadgeTone,
+                locked: !secAccess.isAccessible,
+                href: "/secrets-of-numbers",
+                info: {
+                  title: "أسرار الرياضيات (الفيدا والحيل الذكية)",
+                  description: "حيل وطرق ذهنية سريعة لإجراء عمليات الضرب والتربيع والجمع بثوانٍ معدودة.",
+                  howToUse: "اختر الدرس وتابع الخطوات التفاعلية ثم جرّب التمارين مباشرة.",
+                  learningGoal: "تحبيب الرياضيات للطلاب وتوسيع مرونة التفكير العددي.",
+                  tone: "competitions" as GlassSemanticTone,
+                  href: "/secrets-of-numbers",
+                },
+              },
+              {
+                id: "sudoku",
+                cats: ["all", "math", "strategy"],
+                title: "أكاديمية السودوكو",
+                badge: !sudokuAccess.isAccessible ? "قريباً" : "ألغاز",
+                tone: "tools" as GlassSemanticTone,
+                icon: "sudoku" as ClayIconName,
+                clayTone: "sky" as ClayBadgeTone,
+                locked: !sudokuAccess.isAccessible,
+                href: "/sudoku",
+                info: {
+                  title: "أكاديمية السودوكو التفاعلية",
+                  description: "شبكات سودوكو متدرجة الصعوبة (4×4، 6×6، 9×9) مع تلميحات ذكية وملاحظات.",
+                  howToUse: "اختر مستوى الشبكة واملأ الأرقام دون تكرار في الصف والعمود والمربع.",
+                  learningGoal: "تقوية التركيز والصبر والاستدلال المنطقي.",
+                  tone: "tools" as GlassSemanticTone,
+                  href: "/sudoku",
+                },
+              },
+              {
+                id: "chess",
+                cats: ["all", "strategy"],
+                title: "الشطرنج 3D",
+                badge: !chessAccess.isAccessible ? "قريباً" : "3D",
+                tone: "community" as GlassSemanticTone,
+                icon: "chess" as ClayIconName,
+                clayTone: "indigo" as ClayBadgeTone,
+                locked: !chessAccess.isAccessible,
+                href: "/chess",
+                info: {
+                  title: "أكاديمية الشطرنج ثلاثي الأبعاد",
+                  description: "رقعة شطرنج ثلاثية الأبعاد تفاعلية للتدرب على التكتيكات واللعب ضد الذكاء الاصطناعي.",
+                  howToUse: "حرّك القطع ثلاثية الأبعاد واختر مستوى الخصم أو ألغاز الشطرنج.",
+                  learningGoal: "تنمية التخطيط الاستراتيجي واستشراف الخطوات القادمة.",
+                  tone: "community" as GlassSemanticTone,
+                  href: "/chess",
+                },
+              },
+              {
+                id: "rubiks-cube",
+                cats: ["all", "strategy"],
+                title: "مكعب روبيك 3D",
+                badge: !rubiksAccess.isAccessible ? "قريباً" : "3D",
+                tone: "games" as GlassSemanticTone,
+                icon: "rubiks" as ClayIconName,
+                clayTone: "emerald" as ClayBadgeTone,
+                locked: !rubiksAccess.isAccessible,
+                href: "/rubiks-cube",
+                info: {
+                  title: "أكاديمية مكعب روبيك ثلاثي الأبعاد",
+                  description: "مكعب روبيك 3×3×3 حقيقي من 26 قطعة قابلة للدوران مع حل خطوة بخطوة ومؤقت WCA.",
+                  howToUse: "دوّر المكعب باللمس أو الماوس وجرّب الخلط المتحرك والحل خطوة بخطوة.",
+                  learningGoal: "تطوير الذكاء الفراغي والذاكرة الخوارزمية.",
+                  tone: "games" as GlassSemanticTone,
+                  href: "/rubiks-cube",
+                },
+              },
+              {
+                id: "memory-focus",
+                cats: ["all", "tech", "strategy"],
+                title: "الذاكرة والتركيز",
+                badge: !memAccess.isAccessible ? "قريباً" : "تدريب",
+                tone: "support" as GlassSemanticTone,
+                icon: "target" as ClayIconName,
+                clayTone: "pink" as ClayBadgeTone,
+                locked: !memAccess.isAccessible,
+                href: "/memory-focus",
+                info: {
+                  title: "برنامج الذاكرة والتركيز",
+                  description: "تمارين تفاعلية للذاكرة البصرية والسمعية وانتباه ستروب لرفع التركيز الدراسي.",
+                  howToUse: "اختر نوع التمرين وتدرّج في المستويات لتحطيم رقمك القياسي.",
+                  learningGoal: "زيادة سعة الذاكرة العاملة وتقليل التشتت لدى الطلاب.",
+                  tone: "support" as GlassSemanticTone,
+                  href: "/memory-focus",
+                },
+              },
+              {
+                id: "brain-games",
+                cats: ["all", "tech"],
+                title: "ألعاب العقل",
+                badge: !brainAccess.isAccessible ? "قريباً" : "ألعاب",
+                tone: "games" as GlassSemanticTone,
+                icon: "puzzle" as ClayIconName,
+                clayTone: "lavender" as ClayBadgeTone,
+                locked: !brainAccess.isAccessible,
+                href: "/brain-games",
+                info: {
+                  title: "ألعاب العقل والتحديات السريعة",
+                  description: "مجموعة ألعاب ذهنية ممتعة تنشط الانتباه وسرعة رد الفعل والأنماط.",
+                  howToUse: "اختر لعبتك المفضلة وحقق أعلى نقاط في جولات قصيرة وممتعة.",
+                  learningGoal: "تحفيز المرونة الذهنية وسرعة الاستجابة بأسلوب ترفيهي.",
+                  tone: "games" as GlassSemanticTone,
+                  href: "/brain-games",
+                },
+              },
+              {
+                id: "kids-coding",
+                cats: ["all", "tech"],
+                title: "برمجة الأطفال",
+                badge: !codingAccess.isAccessible ? "قريباً" : "ممتع",
+                tone: "tools" as GlassSemanticTone,
+                icon: "code" as ClayIconName,
+                clayTone: "sky" as ClayBadgeTone,
+                locked: !codingAccess.isAccessible,
+                href: "/kids-coding",
+                info: {
+                  title: "برمجة الأطفال بالتفكير المنطقي",
+                  description: "مقدمة تفاعلية ممتعة لمفاهيم البرمجة والتسلسل المنطقي مناسبة للصغار.",
+                  howToUse: "رتّب الأوامر البرمجية لحل التحديات البصرية خطوة بخطوة.",
+                  learningGoal: "إكساب الطفل مهارات التفكير الحاسوبي وحل المشكلات.",
+                  tone: "tools" as GlassSemanticTone,
+                  href: "/kids-coding",
+                },
+              },
+            ]
+              .filter((p) => p.cats.includes(hubCategory))
+              .map((prog) => (
+                <CompactClayPillButton
+                  key={prog.id}
+                  tone={prog.tone}
+                  title={prog.title}
+                  badge={prog.badge}
+                  locked={prog.locked}
+                  href={prog.href}
+                  onClick={prog.onOpen ? prog.onOpen : () => playFx("pop")}
+                  onInfoClick={() => {
+                    playFx("modal_open");
+                    setHubInfoItem(prog.info);
                   }}
-                  className="clay-btn-purple w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-brand-500/30"
-                >
-                  <span>دخول قسم الحساب الذهني</span>
-                  <span className="text-base">⬅️</span>
-                </button>
-              </div>
-            )}
-
-            {/* 2. الذاكرة والتركيز الفائق (مفتوح ومتاح مجاناً للجميع) */}
-            {(hubCategory === "all" || hubCategory === "tech" || hubCategory === "strategy") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-purple-50/50 to-indigo-50/70 dark:from-[#1E1B3E] dark:via-[#261D46] dark:to-[#1B1432] border-2 border-purple-500/40 dark:border-purple-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-violet-700 text-white flex items-center justify-center text-3xl shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
-                      🎯
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                      {memAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      الذاكرة والتركيز الفائق
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      تدريبات علمية لتنمية الذاكرة البصرية المكانية والسمعية، اختبار الشمبانزي للتسلسل اللحظي، واختبار ستروب وسرعة الاستجابة.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-purple-200/60 dark:border-purple-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>الذاكرة المكانية واختبار الشمبانزي للتسلسل</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>الذاكرة السمعية وصدى الأرقام بالصوت الحي</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مخطط رادار القدرات المعرفية وسرعة الرد بالمللي ثانية</span>
-                    </div>
-                  </div>
-                </div>
-
-                <Link
-                  href="/memory-focus"
-                  onClick={() => playFx("pop")}
-                  className="clay-btn-purple w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-purple-500/30"
-                >
-                  <span>دخول الذاكرة والتركيز الفائق</span>
-                  <span className="text-base">⬅️</span>
-                </Link>
-              </div>
-            )}
-
-            {/* 3. أكاديمية السودوكو الذكية (مفتوحة ومتاحة للتدريب) */}
-            {(hubCategory === "all" || hubCategory === "math" || hubCategory === "strategy") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-teal-50/50 to-emerald-50/70 dark:from-[#1E1B3E] dark:via-[#1B2937] dark:to-[#14232C] border-2 border-emerald-500/40 dark:border-emerald-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 via-emerald-600 to-green-600 text-white flex items-center justify-center text-3xl shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
-                      🔢
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                      {sudokuAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      أكاديمية السودوكو الذكية
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      برنامج تعليمي متكامل لتعليم السودوكو من الصفر إلى الاحتراف مع مولد ألغاز عشوائي، نمط X القطري، ومساعد ذكي يوضح قواعد الاستنتاج.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-emerald-200/60 dark:border-emerald-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>توليد ديناميكي لشبكات 4×4 و 6×6 و 9×9 عشوائية</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>نمط سودوكو إكس (X) القطري والطباعة لـ PDF</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مساعد ذكي يفسر خطوات الحل بالمنطق</span>
-                    </div>
-                  </div>
-                </div>
-
-                <Link
-                  href="/sudoku"
-                  onClick={() => playFx("pop")}
-                  className="clay-btn-purple !from-teal-600 !to-emerald-700 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-emerald-500/30"
-                >
-                  <span>دخول أكاديمية السودوكو</span>
-                  <span className="text-base">⬅️</span>
-                </Link>
-              </div>
-            )}
-
-            {/* 4. أسرار الرياضيات */}
-            {(hubCategory === "all" || hubCategory === "math") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-amber-50/50 to-yellow-50/70 dark:from-[#1E1B3E] dark:via-[#2E243F] dark:to-[#1B142D] border-2 border-amber-400/50 dark:border-amber-600/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 text-slate-950 flex items-center justify-center text-3xl shadow-lg border border-white/60 group-hover:scale-110 transition-transform">
-                      ✨
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                      {secAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      أسرار الرياضيات (الفيدا)
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      حيل واختصارات الحساب الذهني الخارق للمتوسطة والإعدادية: الضرب المتقاطع، التربيع، الجذور، والكسور السريعة.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-amber-200/60 dark:border-amber-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>المستوى 1 و 2: أساسيات ومهارات الضرب الفوري</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>المستوى 3: التربيع والجذور التكعيبية والتربيعية</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>المستوى 4: الكسور والنسب المئوية ذهنياً</span>
-                    </div>
-                  </div>
-                </div>
-
-                {secAccess.isAccessible ? (
-                  <Link
-                    href="/secrets-of-numbers"
-                    onClick={() => playFx("pop")}
-                    className="clay-btn-amber w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-amber-500/30 text-slate-950"
-                  >
-                    <span>دخول أسرار الرياضيات</span>
-                    <span className="text-base">⬅️</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/secrets-of-numbers"
-                    onClick={() => playFx("pop")}
-                    className="clay-pill bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-sm !rounded-2xl"
-                  >
-                    <span>متاح للمدربين فقط — جاري التطوير 🔒</span>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {/* 4. أسئلة وتحديات الذكاء */}
-            {(hubCategory === "all" || hubCategory === "strategy") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-violet-50/50 to-purple-50/70 dark:from-[#1E1B3E] dark:via-[#291F4D] dark:to-[#1A1438] border-2 border-violet-500/40 dark:border-violet-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white flex items-center justify-center text-3xl shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
-                      🧩
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
-                      {intelAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      أسئلة وتحديات الذكاء
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      تمارين واختبارات حية لتنمية مهارات التفكير المنطقي، حل المشكلات المعقدة، والبديهة الرياضية وأولمبياد كانغورو.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-violet-200/60 dark:border-violet-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>بنك أسئلة متدرج ومقسم حسب الصفوف</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>خطوات الحل والتحليل المنطقي فورياً</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>اختبارات الكانغورو والمسابقات التجريبية</span>
-                    </div>
-                  </div>
-                </div>
-
-                {intelAccess.isAccessible ? (
-                  <Link
-                    href="/intelligence"
-                    onClick={() => playFx("pop")}
-                    className="clay-btn-purple !from-violet-600 !to-purple-700 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-violet-500/30"
-                  >
-                    <span>دخول تحديات الذكاء</span>
-                    <span className="text-base">⬅️</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/intelligence"
-                    onClick={() => playFx("pop")}
-                    className="clay-pill bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-sm !rounded-2xl"
-                  >
-                    <span>متاح للمدربين فقط — جاري التطوير 🔒</span>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {/* 5. أكاديمية الشطرنج */}
-            {(hubCategory === "all" || hubCategory === "strategy") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-slate-50/50 to-indigo-50/70 dark:from-[#1E1B3E] dark:via-[#1F1E38] dark:to-[#17152B] border-2 border-indigo-500/40 dark:border-indigo-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2E1A68] via-[#1E1145] to-[#140A30] flex items-center justify-center shadow-lg border border-purple-400/40 group-hover:scale-110 transition-transform p-1.5">
-                      <ClayIcon name="chess" size="lg" tone="none" />
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                      {chessAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      أكاديمية الشطرنج التفاعلية
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      تعليم الشطرنج تدريجياً مع رقعة كلايمورفيزم ثلاثية الأبعاد، اللعب ضد محرك الذكاء الاصطناعي، وألغاز التكتيك وكش مات.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-indigo-200/60 dark:border-indigo-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>لعب تفاعلي ضد الذكاء الاصطناعي (3 صعوبات)</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>منهج تكتيكي متدرج من حركات القطع للدفاع</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>بنك ألغاز وتكتيكات كش مات الموجهة</span>
-                    </div>
-                  </div>
-                </div>
-
-                {chessAccess.isAccessible ? (
-                  <Link
-                    href="/chess"
-                    onClick={() => playFx("pop")}
-                    className="clay-btn-purple !from-indigo-600 !to-indigo-800 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-indigo-500/30"
-                  >
-                    <span>دخول أكاديمية الشطرنج (وضع الأدمن)</span>
-                    <span className="text-base">⬅️</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/chess"
-                    onClick={() => playFx("pop")}
-                    className="clay-pill bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-sm !rounded-2xl"
-                  >
-                    <span>قريباً في التحديث القادم ⏳</span>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {/* 6. مكعب روبيك */}
-            {(hubCategory === "all" || hubCategory === "strategy") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-cyan-50/50 to-blue-50/70 dark:from-[#1E1B3E] dark:via-[#19243E] dark:to-[#131B30] border-2 border-blue-500/40 dark:border-blue-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1E1838] via-[#2A1E52] to-[#16122E] flex items-center justify-center shadow-lg border border-purple-400/40 group-hover:scale-110 transition-transform p-1.5">
-                      <ClayIcon name="rubiks" size="lg" tone="none" />
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                      {rubiksAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      مكعب روبيك العالمي
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      برنامج تعليمي متكامل يشمل دورة LBL لحل الطبقات السبع، مكتبة خوارزميات CFOP، ومؤقت WCA لبطولات السرعة.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-blue-200/60 dark:border-blue-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مكعب 3D تفاعلي يدعم الدوران الحر باللمس</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>أكاديمية المراحل السبع بالرسوم المتحركة</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مؤقت WCA مع فحص 15 ثانية واحتساب Ao5</span>
-                    </div>
-                  </div>
-                </div>
-
-                {rubiksAccess.isAccessible ? (
-                  <Link
-                    href="/rubiks-cube"
-                    onClick={() => playFx("pop")}
-                    className="clay-btn-purple !from-blue-600 !to-indigo-700 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-blue-500/30"
-                  >
-                    <span>دخول مكعب روبيك (وضع الأدمن)</span>
-                    <span className="text-base">⬅️</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/rubiks-cube"
-                    onClick={() => playFx("pop")}
-                    className="clay-pill bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-sm !rounded-2xl"
-                  >
-                    <span>قريباً في التحديث القادم ⏳</span>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {/* 7. ألعاب العقل والمنطق */}
-            {(hubCategory === "all" || hubCategory === "tech") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-rose-50/50 to-pink-50/70 dark:from-[#1E1B3E] dark:via-[#2E1D33] dark:to-[#1F1325] border-2 border-rose-500/40 dark:border-rose-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 via-pink-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
-                      🧠
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                      {brainAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      ألعاب العقل والمنطق
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      مجموعة ألعاب وألغاز منطقية ورياضية وبصرية لتنمية مهارات التفكير والاستنتاج وحل المشكلات بمستويات متدرجة.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-rose-200/60 dark:border-rose-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>أبراج هانوي مع احتساب الحد الأدنى للحركات</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مصفوفات رافن المتدرجة للأنماط الهندسية</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>ميزان المنطق والكتل والاستنتاج الاستنباطي</span>
-                    </div>
-                  </div>
-                </div>
-
-                {brainAccess.isAccessible ? (
-                  <Link
-                    href="/brain-games"
-                    onClick={() => playFx("pop")}
-                    className="clay-btn-purple !from-rose-600 !to-pink-700 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-rose-500/30"
-                  >
-                    <span>دخول ألعاب العقل (وضع الأدمن)</span>
-                    <span className="text-base">⬅️</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/brain-games"
-                    onClick={() => playFx("pop")}
-                    className="clay-pill bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-sm !rounded-2xl"
-                  >
-                    <span>قريباً في التحديث القادم ⏳</span>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {/* 9. البرمجة والذكاء الاصطناعي */}
-            {(hubCategory === "all" || hubCategory === "tech") && (
-              <div className="clay-card !p-5 sm:!p-6 bg-gradient-to-br from-white via-fuchsia-50/50 to-purple-50/70 dark:from-[#1E1B3E] dark:via-[#2B1B3C] dark:to-[#1E132D] border-2 border-fuchsia-500/40 dark:border-fuchsia-500/50 rounded-[2.2rem] shadow-xl flex flex-col justify-between space-y-4 hover:scale-[1.02] transition-all group">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-700 text-white flex items-center justify-center text-3xl shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
-                      💻
-                    </span>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                      {codingAccess.badgeAr}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-black text-[#261E58] dark:text-white leading-snug">
-                      البرمجة والذكاء الاصطناعي
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-1.5">
-                      برنامج تعليمي للأطفال يبدأ بالتفكير الخوارزمي وبرمجة الروبوت، ويتدرج إلى تدريب نماذج الذكاء الاصطناعي وهندسة الأوامر.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-white/70 dark:bg-black/20 border border-fuchsia-200/60 dark:border-fuchsia-900/50 space-y-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>متاهة الروبوت مع كتل الأوامر والتكرار</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مختبر تدريب نماذج الآلة (Classifier Lab)</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-500">✔</span>
-                      <span>مختبر هندسة الأوامر الذكية (Prompt Lab)</span>
-                    </div>
-                  </div>
-                </div>
-
-                {codingAccess.isAccessible ? (
-                  <Link
-                    href="/kids-coding"
-                    onClick={() => playFx("pop")}
-                    className="clay-btn-purple !from-fuchsia-600 !to-purple-700 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-lg !rounded-2xl group-hover:shadow-fuchsia-500/30"
-                  >
-                    <span>دخول البرمجة والذكاء الاصطناعي (وضع الأدمن)</span>
-                    <span className="text-base">⬅️</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/kids-coding"
-                    onClick={() => playFx("pop")}
-                    className="clay-pill bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 w-full py-3.5 px-4 font-black text-sm flex items-center justify-center gap-2 shadow-sm !rounded-2xl"
-                  >
-                    <span>قريباً في التحديث القادم ⏳</span>
-                  </Link>
-                )}
-              </div>
-            )}
+                  icon={<ClayIcon name={prog.icon} tone={prog.clayTone} size="lg" />}
+                />
+              ))}
           </div>
+
+          <GlassInfoModal item={hubInfoItem} onClose={() => setHubInfoItem(null)} />
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 1. VIEW FOR: أولاً: قسم الحساب الذهني                                      */}
-      {/* ========================================================================= */}
       {activeProgram === "mental-math" && (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* شريط ملاحة علوي سريع لأقسام الحساب الذهني */}
@@ -1240,116 +920,80 @@ export default function MentalArithmeticPage() {
               </Link>
             </div>
           </div>
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          {/* Semantic Glass Category Filter Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
             {tabs.map((tab) => {
               const active = filter === tab.id;
+              const pillTone: GlassSemanticTone =
+                tab.id === "basics"
+                  ? "learning"
+                  : tab.id === "speed"
+                  ? "tools"
+                  : tab.id === "competitions"
+                  ? "competitions"
+                  : "games";
+              const pillIcon =
+                tab.id === "basics" ? (
+                  <BookOpen className="w-3.5 h-3.5" />
+                ) : tab.id === "speed" ? (
+                  <Zap className="w-3.5 h-3.5" />
+                ) : tab.id === "competitions" ? (
+                  <Trophy className="w-3.5 h-3.5" />
+                ) : (
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                );
               return (
-                <button
+                <GlassNavPill
                   key={tab.id}
-                  type="button"
+                  tone={pillTone}
+                  selected={active}
+                  icon={pillIcon}
+                  label={isEn ? tab.enLabel : tab.label}
                   onClick={() => {
                     setFilter(tab.id);
                     playFx("toggle");
                   }}
-                  className={`px-5 py-2.5 text-xs sm:text-sm font-black transition-all active:scale-95 ${
-                    active
-                      ? "clay-btn-purple !rounded-full shadow-md"
-                      : "clay-pill text-[#4C4578] dark:text-[#D9D5F5] hover:text-brand-600"
-                  }`}
-                >
-                  {isEn ? tab.enLabel : tab.label}
-                </button>
+                />
               );
             })}
           </div>
 
-          {/* Clean Illustrated Soft 3D Adventure Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {visibleModules.map((mod, idx) => (
-              <motion.div
-                key={mod.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.28) }}
-                className={`group relative overflow-hidden rounded-[30px] border p-5 sm:p-6 flex flex-col justify-between text-center shadow-[0_14px_30px_-10px_rgba(68,52,138,0.12),inset_0_3px_5px_rgba(255,255,255,0.95)] dark:shadow-[0_14px_30px_-10px_rgba(4,3,15,0.6),inset_0_2px_4px_rgba(167,153,255,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 active:scale-[0.98] ${mod.cardSurface} ${mod.hoverRing}`}
-              >
-                {/* Full-Card Clickable Link Overlay */}
-                <Link
+          {/* أزرار أقسام الحساب الذهني الـ 12 في شبكة مربعات كبيرة ومنسّقة + زر المعلومات (i) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 pt-1">
+            {visibleModules.map((mod) => {
+              const isCardSelected = selectedCardId === mod.id;
+              const cardSemanticTone: GlassSemanticTone =
+                mod.id === "supermind-duel" || mod.id === "tug-of-war" || mod.id === "balloon-pop"
+                  ? "games"
+                  : mod.category === "competitions"
+                  ? "competitions"
+                  : mod.id === "worksheets" || mod.id === "competition-timer" || mod.id === "dictation"
+                  ? "tools"
+                  : "learning";
+              return (
+                <CompactClayPillButton
+                  key={mod.id}
+                  tone={cardSemanticTone}
+                  title={isEn ? mod.enTitle : mod.title}
+                  badge={mod.id === "supermind-duel" || mod.id === "tug-of-war" ? "3D" : undefined}
+                  selected={isCardSelected}
                   href={mod.href}
-                  onClick={() => playFx("pop")}
-                  aria-label={`${isEn ? mod.enTitle : mod.title} - ${isEn ? mod.enCta : mod.cta}`}
-                  className="absolute inset-0 z-10 rounded-[30px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/40"
+                  onClick={() => {
+                    setSelectedCardId(mod.id);
+                    playFx("pop");
+                  }}
+                  onInfoClick={() => {
+                    playFx("modal_open");
+                    setSelectedModule(mod);
+                  }}
+                  icon={<ClayIcon name={mod.icon} tone={mod.tone} size="lg" />}
                 />
-
-                {/* Top Subtle Badge */}
-                <div className="relative flex justify-center mb-3 pointer-events-none">
-                  <span className="clay-pill px-3 py-1 text-[11px] font-black text-[#3F3A66] dark:text-[#E5E2FA]">
-                    {isEn ? mod.enBadge : mod.badge}
-                  </span>
-                </div>
-
-                {/* Big Illustrated 3D Icon Stage + Compact "معلومات القسم" (i) Button */}
-                <div className="flex flex-col items-center gap-3 my-2">
-                  <div
-                    className={`pointer-events-none w-24 h-24 rounded-[28px] bg-gradient-to-br ${mod.stageBg} flex items-center justify-center shadow-[inset_0_2px_6px_rgba(255,255,255,0.85),0_10px_20px_-8px_rgba(48,35,118,0.16)] dark:shadow-[inset_0_2px_6px_rgba(255,255,255,0.08),0_10px_20px_-8px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-105`}
-                  >
-                    <ClayIcon
-                      name={mod.icon}
-                      tone={mod.tone}
-                      size="xl"
-                      className={mod.iconMotion}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playFx("modal_open");
-                      setSelectedModule(mod);
-                    }}
-                    aria-label={
-                      isEn
-                        ? `Section info: ${mod.enTitle}`
-                        : `معلومات القسم: ${mod.title}`
-                    }
-                    className="relative z-20 clay-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-extrabold text-[#4E477A] dark:text-[#DAD6F7] hover:text-brand-600 dark:hover:text-white hover:scale-105 active:scale-95 transition-all"
-                  >
-                    <Info className="w-3.5 h-3.5 text-brand-500 dark:text-brand-300" />
-                    <span>{isEn ? "Section Info" : "معلومات القسم"}</span>
-                  </button>
-                </div>
-
-                {/* Crisp Title & Single-Line Motivating Description */}
-                <div className="pointer-events-none space-y-1.5 mt-3 mb-5">
-                  <h2 className="text-lg sm:text-xl font-black text-[#1E1B3A] dark:text-white leading-snug">
-                    {isEn ? mod.enTitle : mod.title}
-                  </h2>
-                  <p className="text-xs font-semibold text-[#5E5985] dark:text-[#BEB9E2] line-clamp-1">
-                    {isEn ? mod.enShortTagline : mod.shortTagline}
-                  </p>
-                </div>
-
-                {/* Clear Visual CTA Strip */}
-                <div
-                  className={`pointer-events-none w-full flex items-center justify-between px-4 py-2.5 rounded-2xl transition-all shadow-xs font-black text-xs sm:text-sm ${mod.ctaBg}`}
-                >
-                  <span>{isEn ? mod.enCta : mod.cta}</span>
-                  <ClayActionCircle
-                    variant="play"
-                    size="sm"
-                    theme={mod.actionTheme}
-                  />
-                </div>
-              </motion.div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 2. VIEW FOR: ثانياً: قسم أسئلة وتحديات الذكاء                             */}
-      {/* ========================================================================= */}
       {activeProgram === "intelligence" && (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* شريط ملاحة علوي سريع لقسم الذكاء */}

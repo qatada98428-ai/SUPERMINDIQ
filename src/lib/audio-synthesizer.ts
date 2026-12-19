@@ -556,6 +556,143 @@ class SoundSynthesizer {
   playCelebrationFanfare(volume = 1) {
     this.playSound("excellent", { gainScale: Math.min(1, volume * 3.1) });
   }
+
+  /**
+   * Crisp arcade click cue for every appearing Flash Anzan number.
+   */
+  playNumberClick(isNegative = false) {
+    this.ensurePreferencesHydrated();
+    if (!this.preferences.masterEnabled || this.preferences.masterVolume <= 0.001) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    const startFreq = isNegative ? 740 : 1020;
+    const endFreq = isNegative ? 290 : 410;
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.048);
+
+    const vol = Math.min(0.45, 0.28 * this.preferences.masterVolume);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+    osc.connect(gain);
+    gain.connect(this.getOutputNode(ctx));
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  /**
+   * Energetic sports-arena countdown tick (3, 2, 1) and stadium GO horn (0).
+   */
+  playCountdownBeat(secondsLeft: number) {
+    this.ensurePreferencesHydrated();
+    if (!this.preferences.masterEnabled || this.preferences.masterVolume <= 0.001) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const vol = Math.min(0.48, 0.32 * this.preferences.masterVolume);
+
+    if (secondsLeft <= 0) {
+      // Exciting Stadium GO! Double-Tone Fanfare
+      [587.33, 880, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? "sawtooth" : "triangle";
+        const t0 = now + idx * 0.045;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(vol * (idx === 0 ? 0.55 : 0.75), t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+        osc.connect(gain);
+        gain.connect(this.getOutputNode(ctx));
+        osc.start(t0);
+        osc.stop(t0 + 0.3);
+      });
+      return;
+    }
+
+    // Rising pitch tick for 3 -> 2 -> 1
+    const baseFreq = secondsLeft === 1 ? 784 : secondsLeft === 2 ? 659 : 523;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.08, now + 0.14);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(this.getOutputNode(ctx));
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  /**
+   * Exciting cartoon arcade PUNCH impact sound on every correct answer (plus SUPER COMBO / POWER PULL blast).
+   */
+  playPunchHit(isSuper = false) {
+    this.ensurePreferencesHydrated();
+    if (!this.preferences.masterEnabled || this.preferences.masterVolume <= 0.001) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const vol = Math.min(0.65, (isSuper ? 0.55 : 0.42) * this.preferences.masterVolume);
+
+    // 1. Deep Cartoon Punch Thud (fast low-end pitch drop)
+    const bass = ctx.createOscillator();
+    const bassGain = ctx.createGain();
+    bass.type = "sine";
+    bass.frequency.setValueAtTime(isSuper ? 240 : 195, now);
+    bass.frequency.exponentialRampToValueAtTime(isSuper ? 36 : 48, now + (isSuper ? 0.22 : 0.14));
+    bassGain.gain.setValueAtTime(vol, now);
+    bassGain.gain.exponentialRampToValueAtTime(0.001, now + (isSuper ? 0.24 : 0.16));
+    bass.connect(bassGain);
+    bassGain.connect(this.getOutputNode(ctx));
+    bass.start(now);
+    bass.stop(now + (isSuper ? 0.26 : 0.18));
+
+    // 2. Crisp Impact Slap Burst (short filtered noise)
+    const sampleRate = ctx.sampleRate;
+    const dur = isSuper ? 0.15 : 0.085;
+    const buffer = ctx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * (isSuper ? 0.05 : 0.025)));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(isSuper ? 1400 : 1800, now);
+    filter.Q.setValueAtTime(1.2, now);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(vol * 0.85, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(this.getOutputNode(ctx));
+    noise.start(now);
+
+    // 3. Exciting Heroic Victory Spark / Super Fanfare Chime
+    const notes = isSuper ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      const t0 = now + 0.04 + idx * (isSuper ? 0.055 : 0.05);
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(vol * 0.45, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + (isSuper ? 0.24 : 0.15));
+      osc.connect(g);
+      g.connect(this.getOutputNode(ctx));
+      osc.start(t0);
+      osc.stop(t0 + (isSuper ? 0.26 : 0.17));
+    });
+  }
 }
 
 export const soundSynth = new SoundSynthesizer();

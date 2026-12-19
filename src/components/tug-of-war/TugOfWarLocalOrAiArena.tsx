@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Clock,
   CheckCircle2,
@@ -33,6 +32,17 @@ import { computeTugRopeSnapshot } from "@/lib/tug-of-war-engine";
 import { recordRealTrainingSession } from "@/lib/platform-store";
 import DuelResultsView from "@/components/duel/DuelResultsView";
 import TugOfWarStage, { TugPullFx } from "./TugOfWarStage";
+import {
+  useGameAudioPrefs,
+  playGameCountdownAudio,
+  playGameFlashTermAudio,
+  playGameCorrectAudio,
+  stopAllGameSpeech,
+} from "@/lib/game-audio-prefs";
+import {
+  ThemedPrepCountdown,
+  ThemedFlashNumberCard,
+} from "@/components/duel/DuelQuestionStageCard";
 
 interface TugOfWarLocalOrAiArenaProps {
   mode: "vs_ai" | "same_screen";
@@ -68,6 +78,12 @@ export default function TugOfWarLocalOrAiArena({
 }: TugOfWarLocalOrAiArenaProps) {
   const { playFx } = useApp();
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const { audioPrefs, updateAudioPrefs } = useGameAudioPrefs();
+  const lastCountdownRef = useRef(-1);
+
+  useEffect(() => {
+    return () => stopAllGameSpeech();
+  }, []);
   const playSound = useCallback(
     (fx: Parameters<typeof playFx>[0]) => {
       if (soundEnabled) playFx(fx);
@@ -180,15 +196,27 @@ export default function TugOfWarLocalOrAiArena({
     };
   }, [currentProblem, status, nowTick, roundStartedAt, settings]);
 
-  // Flash cue sound
+  // Flash speech/click/countdown audio
   useEffect(() => {
-    if (timeline?.phase === "flashing" && timeline.isVisible) {
+    if (status !== "playing" || !timeline) return;
+    if (timeline.phase === "flashing" && timeline.isVisible) {
+      lastCountdownRef.current = -1;
       if (lastFlashedIdxRef.current !== timeline.termIndex) {
         lastFlashedIdxRef.current = timeline.termIndex;
-        playSound("click");
+        playGameFlashTermAudio(
+          timeline.term,
+          (currentProblem?.speedSeconds ?? settings.baseSpeedSeconds) * 1000,
+          audioPrefs,
+          soundEnabled
+        );
+      }
+    } else if (timeline.phase === "prep") {
+      if (lastCountdownRef.current !== timeline.countdown) {
+        lastCountdownRef.current = timeline.countdown;
+        playGameCountdownAudio(timeline.countdown, audioPrefs, soundEnabled);
       }
     }
-  }, [timeline, playSound]);
+  }, [status, timeline, currentProblem, settings.baseSpeedSeconds, audioPrefs, soundEnabled]);
 
   // Schedule AI answer in VS AI mode
   useEffect(() => {
@@ -284,9 +312,13 @@ export default function TugOfWarLocalOrAiArena({
           isPowerPull: nextSnap.lastEvent.isPowerPull,
           delta: nextSnap.lastEvent.delta,
         });
-        playSound(nextSnap.lastEvent.isPowerPull ? "fanfare" : "correct");
+        playGameCorrectAudio(nextSnap.lastEvent.isPowerPull, audioPrefs, soundEnabled);
       } else {
-        playSound(f1.isCorrect || f2.isCorrect ? "correct" : "wrong");
+        if (f1.isCorrect || f2.isCorrect) {
+          playGameCorrectAudio(false, audioPrefs, soundEnabled);
+        } else {
+          playSound("wrong");
+        }
       }
 
       setTimeout(() => {
@@ -528,56 +560,24 @@ export default function TugOfWarLocalOrAiArena({
         </div>
       </div>
     ) : timeline?.phase === "prep" ? (
-      <motion.div
-        key={`tug-prep-${timeline.countdown}`}
-        initial={{ scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="text-center space-y-1"
-      >
-        <div className="text-xs font-black text-emerald-600">أمسكوا الحبل... استعدّوا!</div>
-        <div className="text-6xl sm:text-7xl font-black font-mono text-slate-900 dark:text-white">
-          {timeline.countdown}
-        </div>
-      </motion.div>
+      <ThemedPrepCountdown
+        secondsLeft={timeline.countdown}
+        title="أمسكوا الحبل... استعدّوا!"
+        subtitle="كل إجابة صحيحة تسحب الحبل بقوة نحو فريقك"
+        audioPrefs={audioPrefs}
+        onUpdateAudioPrefs={updateAudioPrefs}
+        soundEnabled={soundEnabled}
+      />
     ) : timeline?.phase === "flashing" ? (
-      <div className="w-full flex flex-col items-center justify-center space-y-2">
-        <div className="text-[11px] font-black text-slate-400">
-          الرقم {timeline.termIndex + 1} من {timeline.totalTerms}
-        </div>
-        <div className="h-24 sm:h-28 flex items-center justify-center">
-          <AnimatePresence mode="wait">
-            {timeline.isVisible ? (
-              <motion.div
-                key={`tug-term-${timeline.termIndex}`}
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.08 }}
-                dir="ltr"
-                className={`text-6xl sm:text-7xl font-black font-mono tracking-tight ${
-                  timeline.term.operator === "-"
-                    ? "text-rose-600"
-                    : timeline.term.operator === "×"
-                    ? "text-amber-600"
-                    : "text-slate-950 dark:text-white"
-                }`}
-              >
-                {timeline.term.display}
-              </motion.div>
-            ) : (
-              <div key="gap" className="w-14 h-2 rounded-full bg-slate-200 dark:bg-slate-700" />
-            )}
-          </AnimatePresence>
-        </div>
-        <div className="w-full max-w-xs h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-          <div
-            className="h-full bg-emerald-600 transition-all duration-150"
-            style={{
-              width: `${Math.round(((timeline.termIndex + 1) / timeline.totalTerms) * 100)}%`,
-            }}
-          />
-        </div>
-      </div>
+      <ThemedFlashNumberCard
+        term={timeline.term}
+        termIndex={timeline.termIndex}
+        totalTerms={timeline.totalTerms}
+        visible={timeline.isVisible}
+        audioPrefs={audioPrefs}
+        onUpdateAudioPrefs={updateAudioPrefs}
+        soundEnabled={soundEnabled}
+      />
     ) : timeline?.phase === "answering" && currentProblem ? (
       <div className="w-full space-y-2">
         <div className="flex items-center justify-between text-xs font-black">

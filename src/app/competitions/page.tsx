@@ -379,17 +379,16 @@ export default function CompetitionsHubPage() {
 
   return (
     <div
-      className="min-h-screen bg-[#F7F5FE] dark:bg-[#100F24] pb-24 pt-6 sm:pt-10 px-4 sm:px-6 lg:px-8"
+      className="min-h-screen bg-[#F7F5FE] dark:bg-[#100F24] pb-20 pt-4 sm:pt-6 px-4 sm:px-6 lg:px-8"
       dir="rtl"
     >
-      <div className="max-w-7xl mx-auto space-y-10">
-        {/* Hero Banner */}
-        <section className="clay-banner-lavender relative overflow-hidden p-6 sm:p-10 text-white rounded-[2.5rem] shadow-2xl">
-          <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-amber-300/20 blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3.5 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 border border-white/30 text-amber-300 text-xs sm:text-sm font-black shadow-sm">
-                <Trophy className="w-4 h-4" />
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Compact Minimalist Hero Banner */}
+        <section className="clay-banner-lavender relative overflow-hidden p-4 sm:p-6 text-white rounded-3xl shadow-lg">
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 border border-white/30 text-amber-300 text-xs font-black">
+                <Trophy className="w-3.5 h-3.5" />
                 <span>
                   {isEn
                     ? "SUPER MIND Official Competitions Hub"

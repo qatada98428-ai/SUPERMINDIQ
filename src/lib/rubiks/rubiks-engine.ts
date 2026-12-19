@@ -100,7 +100,10 @@ export type MoveNotation =
   | "R" | "R'" | "R2"
   | "L" | "L'" | "L2"
   | "F" | "F'" | "F2"
-  | "B" | "B'" | "B2";
+  | "B" | "B'" | "B2"
+  | "M" | "M'"
+  | "E" | "E'"
+  | "S" | "S'";
 
 export function applyMove(cube: CubeState, move: MoveNotation): CubeState {
   const c = cloneCube(cube);
@@ -231,9 +234,87 @@ export function applyMove(cube: CubeState, move: MoveNotation): CubeState {
     }
     case "B2":
       return applyMove(applyMove(c, "B"), "B");
+
+    // Middle Slice M (same direction as L: U -> F -> D -> B -> U along center column)
+    case "M": {
+      const tmp = [c.U[1], c.U[4], c.U[7]];
+      c.U[1] = c.B[7]; c.U[4] = c.B[4]; c.U[7] = c.B[1];
+      c.B[7] = c.D[1]; c.B[4] = c.D[4]; c.B[1] = c.D[7];
+      c.D[1] = c.F[1]; c.D[4] = c.F[4]; c.D[7] = c.F[7];
+      c.F[1] = tmp[0]; c.F[4] = tmp[1]; c.F[7] = tmp[2];
+      break;
+    }
+    case "M'": {
+      const tmp = [c.U[1], c.U[4], c.U[7]];
+      c.U[1] = c.F[1]; c.U[4] = c.F[4]; c.U[7] = c.F[7];
+      c.F[1] = c.D[1]; c.F[4] = c.D[4]; c.F[7] = c.D[7];
+      c.D[1] = c.B[7]; c.D[4] = c.B[4]; c.D[7] = c.B[1];
+      c.B[7] = tmp[0]; c.B[4] = tmp[1]; c.B[1] = tmp[2];
+      break;
+    }
+
+    // Middle Slice E (same direction as D: F -> R -> B -> L -> F along middle row)
+    case "E": {
+      const tmp = [c.F[3], c.F[4], c.F[5]];
+      c.F[3] = c.L[3]; c.F[4] = c.L[4]; c.F[5] = c.L[5];
+      c.L[3] = c.B[3]; c.L[4] = c.B[4]; c.L[5] = c.B[5];
+      c.B[3] = c.R[3]; c.B[4] = c.R[4]; c.B[5] = c.R[5];
+      c.R[3] = tmp[0]; c.R[4] = tmp[1]; c.R[5] = tmp[2];
+      break;
+    }
+    case "E'": {
+      const tmp = [c.F[3], c.F[4], c.F[5]];
+      c.F[3] = c.R[3]; c.F[4] = c.R[4]; c.F[5] = c.R[5];
+      c.R[3] = c.B[3]; c.R[4] = c.B[4]; c.R[5] = c.B[5];
+      c.B[3] = c.L[3]; c.B[4] = c.L[4]; c.B[5] = c.L[5];
+      c.L[3] = tmp[0]; c.L[4] = tmp[1]; c.L[5] = tmp[2];
+      break;
+    }
+
+    // Middle Slice S (same direction as F: U -> R -> D -> L -> U along middle z-slice)
+    case "S": {
+      const tmp = [c.U[3], c.U[4], c.U[5]];
+      c.U[3] = c.L[7]; c.U[4] = c.L[4]; c.U[5] = c.L[1];
+      c.L[7] = c.D[5]; c.L[4] = c.D[4]; c.L[1] = c.D[3];
+      c.D[5] = c.R[1]; c.D[4] = c.R[4]; c.D[3] = c.R[7];
+      c.R[1] = tmp[0]; c.R[4] = tmp[1]; c.R[7] = tmp[2];
+      break;
+    }
+    case "S'": {
+      const tmp = [c.U[3], c.U[4], c.U[5]];
+      c.U[3] = c.R[1]; c.U[4] = c.R[4]; c.U[5] = c.R[7];
+      c.R[1] = c.D[5]; c.R[4] = c.D[4]; c.R[7] = c.D[3];
+      c.D[5] = c.L[7]; c.D[4] = c.L[4]; c.D[3] = c.L[1];
+      c.L[7] = tmp[0]; c.L[4] = tmp[1]; c.L[1] = tmp[2];
+      break;
+    }
   }
 
   return c;
+}
+
+export function invertMove(move: MoveNotation): MoveNotation {
+  if (move.endsWith("2")) return move;
+  if (move.endsWith("'")) return move.slice(0, -1) as MoveNotation;
+  return `${move}'` as MoveNotation;
+}
+
+/**
+ * Builds a clean, guaranteed-valid step-by-step solution sequence from the cube's move history,
+ * canceling redundant back-to-back inverses.
+ */
+export function buildSolutionFromHistory(history: MoveNotation[]): MoveNotation[] {
+  const reversed = [...history].reverse().map(invertMove);
+  const cleaned: MoveNotation[] = [];
+  for (const m of reversed) {
+    const prev = cleaned[cleaned.length - 1];
+    if (prev && invertMove(prev) === m) {
+      cleaned.pop();
+    } else {
+      cleaned.push(m);
+    }
+  }
+  return cleaned;
 }
 
 export function applyMoveSequence(cube: CubeState, seq: string): CubeState {

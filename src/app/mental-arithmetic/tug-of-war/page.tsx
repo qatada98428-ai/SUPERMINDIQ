@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Bot,
   Monitor,
@@ -47,6 +46,17 @@ import { computeTugRopeSnapshot, TugTieRule } from "@/lib/tug-of-war-engine";
 import DuelSettingsPanel from "@/components/duel/DuelSettingsPanel";
 import DuelResultsView from "@/components/duel/DuelResultsView";
 import TugOfWarStage, { TugPullFx } from "@/components/tug-of-war/TugOfWarStage";
+import {
+  useGameAudioPrefs,
+  playGameCountdownAudio,
+  playGameFlashTermAudio,
+  playGameCorrectAudio,
+  stopAllGameSpeech,
+} from "@/lib/game-audio-prefs";
+import {
+  ThemedPrepCountdown,
+  ThemedFlashNumberCard,
+} from "@/components/duel/DuelQuestionStageCard";
 import TugOfWarLocalOrAiArena from "@/components/tug-of-war/TugOfWarLocalOrAiArena";
 
 interface OnlineTugPlayer {
@@ -111,6 +121,12 @@ export default function SuperMindTugOfWarPage() {
   const [answerInput, setAnswerInput] = useState("");
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
   const [onlineSoundEnabled, setOnlineSoundEnabled] = useState(true);
+  const { audioPrefs, updateAudioPrefs } = useGameAudioPrefs();
+  const lastCountdownRef = useRef(-1);
+
+  useEffect(() => {
+    return () => stopAllGameSpeech();
+  }, []);
   const [onlinePullFx, setOnlinePullFx] = useState<TugPullFx | null>(null);
 
   const clockInitRef = useRef(false);
@@ -347,7 +363,7 @@ export default function SuperMindTugOfWarPage() {
       isPowerPull: ev.isPowerPull,
       delta: ev.delta,
     });
-    if (onlineSoundEnabled) playFx(ev.isPowerPull ? "fanfare" : "correct");
+    playGameCorrectAudio(ev.isPowerPull, audioPrefs, onlineSoundEnabled);
     const t = setTimeout(() => setOnlinePullFx(null), 1100);
     return () => clearTimeout(t);
   }, [onlineRopeSnap.lastEvent, activeMatch?.id, onlineSoundEnabled, playFx]);
@@ -629,13 +645,25 @@ export default function SuperMindTugOfWarPage() {
   }, [activeMatch, currentProblem, nowTick, clockOffsetMs]);
 
   useEffect(() => {
-    if (timeline?.phase === "flashing" && timeline.isVisible) {
+    if (!timeline) return;
+    if (timeline.phase === "flashing" && timeline.isVisible) {
+      lastCountdownRef.current = -1;
       if (lastFlashedIdxRef.current !== timeline.termIndex) {
         lastFlashedIdxRef.current = timeline.termIndex;
-        if (onlineSoundEnabled) playFx("click");
+        playGameFlashTermAudio(
+          timeline.term,
+          (currentProblem?.speedSeconds ?? activeMatch?.settings.baseSpeedSeconds ?? 1) * 1000,
+          audioPrefs,
+          onlineSoundEnabled
+        );
+      }
+    } else if (timeline.phase === "prep") {
+      if (lastCountdownRef.current !== timeline.countdown) {
+        lastCountdownRef.current = timeline.countdown;
+        playGameCountdownAudio(timeline.countdown, audioPrefs, onlineSoundEnabled);
       }
     }
-  }, [timeline, onlineSoundEnabled, playFx]);
+  }, [timeline, currentProblem, activeMatch?.settings.baseSpeedSeconds, audioPrefs, onlineSoundEnabled]);
 
   useEffect(() => {
     if (!activeMatch || !timeline || timeline.phase !== "answering" || myCurrentAnswer || submittingAnswer) {
@@ -830,37 +858,24 @@ export default function SuperMindTugOfWarPage() {
           <div className="text-xs font-black text-slate-600">جاري مزامنة المسألة التالية...</div>
         </div>
       ) : timeline.phase === "prep" ? (
-        <div className="text-center">
-          <div className="text-xs font-black text-emerald-600">استعدوا لشد الحبل!</div>
-          <div className="text-6xl font-black font-mono">{timeline.countdown}</div>
-        </div>
+        <ThemedPrepCountdown
+          secondsLeft={timeline.countdown}
+          title="استعدوا لشد الحبل أونلاين!"
+          subtitle="نفس الأرقام تظهر للفريقين في نفس اللحظة"
+          audioPrefs={audioPrefs}
+          onUpdateAudioPrefs={updateAudioPrefs}
+          soundEnabled={onlineSoundEnabled}
+        />
       ) : timeline.phase === "flashing" ? (
-        <div className="w-full flex flex-col items-center space-y-2">
-          <div className="text-[11px] font-black text-slate-400">
-            الرقم {timeline.termIndex + 1} من {timeline.totalTerms}
-          </div>
-          <div className="h-24 flex items-center justify-center">
-            <AnimatePresence mode="wait">
-              {timeline.isVisible ? (
-                <motion.div
-                  key={`otug-${timeline.termIndex}`}
-                  initial={{ scale: 0.85, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.08 }}
-                  dir="ltr"
-                  className={`text-6xl font-black font-mono ${
-                    timeline.term.operator === "-" ? "text-rose-600" : "text-slate-950 dark:text-white"
-                  }`}
-                >
-                  {timeline.term.display}
-                </motion.div>
-              ) : (
-                <div key="gap" className="w-12 h-2 rounded-full bg-slate-200 dark:bg-slate-700" />
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+        <ThemedFlashNumberCard
+          term={timeline.term}
+          termIndex={timeline.termIndex}
+          totalTerms={timeline.totalTerms}
+          visible={timeline.isVisible}
+          audioPrefs={audioPrefs}
+          onUpdateAudioPrefs={updateAudioPrefs}
+          soundEnabled={onlineSoundEnabled}
+        />
       ) : (
         <div className="w-full space-y-2">
           <div className="flex items-center justify-between text-xs font-black">

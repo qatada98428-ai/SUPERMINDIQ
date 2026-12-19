@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Flame,
@@ -10,9 +11,23 @@ import {
   LogOut,
   Sparkles,
   Heart,
+  Box,
+  Layers,
+  Trophy,
 } from "lucide-react";
 import type { CharacterAnimState, DuelCharacter } from "@/lib/duel-characters";
 import DuelCharacterSprite from "./DuelCharacterSprite";
+import type { Duel3DQuality } from "./scene3d/duel3d-characters";
+
+const DuelScene3D = dynamic(() => import("./scene3d/DuelScene3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[270px] sm:h-[330px] md:h-[385px] rounded-3xl bg-[#1E1B4B] border-2 border-indigo-400/40 flex flex-col items-center justify-center text-amber-200 gap-2">
+      <div className="w-9 h-9 rounded-full border-4 border-amber-400 border-t-transparent animate-spin" />
+      <span className="text-xs font-black">جاري تحميل ساحة المبارزة ثلاثية الأبعاد...</span>
+    </div>
+  ),
+});
 
 export interface BattleFighterHUD {
   name: string;
@@ -68,6 +83,26 @@ export default function DuelBattleStage({
 }: DuelBattleStageProps) {
   const isSuperActive = attackEffect?.type === "super";
   const attackerChar = attackEffect?.from === 1 ? fighter1.character : fighter2.character;
+  const winnerFighter =
+    fighter1.animState === "victory"
+      ? fighter1
+      : fighter2.animState === "victory"
+      ? fighter2
+      : null;
+
+  // 3D Mode by default; 2.5D preserved intact as instant backup & WebGL fallback
+  const [renderMode, setRenderMode] = useState<"3d" | "2.5d">("3d");
+  const [quality, setQuality] = useState<Duel3DQuality>("medium");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.innerWidth < 640) {
+        setQuality("low");
+      } else if (window.innerWidth >= 1440) {
+        setQuality("high");
+      }
+    }
+  }, []);
 
   const hpBarColor = (hp: number) =>
     hp > 55
@@ -134,7 +169,45 @@ export default function DuelBattleStage({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* 3D / 2.5D Backup Toggle */}
+            <button
+              type="button"
+              onClick={() => setRenderMode((m) => (m === "3d" ? "2.5d" : "3d"))}
+              title="التبديل بين المشهد ثلاثي الأبعاد والنسخة الاحتياطية 2.5D"
+              className={`px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-black inline-flex items-center gap-1 transition-colors border ${
+                renderMode === "3d"
+                  ? "bg-indigo-500/30 border-indigo-400/60 text-indigo-100 hover:bg-indigo-500/45"
+                  : "bg-white/10 border-white/20 text-slate-200 hover:bg-white/20"
+              }`}
+            >
+              {renderMode === "3d" ? (
+                <>
+                  <Box className="w-3.5 h-3.5 text-amber-300" />
+                  <span>3D</span>
+                </>
+              ) : (
+                <>
+                  <Layers className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>2.5D</span>
+                </>
+              )}
+            </button>
+
+            {/* 3D Graphics Quality Selector */}
+            {renderMode === "3d" && (
+              <select
+                aria-label="جودة الرسوم ثلاثية الأبعاد"
+                value={quality}
+                onChange={(e) => setQuality(e.target.value as Duel3DQuality)}
+                className="px-2 py-1 rounded-xl bg-slate-900/80 border border-white/20 text-[10px] sm:text-[11px] font-bold text-slate-100 outline-none cursor-pointer"
+              >
+                <option value="low">جودة: منخفضة</option>
+                <option value="medium">جودة: متوسطة</option>
+                <option value="high">جودة: عالية</option>
+              </select>
+            )}
+
             <button
               type="button"
               onClick={onToggleSound}
@@ -280,7 +353,99 @@ export default function DuelBattleStage({
         </div>
       </div>
 
-      {/* MAIN 2.5D ARENA STAGE: Right Fighter — Center Clear Math Stage — Left Fighter */}
+      {/* MAIN ARENA STAGE: 3D Championship Colosseum (Default) or 2.5D Backup */}
+      {renderMode === "3d" ? (
+        <div className="relative z-10 px-3 sm:px-5 pt-3 pb-2 space-y-3">
+          {/* Unobstructed Flash Anzan Center Focal Stage */}
+          <div className="max-w-2xl mx-auto min-h-[115px] sm:min-h-[135px] rounded-3xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border-2 border-white/40 shadow-2xl px-4 py-3 flex flex-col items-center justify-center">
+            {centerContent}
+          </div>
+
+          {/* 3D Interactive Battle Colosseum Viewport */}
+          <div className="relative">
+            <DuelScene3D
+              fighter1={fighter1}
+              fighter2={fighter2}
+              attackEffect={attackEffect}
+              showVsIntro={showVsIntro}
+              quality={quality}
+              onWebGLContextLost={() => setRenderMode("2.5d")}
+            />
+
+            {/* Character Identity Badges */}
+            <div className="pointer-events-none absolute bottom-2.5 right-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 border border-amber-400/50 text-[11px] font-black text-amber-200 shadow-lg">
+              {fighter1.character.nameAr} • {fighter1.name}
+            </div>
+            <div className="pointer-events-none absolute bottom-2.5 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 border border-cyan-400/50 text-[11px] font-black text-cyan-200 shadow-lg">
+              {fighter2.character.nameAr} • {fighter2.name}
+            </div>
+
+            {/* SUPER COMBO Cinematic Banner */}
+            <AnimatePresence>
+              {isSuperActive && attackEffect && (
+                <motion.div
+                  key={`super-banner-3d-${attackEffect.id}`}
+                  initial={{ scale: 0.4, opacity: 0, y: 18 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 1.2, opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="absolute inset-x-0 top-3 flex justify-center pointer-events-none z-30"
+                >
+                  <div className="px-5 py-2 rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-purple-600 text-white shadow-2xl border-2 border-white flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-amber-200 animate-spin" />
+                    <div className="text-center">
+                      <div className="text-sm sm:text-base font-black tracking-wider">
+                        ⚡ SUPER COMBO! ⚡
+                      </div>
+                      {attackEffect.superLabel && (
+                        <div className="text-[11px] font-bold text-amber-100">
+                          {attackEffect.superLabel}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Entrance VS Intro Overlay */}
+            <AnimatePresence>
+              {showVsIntro && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 1.25 }}
+                  transition={{ duration: 0.4 }}
+                  className="absolute inset-0 z-30 rounded-3xl bg-slate-950/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 pointer-events-none"
+                >
+                  <div className="text-5xl sm:text-7xl font-black bg-gradient-to-b from-amber-300 via-orange-400 to-rose-500 bg-clip-text text-transparent drop-shadow-2xl">
+                    VS
+                  </div>
+                  <div className="px-4 py-1 rounded-full bg-slate-950/80 border border-white/20 text-xs sm:text-sm font-black text-indigo-100">
+                    {fighter1.name} ({fighter1.level}) ضد {fighter2.name} ({fighter2.level})
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Victory Banner Overlay */}
+            <AnimatePresence>
+              {winnerFighter && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="absolute inset-x-0 top-3 z-30 flex justify-center pointer-events-none"
+                >
+                  <div className="px-5 py-1.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base sm:text-xl flex items-center gap-2 shadow-2xl border-2 border-white">
+                    <Trophy className="w-5 h-5" />
+                    <span>VICTORY — {winnerFighter.name}!</span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      ) : (
       <div className="relative z-10 px-2 sm:px-6 py-4 sm:py-6 min-h-[250px] sm:min-h-[300px] grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4">
         {/* Right Character (Fighter 1) */}
         <div className="flex flex-col items-center gap-1">
@@ -395,6 +560,7 @@ export default function DuelBattleStage({
           )}
         </AnimatePresence>
       </div>
+      )}
       {/* Optional Docked Answer Controls Directly Inside the Stage (Zero Scroll!) */}
       {bottomDock && (
         <div className="relative z-20 px-3 sm:px-5 pb-4 pt-1">

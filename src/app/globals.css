@@ -45,6 +45,11 @@ html {
 body {
   color: var(--foreground);
   background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(167, 139, 250, 0.16), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(96, 165, 250, 0.14), transparent 38%),
+    linear-gradient(180deg, #EFEBFF 0%, #F5F3FF 52%, #ECE8FF 100%);
+  background-attachment: fixed;
   min-height: 100vh;
   max-width: 100%;
   overflow-x: clip;
@@ -52,28 +57,34 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.dark body {
+  background-image:
+    radial-gradient(circle at 14% 10%, rgba(124, 58, 237, 0.18), transparent 36%),
+    radial-gradient(circle at 86% 12%, rgba(56, 189, 248, 0.12), transparent 38%),
+    linear-gradient(180deg, #0E0D22 0%, #12102B 55%, #0D0C20 100%);
+}
+
 /* ==========================================================================
    SUPER MIND — Soft 3D Adventure / Claymorphism Design System
    ========================================================================== */
 @layer components {
   .clay-card {
-    background-color: #FFFFFF;
-    border-radius: 28px;
-    border: 1px solid rgba(229, 226, 248, 0.9);
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
     box-shadow:
-      0 14px 32px -10px rgba(68, 52, 138, 0.13),
-      0 4px 10px -2px rgba(68, 52, 138, 0.05),
-      inset 0 3px 5px rgba(255, 255, 255, 0.95),
-      inset 0 -3px 6px rgba(198, 192, 238, 0.22);
+      0 12px 28px -10px rgba(79, 70, 229, 0.13),
+      0 4px 10px -2px rgba(79, 70, 229, 0.05),
+      inset 0 2px 4px rgba(255, 255, 255, 0.96);
     transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
   }
 
   .clay-card:hover {
     box-shadow:
-      0 20px 38px -10px rgba(80, 50, 220, 0.17),
-      0 6px 14px -2px rgba(68, 52, 138, 0.07),
-      inset 0 3px 6px rgba(255, 255, 255, 1),
-      inset 0 -3px 6px rgba(190, 182, 236, 0.28);
+      0 18px 36px -10px rgba(99, 102, 241, 0.18),
+      0 6px 14px -2px rgba(79, 70, 229, 0.07),
+      inset 0 2px 5px rgba(255, 255, 255, 1);
   }
 
   .clay-card-sm {

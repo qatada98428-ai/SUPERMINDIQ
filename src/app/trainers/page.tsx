@@ -163,8 +163,8 @@ export default function AccreditationsAndPartnersPage() {
         </div>
       </section>
 
-      {/* Section Tabs Switcher */}
-      <div className="flex items-center justify-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-xl mx-auto">
+      {/* Compact Minimalist Section Tabs Switcher */}
+      <div className="flex flex-wrap items-center justify-center gap-2 max-w-xl mx-auto">
         <button
           onClick={() => {
             setActiveTab("all");
@@ -239,33 +239,32 @@ export default function AccreditationsAndPartnersPage() {
                 className="bg-white dark:bg-slate-900 rounded-3xl p-6 border-2 border-amber-400 shadow-xl flex flex-col justify-between space-y-5 ring-4 ring-amber-400/10"
               >
                 <div className="space-y-4">
-                  <div className="flex items-start gap-4">
-                    <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-amber-400 shadow-md">
-                      <Image
-                        src={trainer.avatar}
-                        alt={trainer.name}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                          {trainer.name}
-                        </h3>
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">
-                          المشرف العام
-                        </span>
-                      </div>
-                      <p className="text-xs text-brand-600 dark:text-brand-400 font-bold">
-                        {trainer.title}
-                      </p>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 font-semibold">
-                        <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                        <span>
-                          {trainer.country} — {trainer.governorate}
-                        </span>
-                      </div>
+                  {/* Executive Full-Portrait Showcase Frame (Zero Head Cropping!) */}
+                  <div className="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden bg-gradient-to-b from-amber-50/90 via-white to-indigo-50/60 dark:from-[#26204A] dark:via-[#1E1A3E] dark:to-[#161332] border-2 border-amber-300/80 dark:border-amber-500/40 shadow-inner">
+                    <Image
+                      src={trainer.avatar}
+                      alt={trainer.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 420px"
+                      className="object-contain object-bottom pt-2"
+                    />
+                    <span className="absolute top-3 right-3 text-[11px] font-black px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow-md">
+                      المشرف العام 👑
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                      {trainer.name}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-brand-600 dark:text-brand-400 font-bold">
+                      {trainer.title}
+                    </p>
+                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-semibold">
+                      <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                      <span>
+                        {trainer.country} — {trainer.governorate}
+                      </span>
                     </div>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -313,7 +312,7 @@ export default function AccreditationsAndPartnersPage() {
                         <img
                           src={dt.avatarUrl}
                           alt={dt.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-top"
                         />
                       ) : (
                         dt.name.charAt(0)
@@ -427,7 +426,7 @@ export default function AccreditationsAndPartnersPage() {
                         <img
                           src={cs.logoUrl}
                           alt={cs.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover object-top"
                         />
                       ) : (
                         <Building2 className="w-14 h-14 text-emerald-500" />

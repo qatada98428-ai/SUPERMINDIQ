@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Swords,
   Users,
@@ -53,6 +53,17 @@ import SameScreenDuelArena from "@/components/duel/SameScreenDuelArena";
 import AiDuelArena from "@/components/duel/AiDuelArena";
 import CharacterSelector from "@/components/duel/CharacterSelector";
 import DuelBattleStage, { BattleAttackEffect } from "@/components/duel/DuelBattleStage";
+import {
+  useGameAudioPrefs,
+  playGameCountdownAudio,
+  playGameFlashTermAudio,
+  playGameCorrectAudio,
+  stopAllGameSpeech,
+} from "@/lib/game-audio-prefs";
+import {
+  ThemedPrepCountdown,
+  ThemedFlashNumberCard,
+} from "@/components/duel/DuelQuestionStageCard";
 
 const ARABIC_OPTION_LETTERS = ["أ", "ب", "ج", "د", "هـ"];
 
@@ -98,6 +109,12 @@ export default function SuperMindDuelPage() {
   const [localP2Name, setLocalP2Name] = useState("المنافس البطل");
   const [pendingInviteTarget, setPendingInviteTarget] = useState<string | null>(null);
   const [onlineSoundEnabled, setOnlineSoundEnabled] = useState(true);
+  const { audioPrefs, updateAudioPrefs } = useGameAudioPrefs();
+  const lastCountdownRef = useRef(-1);
+
+  useEffect(() => {
+    return () => stopAllGameSpeech();
+  }, []);
   const [onlineAttackFx, setOnlineAttackFx] = useState<BattleAttackEffect | null>(null);
   const [settings, setSettings] = useState<DuelSettings>(DEFAULT_DUEL_SETTINGS);
   const [activeMatch, setActiveMatch] = useState<DuelMatchPublicState | null>(null);
@@ -603,7 +620,7 @@ export default function SuperMindDuelPage() {
                 superLabel: isSuper ? myChar.superAttackNameAr : undefined,
               });
               setTimeout(() => setOnlineAttackFx(null), 950);
-              if (onlineSoundEnabled) playFx(isSuper ? "fanfare" : "correct");
+              playGameCorrectAudio(isSuper, audioPrefs, onlineSoundEnabled);
             } else if (onlineSoundEnabled) {
               playFx("wrong");
             }
@@ -774,15 +791,27 @@ export default function SuperMindDuelPage() {
     };
   }, [activeMatch, currentProblem, nowTick, clockOffsetMs]);
 
-  // Subtle click sound on each newly flashed number
+  // Speech, click & countdown audio on online Flash Anzan timeline
   useEffect(() => {
-    if (timeline?.phase === "flashing" && timeline.isVisible) {
+    if (!timeline) return;
+    if (timeline.phase === "flashing" && timeline.isVisible) {
+      lastCountdownRef.current = -1;
       if (lastFlashedIdxRef.current !== timeline.termIndex) {
         lastFlashedIdxRef.current = timeline.termIndex;
-        playFx("click");
+        playGameFlashTermAudio(
+          timeline.term,
+          (currentProblem?.speedSeconds ?? activeMatch?.settings.baseSpeedSeconds ?? 1) * 1000,
+          audioPrefs,
+          onlineSoundEnabled
+        );
+      }
+    } else if (timeline.phase === "prep") {
+      if (lastCountdownRef.current !== timeline.countdown) {
+        lastCountdownRef.current = timeline.countdown;
+        playGameCountdownAudio(timeline.countdown, audioPrefs, onlineSoundEnabled);
       }
     }
-  }, [timeline, playFx]);
+  }, [timeline, currentProblem, activeMatch?.settings.baseSpeedSeconds, audioPrefs, onlineSoundEnabled]);
 
   // Auto-focus answer box when answering phase begins
   useEffect(() => {
@@ -1236,56 +1265,24 @@ export default function SuperMindDuelPage() {
           </div>
         </div>
       ) : timeline.phase === "prep" ? (
-        <motion.div
-          key={`prep-${timeline.countdown}`}
-          initial={{ scale: 0.6, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="text-center space-y-1"
-        >
-          <div className="text-xs font-black text-brand-600">استعد للتركيز!</div>
-          <div className="text-7xl sm:text-8xl font-black font-mono text-slate-900 dark:text-white">
-            {timeline.countdown}
-          </div>
-        </motion.div>
+        <ThemedPrepCountdown
+          secondsLeft={timeline.countdown}
+          title="استعد للمبارزة المباشرة!"
+          subtitle="نفس الأرقام تظهر لكما في نفس اللحظة"
+          audioPrefs={audioPrefs}
+          onUpdateAudioPrefs={updateAudioPrefs}
+          soundEnabled={onlineSoundEnabled}
+        />
       ) : timeline.phase === "flashing" ? (
-        <div className="w-full flex flex-col items-center justify-center space-y-3">
-          <div className="text-[11px] font-black text-slate-400">
-            الرقم {timeline.termIndex + 1} من {timeline.totalTerms}
-          </div>
-          <div className="h-28 sm:h-36 flex items-center justify-center">
-            <AnimatePresence mode="wait">
-              {timeline.isVisible ? (
-                <motion.div
-                  key={`term-${timeline.termIndex}`}
-                  initial={{ scale: 0.85, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.08 }}
-                  dir="ltr"
-                  className={`text-6xl sm:text-8xl font-black font-mono tracking-tight ${
-                    timeline.term.operator === "-"
-                      ? "text-rose-600 dark:text-rose-400"
-                      : timeline.term.operator === "×"
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-slate-950 dark:text-white"
-                  }`}
-                >
-                  {timeline.term.display}
-                </motion.div>
-              ) : (
-                <div key="blank-gap" className="w-14 h-2 rounded-full bg-slate-200 dark:bg-slate-700" />
-              )}
-            </AnimatePresence>
-          </div>
-          <div className="w-full max-w-xs h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-            <div
-              className="h-full bg-brand-600 transition-all duration-150"
-              style={{
-                width: `${Math.round(((timeline.termIndex + 1) / timeline.totalTerms) * 100)}%`,
-              }}
-            />
-          </div>
-        </div>
+        <ThemedFlashNumberCard
+          term={timeline.term}
+          termIndex={timeline.termIndex}
+          totalTerms={timeline.totalTerms}
+          visible={timeline.isVisible}
+          audioPrefs={audioPrefs}
+          onUpdateAudioPrefs={updateAudioPrefs}
+          soundEnabled={onlineSoundEnabled}
+        />
       ) : (
         <div className="w-full space-y-2.5">
           <div className="flex items-center justify-between text-xs font-black">

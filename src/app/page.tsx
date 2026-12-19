@@ -18,8 +18,12 @@ import {
 import HeroIllustration from "@/components/home/HeroIllustration";
 import ClayIcon, { ClayBadgeTone, ClayIconName } from "@/components/design-system/ClayIcon";
 import {
+  CompactClayPillButton,
+  GlassInfoModal,
+} from "@/components/design-system/GlassDesignSystem";
+import type { GlassInfoItem } from "@/components/design-system/glass-tokens";
+import {
   ClayActionCircle,
-  ClayActionTheme,
   ClayProgressBar,
 } from "@/components/design-system/ClayMotion";
 import { getWhatsAppLink } from "@/lib/constants";
@@ -34,21 +38,6 @@ import {
 } from "@/lib/platform-store";
 import HomeRatingsSection from "@/components/reviews/HomeRatingsSection";
 
-interface SectionItem {
-  href: string;
-  title: string;
-  subtitle: string;
-  icon: ClayIconName;
-  tone: ClayBadgeTone;
-  actionTheme: ClayActionTheme;
-  cardSurface: string;
-  hoverRing: string;
-  auraBg: string;
-  ctaText: string;
-  iconMotion: string;
-  badge?: string;
-}
-
 export default function HomePage() {
   const { language, playFx } = useApp();
   const { user } = useAuth();
@@ -56,6 +45,8 @@ export default function HomePage() {
 
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [userProfile, setUserProfile] = useState<ExtendedUserProfile | null>(null);
+  const [selectedFeaturedId, setSelectedFeaturedId] = useState<string>("duel");
+  const [featuredInfo, setFeaturedInfo] = useState<GlassInfoItem | null>(null);
 
   useEffect(() => {
     if (user?.id) {
@@ -65,241 +56,6 @@ export default function HomePage() {
       setUserProfile(null);
     }
   }, [user?.id]);
-
-  const platformSections: SectionItem[] = [
-    {
-      href: "/mental-arithmetic",
-      title: isEn ? "Mental Arithmetic" : "الحساب الذهني",
-      subtitle: isEn
-        ? "Flash Anzan, lessons & games"
-        : "الدروس، الفلاش أنزان والألعاب",
-      icon: "math123",
-      tone: "peach",
-      actionTheme: "orange",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#FFF4E3] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#332216] border-[#F7DFC0]/80 dark:border-[#5C3D24]/60",
-      hoverRing:
-        "hover:border-[#F59E0B]/70 hover:shadow-[0_20px_36px_-10px_rgba(245,158,11,0.28)] focus-visible:ring-[#F59E0B]/30",
-      auraBg: "bg-amber-400/20",
-      ctaText: "text-[#D97706] dark:text-[#FBBF24]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:rotate-6 group-hover:scale-110 group-focus-visible:-translate-y-1 group-focus-visible:scale-110 group-active:scale-95",
-      badge: isEn ? "Core" : "أساسي",
-    },
-    {
-      href: "/intelligence",
-      title: isEn ? "Intelligence Quizzes" : "أسئلة الذكاء",
-      subtitle: isEn
-        ? "Logic puzzles & olympiads"
-        : "ألغاز واختبارات التفكير المنطقي",
-      icon: "brain",
-      tone: "lavender",
-      actionTheme: "violet",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#F2EBFF] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#2C1E4D] border-[#E1D4FF]/85 dark:border-[#4B3582]/60",
-      hoverRing:
-        "hover:border-[#8B5CF6]/70 hover:shadow-[0_20px_36px_-10px_rgba(139,92,246,0.28)] focus-visible:ring-[#8B5CF6]/30",
-      auraBg: "bg-violet-400/20",
-      ctaText: "text-[#7C3AED] dark:text-[#C4B5FD]",
-      iconMotion:
-        "group-hover:scale-110 group-hover:-rotate-6 group-focus-visible:scale-110 group-active:scale-95",
-    },
-    {
-      href: "/competitions",
-      title: isEn ? "Competitions & Events" : "المسابقات والبطولات",
-      subtitle: isEn
-        ? "Tournaments & official registration"
-        : "تفاصيل البطولات والتسجيل الرسمي",
-      icon: "trophy",
-      tone: "gold",
-      actionTheme: "orange",
-      cardSurface:
-        "bg-gradient-to-br from-white via-[#FFFDF7] to-[#FFF2D6] dark:from-[#1D1B3A] dark:via-[#261F18] dark:to-[#3A2810] border-amber-300/90 dark:border-amber-600/50",
-      hoverRing:
-        "hover:border-amber-500/80 hover:shadow-[0_20px_36px_-10px_rgba(245,158,11,0.3)] focus-visible:ring-amber-500/30",
-      auraBg: "bg-amber-400/25",
-      ctaText: "text-[#B45309] dark:text-[#FCD34D]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:rotate-6 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95",
-      badge: isEn ? "New 🏆" : "جديد 🏆",
-    },
-    {
-      href: "/secrets-of-numbers",
-      title: isEn ? "Secrets of Math" : "أسرار الرياضيات",
-      subtitle: isEn
-        ? "Vedic speed math & tricks"
-        : "حيل الفيدا والاختصارات الذهنية",
-      icon: "sparkles",
-      tone: "peach",
-      actionTheme: "gold",
-      cardSurface:
-        "bg-gradient-to-br from-white via-[#FFFBF2] to-[#FEF3C7] dark:from-[#1D1B3A] dark:via-[#262133] dark:to-[#362B12] border-amber-200/90 dark:border-amber-700/50",
-      hoverRing:
-        "hover:border-amber-500/75 hover:shadow-[0_20px_36px_-10px_rgba(245,158,11,0.28)] focus-visible:ring-amber-500/30",
-      auraBg: "bg-yellow-400/20",
-      ctaText: "text-[#D97706] dark:text-[#FCD34D]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95",
-      badge: isEn ? "Open ✨" : "مفتوح ✨",
-    },
-    {
-      href: "/trainers",
-      title: isEn ? "Directory & Partners" : "الدليل والاعتمادات",
-      subtitle: isEn
-        ? "Certified coaches & schools"
-        : "المدربون والمدارس المعتمدة",
-      icon: "trophy",
-      tone: "gold",
-      actionTheme: "gold",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#FFF8DF] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#332912] border-[#F6E3A6]/85 dark:border-[#634E18]/60",
-      hoverRing:
-        "hover:border-[#EAB308]/75 hover:shadow-[0_20px_36px_-10px_rgba(234,179,8,0.28)] focus-visible:ring-[#EAB308]/30",
-      auraBg: "bg-yellow-400/20",
-      ctaText: "text-[#B45309] dark:text-[#FCD34D]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:scale-110 group-focus-visible:-translate-y-1 group-active:scale-95",
-    },
-    {
-      href: "/pro-trainer",
-      title: isEn ? "Pro Trainer Program" : "برنامج المدرب المحترف",
-      subtitle: isEn
-        ? "Soroban, Cube, Sudoku, Authoring & Career"
-        : "السوروبان، روبيك، السودوكو، والتأليف",
-      icon: "graduation",
-      tone: "lavender",
-      actionTheme: "indigo",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#F2EEFF] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#241B4D] border-[#D7CEFF]/85 dark:border-[#3D317A]/60",
-      hoverRing:
-        "hover:border-[#7C3AED]/75 hover:shadow-[0_20px_36px_-10px_rgba(124,58,237,0.28)] focus-visible:ring-[#7C3AED]/30",
-      auraBg: "bg-violet-400/20",
-      ctaText: "text-[#6D28D9] dark:text-[#C4B5FD]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:scale-110 group-focus-visible:-translate-y-1 group-active:scale-95",
-      badge: isEn ? "New 🎓" : "جديد 🎓",
-    },
-    {
-      href: "/curriculum",
-      title: isEn ? "Books & Curriculum" : "المناهج والكتب",
-      subtitle: isEn ? "Official Soroban editions" : "المناهج والحقائب التعليمية",
-      icon: "book",
-      tone: "emerald",
-      actionTheme: "emerald",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#E9FCF1] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#123324] border-[#C5F2D9]/85 dark:border-[#20593D]/60",
-      hoverRing:
-        "hover:border-[#10B981]/70 hover:shadow-[0_20px_36px_-10px_rgba(16,185,129,0.26)] focus-visible:ring-[#10B981]/30",
-      auraBg: "bg-emerald-400/20",
-      ctaText: "text-[#059669] dark:text-[#6EE7B7]",
-      iconMotion:
-        "group-hover:-translate-y-1 group-hover:-rotate-6 group-hover:scale-105 group-focus-visible:scale-105 group-active:scale-95",
-    },
-    {
-      href: "/dashboard",
-      title: isEn ? "Student Portal" : "بوابة الطالب",
-      subtitle: isEn
-        ? "Progress, stars & homework"
-        : "تقدمك، واجباتك، ونقاطك",
-      icon: "graduation",
-      tone: "sky",
-      actionTheme: "sky",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#EAF5FF] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#152D4A] border-[#C9E3FF]/85 dark:border-[#254E7D]/60",
-      hoverRing:
-        "hover:border-[#3B82F6]/70 hover:shadow-[0_20px_36px_-10px_rgba(59,130,246,0.26)] focus-visible:ring-[#3B82F6]/30",
-      auraBg: "bg-sky-400/20",
-      ctaText: "text-[#2563EB] dark:text-[#7DD3FC]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:rotate-3 group-hover:scale-110 group-focus-visible:-translate-y-1 group-active:scale-95",
-    },
-    {
-      href: "/trainer",
-      title: isEn ? "Trainer Dashboard" : "لوحة المدرب",
-      subtitle: isEn
-        ? "Manage students & homework"
-        : "متابعة الطلاب وإرسال الواجبات",
-      icon: "users",
-      tone: "indigo",
-      actionTheme: "indigo",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#EDF0FF] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#1E2554] border-[#D0D9FF]/85 dark:border-[#354087]/60",
-      hoverRing:
-        "hover:border-[#6366F1]/75 hover:shadow-[0_20px_36px_-10px_rgba(99,102,241,0.28)] focus-visible:ring-[#6366F1]/30",
-      auraBg: "bg-indigo-400/20",
-      ctaText: "text-[#4F46E5] dark:text-[#A5B4FC]",
-      iconMotion:
-        "group-hover:-translate-y-1 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95",
-    },
-    {
-      href: "/subscriptions",
-      title: isEn ? "Subscriptions & Plans" : "الاشتراكات والباقات",
-      subtitle: isEn
-        ? "Student, trainer & school plans"
-        : "باقات التفعيل والاعتماد الرسمي",
-      icon: "crown",
-      tone: "gold",
-      actionTheme: "orange",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#FFF4E0] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#362412] border-[#F8DBA4]/85 dark:border-[#69481A]/60",
-      hoverRing:
-        "hover:border-[#F59E0B]/75 hover:shadow-[0_20px_36px_-10px_rgba(245,158,11,0.28)] focus-visible:ring-[#F59E0B]/30",
-      auraBg: "bg-amber-400/20",
-      ctaText: "text-[#D97706] dark:text-[#FCD34D]",
-      iconMotion:
-        "group-hover:-translate-y-1.5 group-hover:rotate-6 group-hover:scale-110 group-focus-visible:rotate-6 group-active:scale-95",
-    },
-    {
-      href: "/supporters",
-      title: isEn ? "Supporters" : "الداعمون",
-      subtitle: isEn ? "Partners in mind building" : "شركاء صناعة العقول",
-      icon: "heart",
-      tone: "pink",
-      actionTheme: "rose",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#FFF0F5] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#3D182A] border-[#FCCAD9]/85 dark:border-[#702849]/60",
-      hoverRing:
-        "hover:border-[#F43F5E]/70 hover:shadow-[0_20px_36px_-10px_rgba(244,63,94,0.26)] focus-visible:ring-[#F43F5E]/30",
-      auraBg: "bg-rose-400/20",
-      ctaText: "text-[#E11D48] dark:text-[#FDA4AF]",
-      iconMotion:
-        "group-hover:scale-110 group-hover:-translate-y-1 group-focus-visible:scale-110 group-active:scale-95",
-    },
-    {
-      href: "/about",
-      title: isEn ? "About Us" : "من نحن",
-      subtitle: isEn ? "About platform & founder" : "التعريف بالمنصة والمؤسس",
-      icon: "shield",
-      tone: "teal",
-      actionTheme: "teal",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#EAF9FC] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#12323B] border-[#BFEBF4]/85 dark:border-[#1E5663]/60",
-      hoverRing:
-        "hover:border-[#06B6D4]/70 hover:shadow-[0_20px_36px_-10px_rgba(6,182,212,0.26)] focus-visible:ring-[#06B6D4]/30",
-      auraBg: "bg-cyan-400/20",
-      ctaText: "text-[#0891B2] dark:text-[#67E8F9]",
-      iconMotion:
-        "group-hover:-translate-y-1 group-hover:scale-105 group-focus-visible:scale-105 group-active:scale-95",
-    },
-    {
-      href: "/contact",
-      title: isEn ? "Contact" : "التواصل",
-      subtitle: isEn
-        ? "Social links & direct inquiry"
-        : "روابط التواصل والاستفسار المباشر",
-      icon: "chat",
-      tone: "mint",
-      actionTheme: "mint",
-      cardSurface:
-        "bg-gradient-to-br from-white via-white to-[#E6FBF7] dark:from-[#1D1B3A] dark:via-[#1C1A3A] dark:to-[#123632] border-[#BDEEE5]/85 dark:border-[#215C55]/60",
-      hoverRing:
-        "hover:border-[#2CB5A3]/75 hover:shadow-[0_20px_36px_-10px_rgba(44,181,163,0.28)] focus-visible:ring-[#2CB5A3]/30",
-      auraBg: "bg-teal-400/20",
-      ctaText: "text-[#0D9488] dark:text-[#5EEAD4]",
-      iconMotion:
-        "group-hover:-translate-y-1 group-hover:-rotate-6 group-hover:scale-110 group-focus-visible:-rotate-6 group-active:scale-95",
-    },
-  ];
 
   const pillars: {
     href: string;
@@ -749,78 +505,127 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. APP SECTIONS GRID (EXACT 10 SECTIONS WITH 3D CLAY ICONS & CIRCULAR ACTION BUTTONS) */}
-      <section className="py-10 sm:py-14">
+      {/* 2. FEATURED 3D EXPERIENCES SHOWCASE (Replaces duplicated 10-card sections grid) */}
+      <section className="py-6 sm:py-10">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center text-center mb-8 sm:mb-10">
-            <div className="clay-pill inline-flex items-center gap-2 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-brand-700 dark:text-brand-300 mb-3">
-              <ClayIcon name="sparkles" tone="none" size="xs" />
-              <span>{isEn ? "Quick App Access" : "الوصول السريع"}</span>
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-[#1E1B3A] dark:text-white tracking-tight">
-              {isEn ? "Platform Sections" : "أقسام المنصة"}
-            </h2>
-            <p className="text-sm sm:text-base text-[#5E5985] dark:text-[#BEB9E2] mt-2 max-w-xl">
-              {isEn
-                ? "Direct access to every section of SUPER MIND with one tap."
-                : "انتقل مباشرة إلى أي قسم في منصة العقل الخارق بلمسة واحدة."}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {platformSections.map((item, idx) => (
-              <motion.div
-                key={item.href}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.25) }}
+          <div className="clay-card p-5 sm:p-7 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 text-[11px] font-black">
+                  <Sparkles className="w-3 h-3" />
+                  <span>{isEn ? "Featured 3D Experiences" : "أبرز التجارب التفاعلية ثلاثية الأبعاد"}</span>
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-[#1E1B3A] dark:text-white">
+                  {isEn ? "Start Playing & Training Now" : "ابدأ اللعب والتدريب بلمسة واحدة"}
+                </h2>
+              </div>
+              <Link
+                href="/mental-arithmetic"
+                onClick={() => playFx("pop")}
+                className="text-xs sm:text-sm font-black text-brand-600 dark:text-brand-300 hover:underline inline-flex items-center gap-1"
               >
-                <Link
-                  href={item.href}
-                  onClick={() => playFx("pop")}
-                  className={`group relative overflow-hidden rounded-[28px] border h-full flex flex-col justify-between p-4 sm:p-5 shadow-[0_14px_30px_-10px_rgba(68,52,138,0.12),inset_0_3px_5px_rgba(255,255,255,0.95)] dark:shadow-[0_14px_30px_-10px_rgba(4,3,15,0.6),inset_0_2px_4px_rgba(167,153,255,0.1)] transition-all duration-300 ease-out hover:-translate-y-1.5 focus-visible:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-4 active:translate-y-0 active:scale-[0.97] ${item.cardSurface} ${item.hoverRing}`}
-                >
-                  {/* Soft colored ambient corner glow on hover / focus */}
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -top-10 -left-10 w-28 h-28 rounded-full blur-2xl opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300 ${item.auraBg}`}
-                  />
+                <span>{isEn ? "Explore All Programs" : "استعرض جميع البرامج والأدوات"}</span>
+                <ChevronLeft className="w-4 h-4" />
+              </Link>
+            </div>
 
-                  <div className="relative z-10">
-                    <div className="flex items-start justify-between gap-2 mb-3.5">
-                      <ClayIcon
-                        name={item.icon}
-                        tone={item.tone}
-                        size="md"
-                        className={item.iconMotion}
-                      />
-                      {item.badge && (
-                        <span className="clay-pill px-2.5 py-0.5 text-[10px] font-black text-[#D97706] dark:text-[#FBBF24] bg-[#FFF4E0] dark:bg-[#3A2814]">
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="text-sm sm:text-base font-black text-[#1E1B3A] dark:text-white leading-snug mb-1">
-                      {item.title}
-                    </h3>
-                    <p className="text-[11px] sm:text-xs text-[#6E6A94] dark:text-[#B3AED6] leading-relaxed">
-                      {item.subtitle}
-                    </p>
-                  </div>
-
-                  <div className="relative z-10 mt-4 pt-3 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between">
-                    <span className={`text-[11px] sm:text-xs font-extrabold ${item.ctaText}`}>
-                      {isEn ? "Open" : "دخول"}
-                    </span>
-                    <ClayActionCircle variant="arrow" size="sm" theme={item.actionTheme} />
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              {[
+                {
+                  id: "duel",
+                  title: isEn ? "SUPER MIND DUEL 3D" : "مبارزة العباقرة 3D",
+                  badge: "3D جديد",
+                  tone: "games" as const,
+                  icon: "duel" as ClayIconName,
+                  clayTone: "pink" as ClayBadgeTone,
+                  href: "/mental-arithmetic/duel",
+                  info: {
+                    title: "مبارزة العباقرة 3D (SUPER MIND DUEL)",
+                    description: "مواجهة حساب ذهني ثلاثية الأبعاد ضد الجهاز أو صديق على نفس الشاشة أو أونلاين.",
+                    howToUse: "اختر شخصيتك وإعدادات الفلاش أنزان، وأجب بسرعة لتنفيذ الضربات الخارقة.",
+                    learningGoal: "رفع سرعة البديهة والدقة الذهنية تحت جو تنافسي ممتع.",
+                    tone: "games" as const,
+                    ctaLabel: "ادخل حلبة المبارزة",
+                    href: "/mental-arithmetic/duel",
+                  },
+                },
+                {
+                  id: "tug-of-war",
+                  title: isEn ? "Tug of War 3D" : "مسابقة شد الحبل 3D",
+                  badge: "3D جديد",
+                  tone: "learning" as const,
+                  icon: "tug" as ClayIconName,
+                  clayTone: "emerald" as ClayBadgeTone,
+                  href: "/mental-arithmetic/tug-of-war",
+                  info: {
+                    title: "مسابقة شد الحبل 3D (TUG OF WAR)",
+                    description: "منافسة فرق جماعية ثلاثية الأبعاد تسحب فيها الشخصيات الحبل مع كل إجابة صحيحة.",
+                    howToUse: "حدد حجم الفريق والسرعة، وكل 3 إجابات متتالية تطلق سحباً جماعياً خارقاً.",
+                    learningGoal: "تعزيز روح الفريق والتفوق السريع في الحساب الذهني.",
+                    tone: "learning" as const,
+                    ctaLabel: "ابدأ شد الحبل",
+                    href: "/mental-arithmetic/tug-of-war",
+                  },
+                },
+                {
+                  id: "flash-anzan",
+                  title: isEn ? "Flash Anzan" : "فلاش أنزان",
+                  badge: "مفتوح مجاناً",
+                  tone: "competitions" as const,
+                  icon: "flash" as ClayIconName,
+                  clayTone: "gold" as ClayBadgeTone,
+                  href: "/mental-arithmetic/flash-anzan",
+                  info: {
+                    title: "تدريب الفلاش أنزان (Flash Anzan)",
+                    description: "ومضات أرقام سريعة بنطق عربي وإنكليزي واضح لتدريب التخيل الذهني للسوروبان.",
+                    howToUse: "اضبط عدد الأرقام والسرعة والقاعدة الحسابية ثم احسب الناتج ذهنياً.",
+                    learningGoal: "تطوير الذاكرة البصرية وسرعة المعالجة الحسابية.",
+                    tone: "competitions" as const,
+                    ctaLabel: "ابدأ التدريب",
+                    href: "/mental-arithmetic/flash-anzan",
+                  },
+                },
+                {
+                  id: "rubiks-cube",
+                  title: isEn ? "Rubik's Academy 3D" : "مكعب روبيك 3D",
+                  badge: "3D تفاعلي",
+                  tone: "tools" as const,
+                  icon: "rubiks" as ClayIconName,
+                  clayTone: "sky" as ClayBadgeTone,
+                  href: "/rubiks-cube",
+                  info: {
+                    title: "أكاديمية مكعب روبيك ثلاثي الأبعاد",
+                    description: "مكعب روبيك 3×3×3 حقيقي من 26 قطعة قابلة للدوران مع حل خطوة بخطوة ومؤقت WCA.",
+                    howToUse: "دوّر المكعب باللمس أو الماوس وجرّب الخلط المتحرك والحل خطوة بخطوة.",
+                    learningGoal: "تطوير الذكاء الفراغي والذاكرة الخوارزمية.",
+                    tone: "tools" as const,
+                    ctaLabel: "افتح الأكاديمية",
+                    href: "/rubiks-cube",
+                  },
+                },
+              ].map((exp) => (
+                <CompactClayPillButton
+                  key={exp.id}
+                  tone={exp.tone}
+                  title={exp.title}
+                  badge={exp.badge}
+                  selected={selectedFeaturedId === exp.id}
+                  href={exp.href}
+                  onClick={() => {
+                    setSelectedFeaturedId(exp.id);
+                    playFx("pop");
+                  }}
+                  onInfoClick={() => {
+                    playFx("modal_open");
+                    setFeaturedInfo(exp.info);
+                  }}
+                  icon={<ClayIcon name={exp.icon} tone={exp.clayTone} size="lg" />}
+                />
+              ))}
+            </div>
           </div>
         </div>
+        <GlassInfoModal item={featuredInfo} onClose={() => setFeaturedInfo(null)} />
       </section>
 
       {/* 3. CORE PILLARS + MINT MATH FUN BANNER (MATCHING SCREEN 2) */}

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Clock,
   CheckCircle2,
@@ -31,6 +30,17 @@ import {
 import { recordRealTrainingSession } from "@/lib/platform-store";
 import DuelBattleStage, { BattleAttackEffect } from "./DuelBattleStage";
 import DuelResultsView from "./DuelResultsView";
+import {
+  useGameAudioPrefs,
+  playGameCountdownAudio,
+  playGameFlashTermAudio,
+  playGameCorrectAudio,
+  stopAllGameSpeech,
+} from "@/lib/game-audio-prefs";
+import {
+  ThemedPrepCountdown,
+  ThemedFlashNumberCard,
+} from "./DuelQuestionStageCard";
 
 interface AiDuelArenaProps {
   settings: DuelSettings;
@@ -60,6 +70,12 @@ export default function AiDuelArena({
 }: AiDuelArenaProps) {
   const { playFx } = useApp();
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const { audioPrefs, updateAudioPrefs } = useGameAudioPrefs();
+  const lastCountdownRef = useRef(-1);
+
+  useEffect(() => {
+    return () => stopAllGameSpeech();
+  }, []);
 
   const playSound = useCallback(
     (fx: Parameters<typeof playFx>[0]) => {
@@ -202,21 +218,31 @@ export default function AiDuelArena({
     };
   }, [currentProblem, status, nowTick, roundStartedAt, settings]);
 
-  // Sync thinking animation during flashing/answering
+  // Sync thinking animation + speech/click/countdown audio during prep & flashing
   useEffect(() => {
     if (status !== "playing" || !timeline) return;
     if (timeline.phase === "flashing") {
+      lastCountdownRef.current = -1;
       setP1Anim("thinking");
       setAiAnim("thinking");
       if (timeline.isVisible && lastFlashedIdxRef.current !== timeline.termIndex) {
         lastFlashedIdxRef.current = timeline.termIndex;
-        playSound("click");
+        playGameFlashTermAudio(
+          timeline.term,
+          (currentProblem?.speedSeconds ?? settings.baseSpeedSeconds) * 1000,
+          audioPrefs,
+          soundEnabled
+        );
       }
     } else if (timeline.phase === "prep") {
       setP1Anim("ready");
       setAiAnim("ready");
+      if (lastCountdownRef.current !== timeline.countdown) {
+        lastCountdownRef.current = timeline.countdown;
+        playGameCountdownAudio(timeline.countdown, audioPrefs, soundEnabled);
+      }
     }
-  }, [status, timeline, playSound]);
+  }, [status, timeline, currentProblem, settings.baseSpeedSeconds, audioPrefs, soundEnabled]);
 
   // Focus input & schedule calibrated AI answer when answering phase opens
   useEffect(() => {
@@ -310,7 +336,7 @@ export default function AiDuelArena({
           type: p1Super ? "super" : "normal",
           superLabel: p1Super ? playerChar.superAttackNameAr : undefined,
         });
-        playSound(p1Super ? "fanfare" : "correct");
+        playGameCorrectAudio(p1Super, audioPrefs, soundEnabled);
       } else if (fAi.isCorrect) {
         setAiAnim(aiSuper ? "super_attack" : "normal_attack");
         setP1Anim("hit_reaction");
@@ -603,56 +629,24 @@ export default function AiDuelArena({
         </div>
       </div>
     ) : timeline?.phase === "prep" ? (
-      <motion.div
-        key={`ai-prep-${timeline.countdown}`}
-        initial={{ scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="text-center space-y-1"
-      >
-        <div className="text-xs font-black text-brand-600">استعد للتركيز!</div>
-        <div className="text-7xl sm:text-8xl font-black font-mono text-slate-900 dark:text-white">
-          {timeline.countdown}
-        </div>
-      </motion.div>
+      <ThemedPrepCountdown
+        secondsLeft={timeline.countdown}
+        title="استعد للمبارزة الذهنية!"
+        subtitle="ركّز جيداً على الأرقام القادمة"
+        audioPrefs={audioPrefs}
+        onUpdateAudioPrefs={updateAudioPrefs}
+        soundEnabled={soundEnabled}
+      />
     ) : timeline?.phase === "flashing" ? (
-      <div className="w-full flex flex-col items-center justify-center space-y-3">
-        <div className="text-[11px] font-black text-slate-400">
-          الرقم {timeline.termIndex + 1} من {timeline.totalTerms}
-        </div>
-        <div className="h-28 sm:h-36 flex items-center justify-center">
-          <AnimatePresence mode="wait">
-            {timeline.isVisible ? (
-              <motion.div
-                key={`ai-term-${timeline.termIndex}`}
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.08 }}
-                dir="ltr"
-                className={`text-6xl sm:text-8xl font-black font-mono tracking-tight ${
-                  timeline.term.operator === "-"
-                    ? "text-rose-600"
-                    : timeline.term.operator === "×"
-                    ? "text-amber-600"
-                    : "text-slate-950 dark:text-white"
-                }`}
-              >
-                {timeline.term.display}
-              </motion.div>
-            ) : (
-              <div key="gap" className="w-14 h-2 rounded-full bg-slate-200 dark:bg-slate-700" />
-            )}
-          </AnimatePresence>
-        </div>
-        <div className="w-full max-w-xs h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-          <div
-            className="h-full bg-brand-600 transition-all duration-150"
-            style={{
-              width: `${Math.round(((timeline.termIndex + 1) / timeline.totalTerms) * 100)}%`,
-            }}
-          />
-        </div>
-      </div>
+      <ThemedFlashNumberCard
+        term={timeline.term}
+        termIndex={timeline.termIndex}
+        totalTerms={timeline.totalTerms}
+        visible={timeline.isVisible}
+        audioPrefs={audioPrefs}
+        onUpdateAudioPrefs={updateAudioPrefs}
+        soundEnabled={soundEnabled}
+      />
     ) : timeline?.phase === "answering" && currentProblem ? (
       <div className="w-full space-y-2.5">
         <div className="flex items-center justify-between text-xs font-black">

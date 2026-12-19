@@ -13,9 +13,7 @@ import {
   Globe,
   Sparkles,
   Brain,
-  Award,
   Users,
-  HelpCircle,
   HeartHandshake,
   ShieldCheck,
   User,
@@ -25,9 +23,13 @@ import {
   Smartphone,
   Trophy,
   GraduationCap,
+  Home,
+  Headphones,
 } from "lucide-react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import AudioControlPanel from "@/components/ui/AudioControlPanel";
+import { GlassNavPill } from "@/components/design-system/GlassDesignSystem";
+import type { GlassSemanticTone } from "@/components/design-system/glass-tokens";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { usePWA } from "@/context/PWAContext";
@@ -56,20 +58,28 @@ export default function Navbar() {
     }
   };
 
-  const navItems = [
-    { href: "/", label: "الرئيسية", enLabel: "Home", icon: Sparkles },
-    { href: "/mental-arithmetic", label: "برامج العقل الخارق", enLabel: "Super Mind Programs", icon: Brain },
-    { href: "/competitions", label: "المسابقات", enLabel: "Competitions", icon: Trophy },
-    { href: "/trainers", label: "الاعتمادات والشراكات", enLabel: "Accreditations & Partnerships", icon: Award },
+  const navItems: Array<{
+    href: string;
+    label: string;
+    enLabel: string;
+    icon: typeof Sparkles;
+    tone: GlassSemanticTone;
+    isSpecial?: boolean;
+  }> = [
+    { href: "/", label: "الرئيسية", enLabel: "Home", icon: Home, tone: "learning" },
+    { href: "/mental-arithmetic", label: "برامج العقل الخارق", enLabel: "Super Mind Programs", icon: Brain, tone: "games" },
+    { href: "/competitions", label: "المسابقات", enLabel: "Competitions", icon: Trophy, tone: "competitions" },
+    { href: "/trainers", label: "المدربون", enLabel: "Trainers", icon: GraduationCap, tone: "community" },
     {
       href: "/supporters",
       label: "الداعمون",
       enLabel: "Supporters",
       icon: HeartHandshake,
+      tone: "support",
       isSpecial: true,
     },
-    { href: "/about", label: "من نحن", enLabel: "About Us", icon: Users },
-    { href: "/support", label: "الدعم الفني", enLabel: "Support", icon: HelpCircle },
+    { href: "/about", label: "من نحن", enLabel: "About", icon: Users, tone: "community" },
+    { href: "/support", label: "الدعم", enLabel: "Support", icon: Headphones, tone: "tools" },
   ];
 
   const isActive = (path: string) => {
@@ -110,49 +120,18 @@ export default function Navbar() {
             const Icon = item.icon;
             const itemLabel = isEn ? item.enLabel : item.label;
 
-            if (item.isSpecial) {
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => playFx("pop")}
-                  title={itemLabel}
-                  aria-label={itemLabel}
-                  className={`group w-10 h-10 xl:w-auto xl:h-auto xl:px-3.5 xl:py-2 rounded-2xl text-xs xl:text-[13px] font-black transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
-                    active
-                      ? "bg-gradient-to-b from-[#FB7185] to-[#E11D48] text-white shadow-[0_10px_20px_-6px_rgba(225,29,72,0.45),inset_0_2px_3px_rgba(255,255,255,0.45)]"
-                      : "bg-gradient-to-b from-[#FFF2F6] to-[#FFE0EA] dark:from-[#3D182C] dark:to-[#2C101F] text-[#C81E52] dark:text-[#FDA4AF] border border-[#FECDD6] dark:border-[#702446] shadow-clay-sm hover:-translate-y-0.5"
-                  }`}
-                >
-                  <HeartHandshake
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? "text-white" : "text-rose-500 dark:text-rose-300"
-                    }`}
-                  />
-                  <span className="hidden xl:inline">{itemLabel}</span>
-                  <span className="hidden xl:inline-flex text-[10px] px-1.5 py-0.5 rounded-full bg-amber-300/40 text-amber-900 dark:text-amber-200 font-extrabold">
-                    ⭐
-                  </span>
-                </Link>
-              );
-            }
-
             return (
-              <Link
+              <GlassNavPill
                 key={item.href}
                 href={item.href}
+                tone={item.tone}
+                selected={active}
+                compactLabelOnTablet
+                badgeDot={item.isSpecial}
+                icon={<Icon className="w-3.5 h-3.5" />}
+                label={itemLabel}
                 onClick={() => playFx("pop")}
-                title={itemLabel}
-                aria-label={itemLabel}
-                className={`w-10 h-10 xl:w-auto xl:h-auto xl:px-3 xl:py-2 rounded-2xl text-[13px] font-bold transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
-                  active
-                    ? "clay-btn-purple !rounded-2xl"
-                    : "bg-[#F7F5FE] dark:bg-[#242146] text-[#4C4578] dark:text-[#D9D5F5] border border-[#E7E3FA] dark:border-[#363268] shadow-[0_4px_10px_-4px_rgba(68,52,138,0.1),inset_0_2px_2px_rgba(255,255,255,0.85)] dark:shadow-none hover:text-brand-600 dark:hover:text-brand-300 hover:-translate-y-0.5"
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="hidden xl:inline">{itemLabel}</span>
-              </Link>
+              />
             );
           })}
 

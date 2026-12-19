@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Flame,
@@ -11,9 +12,22 @@ import {
   Flag,
   Sparkles,
   Trophy,
+  Box,
+  Layers,
 } from "lucide-react";
 import { DUEL_CHARACTERS, type CharacterAnimState } from "@/lib/duel-characters";
 import DuelCharacterSprite from "@/components/duel/DuelCharacterSprite";
+import type { Tug3DAnimState, Tug3DQuality } from "./scene3d/tug3d-characters";
+
+const TugOfWarScene3D = dynamic(() => import("./scene3d/TugOfWarScene3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[270px] sm:h-[330px] md:h-[385px] rounded-3xl bg-slate-900 border-2 border-sky-300/40 flex flex-col items-center justify-center text-amber-200 gap-2">
+      <div className="w-8 h-8 rounded-full border-4 border-amber-400 border-t-transparent animate-spin" />
+      <span className="text-xs font-black">جاري تحميل المشهد ثلاثي الأبعاد...</span>
+    </div>
+  ),
+});
 
 export interface TugTeamHUD {
   name: string;
@@ -69,6 +83,40 @@ export default function TugOfWarStage({
   const nearWinSide: 1 | 2 | null =
     clampedRope >= 65 ? 1 : clampedRope <= -65 ? 2 : null;
   const isPowerPull = Boolean(pullFx?.isPowerPull);
+
+  // 3D Mode by default; 2.5D preserved as instant backup & WebGL fallback
+  const [renderMode, setRenderMode] = useState<"3d" | "2.5d">("3d");
+  const [quality, setQuality] = useState<Tug3DQuality>("medium");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.innerWidth < 640) {
+        setQuality("low");
+      } else if (window.innerWidth >= 1440) {
+        setQuality("high");
+      }
+    }
+  }, []);
+
+  // Resolve 8 distinct Tug-of-War 3D skeletal animation states per team
+  const resolveTeam3DAnim = (side: 1 | 2, baseState: CharacterAnimState): Tug3DAnimState => {
+    if (winnerSide === side) return "victory";
+    if (winnerSide && winnerSide !== side) return "defeat";
+    if (pullFx?.side === side) {
+      return pullFx.isPowerPull ? "power_pull" : "pull_loop";
+    }
+    if (pullFx && pullFx.side !== side) {
+      const losingHard = side === 1 ? clampedRope <= -45 : clampedRope >= 45;
+      return losingHard ? "losing_balance" : "struggle";
+    }
+    const opponentNearWin = nearWinSide !== null && nearWinSide !== side;
+    if (opponentNearWin) return "losing_balance";
+    if (baseState === "idle" && clampedRope === 0) return "idle";
+    return "rope_holding";
+  };
+
+  const team1Anim3D = resolveTeam3DAnim(1, team1.animState);
+  const team2Anim3D = resolveTeam3DAnim(2, team2.animState);
 
   // Pick distinct characters for each team member (1..5)
   const team1Chars = Array.from({ length: Math.max(1, Math.min(5, team1.teamSize)) }).map(
@@ -128,7 +176,45 @@ export default function TugOfWarStage({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* 3D / 2.5D Backup Toggle */}
+            <button
+              type="button"
+              onClick={() => setRenderMode((m) => (m === "3d" ? "2.5d" : "3d"))}
+              title="التبديل بين المشهد ثلاثي الأبعاد والنسخة الاحتياطية 2.5D"
+              className={`px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-black inline-flex items-center gap-1 transition-colors border ${
+                renderMode === "3d"
+                  ? "bg-indigo-500/30 border-indigo-400/60 text-indigo-100 hover:bg-indigo-500/45"
+                  : "bg-white/10 border-white/20 text-slate-200 hover:bg-white/20"
+              }`}
+            >
+              {renderMode === "3d" ? (
+                <>
+                  <Box className="w-3.5 h-3.5 text-amber-300" />
+                  <span>3D</span>
+                </>
+              ) : (
+                <>
+                  <Layers className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>2.5D</span>
+                </>
+              )}
+            </button>
+
+            {/* 3D Graphics Quality Selector */}
+            {renderMode === "3d" && (
+              <select
+                aria-label="جودة الرسوم ثلاثية الأبعاد"
+                value={quality}
+                onChange={(e) => setQuality(e.target.value as Tug3DQuality)}
+                className="px-2 py-1 rounded-xl bg-slate-900/80 border border-white/20 text-[10px] sm:text-[11px] font-bold text-slate-100 outline-none cursor-pointer"
+              >
+                <option value="low">جودة: منخفضة</option>
+                <option value="medium">جودة: متوسطة</option>
+                <option value="high">جودة: عالية</option>
+              </select>
+            )}
+
             <button
               type="button"
               onClick={onToggleSound}
@@ -227,14 +313,33 @@ export default function TugOfWarStage({
       </div>
 
       {/* CENTER FLASH ANZAN FOCAL CARD (Clear & Unobstructed!) */}
-      <div className="relative z-20 px-3 sm:px-6 pt-4">
-        <div className="max-w-2xl mx-auto min-h-[145px] sm:min-h-[170px] rounded-3xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border-2 border-white/40 shadow-2xl px-4 py-3.5 flex flex-col items-center justify-center">
+      <div className="relative z-20 px-3 sm:px-6 pt-3">
+        <div className="max-w-2xl mx-auto min-h-[115px] sm:min-h-[135px] rounded-3xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border-2 border-white/40 shadow-2xl px-4 py-3 flex flex-col items-center justify-center">
           {centerContent}
         </div>
       </div>
 
-      {/* 2.5D TUG-OF-WAR TURF ARENA WITH TEAMS, ROPE, FLAGS & PULL FX */}
-      <div className="relative z-10 mt-3 mx-3 sm:mx-5 mb-3 rounded-3xl overflow-hidden border border-emerald-400/30 bg-gradient-to-b from-[#164E38] via-[#1B6644] to-[#134A31] min-h-[155px] sm:min-h-[180px] flex items-center justify-center">
+      {/* 3D INTERACTIVE TUG-OF-WAR ARENA (with 2.5D Backup Preserved) */}
+      <div className="relative z-10 mt-3 mx-3 sm:mx-5 mb-3">
+        {renderMode === "3d" ? (
+          <TugOfWarScene3D
+            ropePosition={clampedRope}
+            team1Size={team1.teamSize}
+            team2Size={team2.teamSize}
+            team1Color={team1.accentColor}
+            team2Color={team2.accentColor}
+            team1AnimState={team1Anim3D}
+            team2AnimState={team2Anim3D}
+            isPulling={Boolean(pullFx)}
+            isPowerPull={isPowerPull}
+            pullSide={pullFx?.side ?? null}
+            nearWinSide={nearWinSide}
+            winnerSide={winnerSide ?? null}
+            quality={quality}
+            onWebGLContextLost={() => setRenderMode("2.5d")}
+          />
+        ) : (
+          <div className="relative rounded-3xl overflow-hidden border border-emerald-400/30 bg-gradient-to-b from-[#164E38] via-[#1B6644] to-[#134A31] min-h-[155px] sm:min-h-[180px] flex items-center justify-center">
         {/* Perspective Turf Stripes */}
         <div
           aria-hidden="true"
@@ -373,6 +478,8 @@ export default function TugOfWarStage({
             ))}
           </motion.div>
         </motion.div>
+          </div>
+        )}
 
         {/* POWER PULL / Normal Pull Banner */}
         <AnimatePresence>

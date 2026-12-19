@@ -29,6 +29,8 @@ import {
 import { getSupabaseClient } from "@/lib/supabase/client";
 import ModuleLockedGate from "@/components/common/ModuleLockedGate";
 import ClayIcon from "@/components/design-system/ClayIcon";
+import { CompactPageHeader } from "@/components/design-system/MinimalistUI";
+import { GlassNavPill } from "@/components/design-system/GlassDesignSystem";
 
 type RubiksTab = "academy" | "timer" | "algorithms" | "sandbox";
 
@@ -47,6 +49,7 @@ export default function RubiksCubePage() {
 
   // Cube State
   const [cube, setCube] = useState<CubeState>(createSolvedCube());
+  const [moveHistory, setMoveHistory] = useState<MoveNotation[]>([]);
   const [activeAlgorithm, setActiveAlgorithm] = useState<string>("");
 
   // Academy Lesson State
@@ -71,12 +74,14 @@ export default function RubiksCubePage() {
   // Handle Manual Moves
   const handleMove = useCallback((move: MoveNotation) => {
     setCube((prev) => applyMove(prev, move));
+    setMoveHistory((prev) => [...prev, move]);
     playFx("click");
   }, [playFx]);
 
   // Handle Cube Reset
   const handleReset = useCallback(() => {
     setCube(createSolvedCube());
+    setMoveHistory([]);
     playFx("toggle");
   }, [playFx]);
 
@@ -88,6 +93,7 @@ export default function RubiksCubePage() {
       next = applyMove(next, m);
     }
     setCube(next);
+    setMoveHistory(moves);
     playFx("pop");
   };
 
@@ -240,103 +246,71 @@ export default function RubiksCubePage() {
 
   return (
     <ModuleLockedGate moduleId="rubiks-cube" moduleNameAr="مكعب روبيك" moduleIcon="🧩">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8" dir="rtl">
-      {/* Top Banner matching Super Mind 3D Clay Aesthetic */}
-      <div className="clay-banner-lavender relative overflow-hidden p-5 sm:p-7 text-white rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-4 text-center md:text-start">
-          <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 shadow-sm p-1.5">
-            <ClayIcon name="rubiks" size="lg" tone="none" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 justify-center md:justify-start">
-              <h1 className="text-xl sm:text-2xl font-black text-white">
-                أكاديمية مكعب روبيك ثلاثي الأبعاد
-              </h1>
-              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950">
-                من الصفر للاحتراف 🚀
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-white/90 font-medium mt-1 leading-relaxed">
-              منهج متكامل لتعلم خطوات الحل (LBL) وخوارزميات السرعة (CFOP) مع مكعب ثلاثي الأبعاد تفاعلي ومؤقت WCA الرسمي.
-            </p>
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5" dir="rtl">
+      {/* Compact Minimalist Page Header */}
+      <CompactPageHeader
+        tone="games"
+        icon={<ClayIcon name="rubiks" size="sm" tone="none" />}
+        title="أكاديمية مكعب روبيك 3D"
+        badge="تفاعلي 3D"
+        subtitle="تعلم خطوة بخطوة • مؤقت WCA • خوارزميات CFOP"
+        actions={
+          <Link
+            href="/mental-arithmetic"
+            onClick={() => playFx("pop")}
+            className="px-3 py-1.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 hover:bg-slate-50 inline-flex items-center gap-1"
+          >
+            <ArrowRight className="w-3.5 h-3.5 text-violet-600" />
+            <span>البرامج</span>
+          </Link>
+        }
+      />
 
-        <Link
-          href="/mental-arithmetic"
-          onClick={() => playFx("pop")}
-          className="clay-pill px-4 py-2 text-xs font-black text-slate-950 bg-white hover:bg-amber-100 flex items-center gap-1.5 shrink-0 shadow-md transition-all active:scale-95"
-        >
-          <ArrowRight className="w-4 h-4 text-brand-600" />
-          <span>العودة لكافة البرامج</span>
-        </Link>
-      </div>
-
-      {/* Main Tab Navigation Buttons */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-        <button
-          type="button"
+      {/* Compact Colorful Glass Tab Navigation */}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <GlassNavPill
+          tone="learning"
+          selected={activeTab === "academy"}
+          icon={<BookOpen className="w-3.5 h-3.5" />}
+          label="التعلم (LBL)"
           onClick={() => {
             setActiveTab("academy");
             playFx("toggle");
           }}
-          className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 active:scale-95 ${
-            activeTab === "academy"
-              ? "clay-btn-purple !rounded-2xl shadow-lg"
-              : "clay-pill text-slate-700 dark:text-slate-200"
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>أكاديمية التعلم خطوة بخطوة (LBL)</span>
-        </button>
+        />
 
-        <button
-          type="button"
+        <GlassNavPill
+          tone="competitions"
+          selected={activeTab === "timer"}
+          icon={<Timer className="w-3.5 h-3.5" />}
+          label="المؤقت (WCA)"
           onClick={() => {
             setActiveTab("timer");
             playFx("toggle");
           }}
-          className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 active:scale-95 ${
-            activeTab === "timer"
-              ? "clay-btn-purple !rounded-2xl shadow-lg"
-              : "clay-pill text-slate-700 dark:text-slate-200"
-          }`}
-        >
-          <Timer className="w-4 h-4" />
-          <span>مؤقت التحدي وسرعة الحل (WCA Timer)</span>
-        </button>
+        />
 
-        <button
-          type="button"
+        <GlassNavPill
+          tone="tools"
+          selected={activeTab === "algorithms"}
+          icon={<Zap className="w-3.5 h-3.5" />}
+          label="الخوارزميات (CFOP)"
           onClick={() => {
             setActiveTab("algorithms");
             playFx("toggle");
           }}
-          className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 active:scale-95 ${
-            activeTab === "algorithms"
-              ? "clay-btn-purple !rounded-2xl shadow-lg"
-              : "clay-pill text-slate-700 dark:text-slate-200"
-          }`}
-        >
-          <Zap className="w-4 h-4" />
-          <span>بنك خوارزميات السرعة (CFOP)</span>
-        </button>
+        />
 
-        <button
-          type="button"
+        <GlassNavPill
+          tone="games"
+          selected={activeTab === "sandbox"}
+          icon={<RotateCw className="w-3.5 h-3.5" />}
+          label="المحاكي الحر"
           onClick={() => {
             setActiveTab("sandbox");
             playFx("toggle");
           }}
-          className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 active:scale-95 ${
-            activeTab === "sandbox"
-              ? "clay-btn-purple !rounded-2xl shadow-lg"
-              : "clay-pill text-slate-700 dark:text-slate-200"
-          }`}
-        >
-          <RotateCw className="w-4 h-4" />
-          <span>المحاكي الحر والخلط المفتوح</span>
-        </button>
+        />
       </div>
 
       {/* ========================================================================= */}
@@ -351,6 +325,7 @@ export default function RubiksCubePage() {
               onMove={handleMove}
               onReset={handleReset}
               activeAlgorithm={activeAlgorithm}
+              externalHistory={moveHistory}
             />
 
             {/* Quick Algorithm Practice Buttons from Current Lesson */}
@@ -787,6 +762,7 @@ export default function RubiksCubePage() {
             cube={cube}
             onMove={handleMove}
             onReset={handleReset}
+            externalHistory={moveHistory}
           />
 
           <div className="grid grid-cols-2 gap-3">
