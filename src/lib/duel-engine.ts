@@ -3,10 +3,15 @@
  * Shared by server (authoritative generation & grading) and client (synchronized playback & display).
  */
 
+import { ArithmeticLevel, generateFlashAnzanSeries } from "./soroban-engine";
+
 export type DuelOperationMode = "addition" | "subtraction" | "add_sub" | "mixed";
 export type DuelDifficulty = "easy" | "medium" | "hard" | "pro";
 export type DuelSpeedMode = "fixed" | "per_round" | "progressive";
 export type DuelWinCondition = "points" | "rounds";
+export type DuelRuleSystem = "soroban" | "custom";
+export type DuelAnswerMode = "typing" | "choices";
+export type DuelChoicesCount = 2 | 3 | 4 | 5;
 export type DuelMatchStatus =
   | "waiting"
   | "ready"
@@ -16,7 +21,10 @@ export type DuelMatchStatus =
   | "cancelled";
 
 export interface DuelSettings {
-  // 1. Numbers configuration
+  // 1. Rules & Numbers configuration
+  ruleSystem: DuelRuleSystem;
+  sorobanLevel: ArithmeticLevel;
+  targetRules: number[];
   digits: number; // 1, 2, 3, 4, 5, 6
   useCustomRange: boolean;
   minNumber: number;
@@ -33,12 +41,16 @@ export interface DuelSettings {
   progressiveStepSeconds: number; // reduction per round when speedMode === "progressive"
   flashVisibleRatio: number; // e.g. 0.75 visible, 0.25 hidden gap before next number
 
-  // 3. Rounds configuration
+  // 3. Rounds & Answer Mode configuration
   roundsCount: number; // 1..10
   problemsPerRound: number; // 1..10
   answerTimeoutSeconds: number; // 5..60
   prepSeconds: number; // 2..10
   winCondition: DuelWinCondition;
+  answerMode: DuelAnswerMode;
+  choicesCount: DuelChoicesCount;
+  hostCharacterId?: string;
+  guestCharacterId?: string;
 }
 
 export interface DuelTerm {
@@ -52,6 +64,7 @@ export interface DuelProblemServer {
   problemIndex: number;
   terms: DuelTerm[];
   correctAnswer: number;
+  choices: number[];
   speedSeconds: number;
   isTiebreaker?: boolean;
 }
@@ -60,6 +73,7 @@ export interface DuelProblemClient {
   roundNumber: number;
   problemIndex: number;
   terms: DuelTerm[];
+  choices: number[];
   speedSeconds: number;
   isTiebreaker?: boolean;
   /** Only revealed by server AFTER the problem is resolved or completed! */
@@ -110,6 +124,9 @@ export interface DuelMatchPublicState {
 }
 
 export const DEFAULT_DUEL_SETTINGS: DuelSettings = {
+  ruleSystem: "soroban",
+  sorobanLevel: "simple",
+  targetRules: [],
   digits: 1,
   useCustomRange: false,
   minNumber: 1,
@@ -128,6 +145,10 @@ export const DEFAULT_DUEL_SETTINGS: DuelSettings = {
   answerTimeoutSeconds: 15,
   prepSeconds: 3,
   winCondition: "points",
+  answerMode: "typing",
+  choicesCount: 4,
+  hostCharacterId: "raed",
+  guestCharacterId: "sara",
 };
 
 export function sanitizeDuelSettings(raw?: Partial<DuelSettings> | null): DuelSettings {
@@ -190,7 +211,33 @@ export function sanitizeDuelSettings(raw?: Partial<DuelSettings> | null): DuelSe
   const answerTimeoutSeconds = Math.max(5, Math.min(60, Math.floor(Number(d.answerTimeoutSeconds) || 15)));
   const prepSeconds = Math.max(2, Math.min(10, Math.floor(Number(d.prepSeconds) || 3)));
 
+  const ruleSystem: DuelRuleSystem = d.ruleSystem === "custom" ? "custom" : "soroban";
+  const validSorobanLevels: ArithmeticLevel[] = [
+    "simple",
+    "complex_5",
+    "complex_10",
+    "mixed",
+    "general",
+  ];
+  const sorobanLevel: ArithmeticLevel = validSorobanLevels.includes(
+    d.sorobanLevel as ArithmeticLevel
+  )
+    ? (d.sorobanLevel as ArithmeticLevel)
+    : "simple";
+  const targetRules = Array.isArray(d.targetRules)
+    ? d.targetRules
+        .map((n) => Math.floor(Number(n)))
+        .filter((n) => Number.isFinite(n) && n >= 1 && n <= 9)
+    : [];
+  const answerMode: DuelAnswerMode = d.answerMode === "choices" ? "choices" : "typing";
+  const rawChoices = Math.floor(Number(d.choicesCount) || 4);
+  const choicesCount: DuelChoicesCount =
+    rawChoices === 2 || rawChoices === 3 || rawChoices === 5 ? rawChoices : 4;
+
   return {
+    ruleSystem,
+    sorobanLevel,
+    targetRules,
     digits,
     useCustomRange,
     minNumber,
@@ -209,6 +256,10 @@ export function sanitizeDuelSettings(raw?: Partial<DuelSettings> | null): DuelSe
     answerTimeoutSeconds,
     prepSeconds,
     winCondition,
+    answerMode,
+    choicesCount,
+    hostCharacterId: typeof d.hostCharacterId === "string" ? d.hostCharacterId : "raed",
+    guestCharacterId: typeof d.guestCharacterId === "string" ? d.guestCharacterId : "sara",
   };
 }
 
@@ -258,6 +309,41 @@ export function getSpeedForRound(
   return settings.baseSpeedSeconds;
 }
 
+export function generateDuelChoices(
+  correctAnswer: number,
+  choicesCount: DuelChoicesCount,
+  rng: () => number,
+  allowNegatives: boolean
+): number[] {
+  const set = new Set<number>([correctAnswer]);
+  const offsets = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 10, -10, 9, -9, 11, -11, 20, -20];
+  // Deterministic Fisher-Yates shuffle using seeded rng
+  const shuffled = [...offsets];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  for (const off of shuffled) {
+    if (set.size >= choicesCount) break;
+    const candidate = correctAnswer + off;
+    if ((allowNegatives || candidate >= 0) && !set.has(candidate)) {
+      set.add(candidate);
+    }
+  }
+  let step = 1;
+  while (set.size < choicesCount) {
+    const candidate = correctAnswer + step;
+    if (!set.has(candidate)) set.add(candidate);
+    step++;
+  }
+  const arr = Array.from(set);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function generateSingleDuelProblem(
   settings: DuelSettings,
   seed: string,
@@ -267,6 +353,55 @@ export function generateSingleDuelProblem(
 ): DuelProblemServer {
   const rng = createRng(`${seed}:r${roundNumber}:p${problemIndex}:${isTiebreaker ? "tb" : "std"}`);
   const speedSeconds = getSpeedForRound(settings, roundNumber, isTiebreaker);
+
+  // Use authentic Flash Anzan Soroban Rules Engine when ruleSystem === "soroban"
+  if (
+    settings.ruleSystem === "soroban" &&
+    !settings.useCustomRange &&
+    settings.operationMode !== "mixed" &&
+    settings.digits <= 4
+  ) {
+    const series = generateFlashAnzanSeries({
+      termsCount: settings.termsCount,
+      digitsCount: settings.digits,
+      showDelayMs: Math.round(speedSeconds * 1000 * settings.flashVisibleRatio),
+      clearDelayMs: Math.round(speedSeconds * 1000 * (1 - settings.flashVisibleRatio)),
+      allowSubtraction: settings.operationMode !== "addition",
+      numeralSystem: "western",
+      level: settings.sorobanLevel,
+      targetRules: settings.targetRules.length > 0 ? settings.targetRules : undefined,
+      rng,
+    });
+
+    let total = 0;
+    const terms: DuelTerm[] = series.map((num, idx) => {
+      total += num;
+      const isNeg = num < 0;
+      const absVal = Math.abs(num);
+      return {
+        operator: isNeg ? "-" : "+",
+        value: absVal,
+        display: idx === 0 ? `${num}` : isNeg ? `-${absVal}` : `+${absVal}`,
+      };
+    });
+
+    const choices = generateDuelChoices(
+      total,
+      settings.choicesCount,
+      rng,
+      settings.allowNegatives
+    );
+
+    return {
+      roundNumber,
+      problemIndex,
+      terms,
+      correctAnswer: total,
+      choices,
+      speedSeconds,
+      isTiebreaker,
+    };
+  }
 
   const absMin = Math.max(1, Math.abs(settings.minNumber));
   const absMax = Math.max(absMin, Math.abs(settings.maxNumber));
@@ -350,11 +485,19 @@ export function generateSingleDuelProblem(
     }
   }
 
+  const choices = generateDuelChoices(
+    runningTotal,
+    settings.choicesCount,
+    rng,
+    settings.allowNegatives
+  );
+
   return {
     roundNumber,
     problemIndex,
     terms,
     correctAnswer: runningTotal,
+    choices,
     speedSeconds,
     isTiebreaker,
   };
@@ -438,6 +581,7 @@ export function toClientProblems(
       roundNumber: prob.roundNumber,
       problemIndex: prob.problemIndex,
       terms: prob.terms,
+      choices: Array.isArray(prob.choices) ? prob.choices : [],
       speedSeconds: prob.speedSeconds,
       isTiebreaker: prob.isTiebreaker,
       ...(isPast ? { correctAnswer: prob.correctAnswer } : {}),
@@ -466,4 +610,12 @@ export const DUEL_OPERATION_LABELS: Record<DuelOperationMode, string> = {
   subtraction: "طرح فقط (−)",
   add_sub: "جمع وطرح (+ / −)",
   mixed: "عمليات مختلطة (+ / − / ×)",
+};
+
+export const DUEL_SOROBAN_LEVEL_LABELS: Record<ArithmeticLevel, string> = {
+  simple: "بسيط (جمع وطرح مباشر)",
+  complex_5: "مركب 5 (أصدقاء الخمسة)",
+  complex_10: "مركب 10 (أصدقاء العشرة)",
+  mixed: "مركب 5 و 10 معاً",
+  general: "عام شامل (جميع القواعد)",
 };

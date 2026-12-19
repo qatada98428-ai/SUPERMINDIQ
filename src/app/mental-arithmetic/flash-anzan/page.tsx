@@ -195,6 +195,8 @@ export default function FlashAnzanPage() {
     setGlobalSoundEnabled(true);
     liveFlashBeepRef.current = true;
     setFlashSoundEnabled(true);
+    soundSynth.setPreferences({ masterEnabled: true, flashEnabled: true });
+    soundSynth.unlockAndPreload(true);
 
     const nextVoiceMode = mode === "click_only" ? "off" : mode;
     const nextPrefs: SpeechPreferences = {
@@ -213,12 +215,24 @@ export default function FlashAnzanPage() {
   const speakFlashNumber = (num: number) => {
     if (!liveGlobalSoundRef.current) return;
     const prefs = liveSpeechPrefsRef.current;
+    if (prefs.voiceMode === "off") {
+      if (liveFlashBeepRef.current) {
+        soundSynth.playFlashCue("number");
+      }
+      return;
+    }
     speakSorobanNumber(num, prefs.voiceMode, liveShowDelayRef.current, prefs);
   };
 
   const speakCountdownNumber = (count: number) => {
     if (!liveGlobalSoundRef.current) return;
     const prefs = liveSpeechPrefsRef.current;
+    if (prefs.voiceMode === "off") {
+      if (liveFlashBeepRef.current) {
+        soundSynth.playFlashCue(count > 0 ? "countdown" : "ready");
+      }
+      return;
+    }
     speakSorobanCountdown(count, prefs.voiceMode, prefs);
   };
 

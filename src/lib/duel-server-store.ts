@@ -526,7 +526,7 @@ export async function resolveProblemAndAdvance(
     const flashMs = prob ? getProblemFlashDurationMs(prob, match.settings.prepSeconds) : 0;
     const deadlineMs = startMs + flashMs + match.settings.answerTimeoutSeconds * 1000;
 
-    if (Date.now() < deadlineMs - 500) {
+    if (Date.now() < deadlineMs - 1000) {
       // Not actually timed out yet
       return match;
     }
@@ -535,42 +535,48 @@ export async function resolveProblemAndAdvance(
     const timeoutMs = match.settings.answerTimeoutSeconds * 1000;
 
     if (!hostAns) {
-      await insertAnswerRecord(
-        db,
-        match,
-        {
-          userId: match.hostId,
-          roundNumber: r,
-          problemIndex: p,
-          submittedAnswer: null,
-          isCorrect: false,
-          responseTimeMs: timeoutMs,
-          basePoints: 0,
-          speedBonus: 0,
-          totalPoints: 0,
-          createdAt: nowIso,
-        },
-        storage
-      );
+      const timeoutRec: DuelAnswerRecord = {
+        userId: match.hostId,
+        roundNumber: r,
+        problemIndex: p,
+        submittedAnswer: null,
+        isCorrect: false,
+        responseTimeMs: timeoutMs,
+        basePoints: 0,
+        speedBonus: 0,
+        totalPoints: 0,
+        createdAt: nowIso,
+      };
+      await insertAnswerRecord(db, match, timeoutRec, storage);
+      if (
+        !match.answers.some(
+          (a) => a.userId === match.hostId && a.roundNumber === r && a.problemIndex === p
+        )
+      ) {
+        match.answers.push(timeoutRec);
+      }
     }
     if (!guestAns) {
-      await insertAnswerRecord(
-        db,
-        match,
-        {
-          userId: match.guestId,
-          roundNumber: r,
-          problemIndex: p,
-          submittedAnswer: null,
-          isCorrect: false,
-          responseTimeMs: timeoutMs,
-          basePoints: 0,
-          speedBonus: 0,
-          totalPoints: 0,
-          createdAt: nowIso,
-        },
-        storage
-      );
+      const timeoutRec: DuelAnswerRecord = {
+        userId: match.guestId,
+        roundNumber: r,
+        problemIndex: p,
+        submittedAnswer: null,
+        isCorrect: false,
+        responseTimeMs: timeoutMs,
+        basePoints: 0,
+        speedBonus: 0,
+        totalPoints: 0,
+        createdAt: nowIso,
+      };
+      await insertAnswerRecord(db, match, timeoutRec, storage);
+      if (
+        !match.answers.some(
+          (a) => a.userId === match.guestId && a.roundNumber === r && a.problemIndex === p
+        )
+      ) {
+        match.answers.push(timeoutRec);
+      }
     }
   }
 

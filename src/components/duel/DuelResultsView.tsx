@@ -3,7 +3,6 @@
 import React from "react";
 import { motion } from "framer-motion";
 import {
-  Trophy,
   Crown,
   CheckCircle2,
   XCircle,
@@ -15,10 +14,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { DuelMatchPublicState, DuelPlayerSummary } from "@/lib/duel-engine";
+import { getDuelCharacterById } from "@/lib/duel-characters";
+import DuelCharacterSprite from "./DuelCharacterSprite";
 
 interface DuelResultsViewProps {
   match: DuelMatchPublicState;
   currentUserId: string;
+  hostCharacterId?: string;
+  guestCharacterId?: string;
   onNewDuel: () => void;
   onBackToLobby: () => void;
 }
@@ -39,9 +42,15 @@ function computePlayerStats(match: DuelMatchPublicState, playerId: string) {
 export default function DuelResultsView({
   match,
   currentUserId,
+  hostCharacterId,
+  guestCharacterId,
   onNewDuel,
   onBackToLobby,
 }: DuelResultsViewProps) {
+  const hostChar = getDuelCharacterById(hostCharacterId || match.settings.hostCharacterId || "raed");
+  const guestChar = getDuelCharacterById(guestCharacterId || match.settings.guestCharacterId || "sara");
+  const hostWon = match.winnerId === match.host.id;
+  const guestWon = Boolean(match.guest && match.winnerId === match.guest.id);
   const hostStats = computePlayerStats(match, match.host.id);
   const guestStats = match.guest
     ? computePlayerStats(match, match.guest.id)
@@ -70,15 +79,44 @@ export default function DuelResultsView({
         <div className="relative z-10 space-y-3">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-xs text-xs font-black">
             <Sparkles className="w-4 h-4 text-amber-200" />
-            <span>نتائج مبارزة العباقرة — SUPER MIND DUEL</span>
+            <span>🏆 VICTORY — نتائج مبارزة العباقرة SUPER MIND DUEL</span>
           </div>
 
-          <div className="w-20 h-20 mx-auto rounded-3xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-xl">
-            <Trophy className="w-11 h-11 text-amber-200" />
+          {/* Animated Confetti Sparkles */}
+          <div aria-hidden="true" className="flex items-center justify-center gap-3 text-2xl animate-bounce">
+            <span>🎆</span>
+            <span>🎉</span>
+            <span>✨</span>
+            <span>🎊</span>
+            <span>🎇</span>
+          </div>
+
+          {/* Animated Winner & Opponent Characters */}
+          <div className="flex items-center justify-center gap-6 sm:gap-10 py-2">
+            <div className="flex flex-col items-center gap-1">
+              <DuelCharacterSprite
+                character={hostChar}
+                state={hostWon ? "victory" : "defeat"}
+                side="right"
+                size="md"
+              />
+              <span className="text-xs font-black text-amber-200">{match.host.name}</span>
+            </div>
+            {match.guest && (
+              <div className="flex flex-col items-center gap-1">
+                <DuelCharacterSprite
+                  character={guestChar}
+                  state={guestWon ? "victory" : "defeat"}
+                  side="left"
+                  size="md"
+                />
+                <span className="text-xs font-black text-cyan-200">{match.guest.name}</span>
+              </div>
+            )}
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-black">
-            {iAmWinner ? "ألف مبروك! أنت بطل المبارزة 🏆" : "انتهت المبارزة! أداء رائع 👏"}
+            {iAmWinner ? "VICTORY! ألف مبروك أنت البطل 🏆" : "VICTORY! انتهت المبارزة بأداء رائع 👏"}
           </h1>
 
           {winnerPlayer && (

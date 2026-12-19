@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
       playerName?: string;
       playerAvatar?: string | null;
       playerLevel?: string | null;
+      playerCharacterId?: string | null;
       ready?: boolean;
       roundNumber?: number;
       problemIndex?: number;
@@ -96,6 +97,9 @@ export async function POST(request: NextRequest) {
       match.guestName = caller.name || body.playerName || "بطل التحدي";
       match.guestAvatar = body.playerAvatar || null;
       match.guestLevel = body.playerLevel || "المستوى التأسيسي";
+      if (body.playerCharacterId) {
+        match.settings.guestCharacterId = body.playerCharacterId;
+      }
       match.guestReady = false;
       match.guestLastSeen = nowIso;
       match.status = "ready";

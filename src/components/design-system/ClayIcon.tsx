@@ -38,7 +38,10 @@ export type ClayIconName =
   | "puzzle"
   | "code"
   | "sudoku"
-  | "ai";
+  | "ai"
+  | "duel"
+  | "headphones"
+  | "timer";
 
 export type ClayBadgeTone =
   | "lavender"
@@ -905,6 +908,122 @@ export default function ClayIcon({
             {/* Pins */}
             <path d="M22 11v5M32 11v5M42 11v5M22 48v5M32 48v5M42 48v5M11 22h5M11 32h5M11 42h5M48 22h5M48 32h5M48 42h5" stroke="#FDE047" strokeWidth="2.5" strokeLinecap="round" />
             <circle cx="32" cy="32" r="3" fill="#FFF" />
+          </svg>
+        );
+
+      case "duel":
+        return (
+          <svg viewBox="0 0 64 64" className={sz.svg} fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id={`${uid}-bladeL`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#F8FAFC" />
+                <stop offset="55%" stopColor="#CBD5E1" />
+                <stop offset="100%" stopColor="#64748B" />
+              </linearGradient>
+              <linearGradient id={`${uid}-bladeR`} x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="50%" stopColor="#E2E8F0" />
+                <stop offset="100%" stopColor="#94A3B8" />
+              </linearGradient>
+              <linearGradient id={`${uid}-guard`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FDE047" />
+                <stop offset="100%" stopColor="#D97706" />
+              </linearGradient>
+              <linearGradient id={`${uid}-grip1`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FB7185" />
+                <stop offset="100%" stopColor="#BE123C" />
+              </linearGradient>
+              <linearGradient id={`${uid}-grip2`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#818CF8" />
+                <stop offset="100%" stopColor="#4338CA" />
+              </linearGradient>
+            </defs>
+
+            {/* Sword 1: Top-Left tip to Bottom-Right pommel (45deg) */}
+            <g transform="rotate(-45 32 32)">
+              {/* Pointed Blade */}
+              <path d="M32 6 L37 14 L36 42 L28 42 L27 14 Z" fill={`url(#${uid}-bladeL)`} stroke="#475569" strokeWidth="1.2" strokeLinejoin="round" />
+              {/* Center Fuller Highlight */}
+              <path d="M32 9 L32 40" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeOpacity="0.85" />
+              {/* Crossguard */}
+              <rect x="21" y="40" width="22" height="5" rx="2.5" fill={`url(#${uid}-guard)`} stroke="#B45309" strokeWidth="1" />
+              {/* Grip */}
+              <rect x="29.2" y="45" width="5.6" height="9" rx="2" fill={`url(#${uid}-grip1)`} />
+              {/* Pommel */}
+              <circle cx="32" cy="56" r="3.6" fill={`url(#${uid}-guard)`} stroke="#B45309" strokeWidth="1" />
+            </g>
+
+            {/* Sword 2: Top-Right tip to Bottom-Left pommel (45deg mirrored) */}
+            <g transform="rotate(45 32 32)">
+              {/* Pointed Blade */}
+              <path d="M32 6 L37 14 L36 42 L28 42 L27 14 Z" fill={`url(#${uid}-bladeR)`} stroke="#475569" strokeWidth="1.2" strokeLinejoin="round" />
+              {/* Center Fuller Highlight */}
+              <path d="M32 9 L32 40" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeOpacity="0.9" />
+              {/* Crossguard */}
+              <rect x="21" y="40" width="22" height="5" rx="2.5" fill={`url(#${uid}-guard)`} stroke="#B45309" strokeWidth="1" />
+              {/* Grip */}
+              <rect x="29.2" y="45" width="5.6" height="9" rx="2" fill={`url(#${uid}-grip2)`} />
+              {/* Pommel */}
+              <circle cx="32" cy="56" r="3.6" fill={`url(#${uid}-guard)`} stroke="#B45309" strokeWidth="1" />
+            </g>
+
+            {/* Clean Center Clash Spark */}
+            <path
+              d="M32 23 L33.8 28.2 L39 30 L33.8 31.8 L32 37 L30.2 31.8 L25 30 L30.2 28.2 Z"
+              fill="#FDE047"
+              stroke="#EA580C"
+              strokeWidth="0.9"
+            />
+          </svg>
+        );
+
+      case "headphones":
+        return (
+          <svg viewBox="0 0 64 64" className={sz.svg} fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id={`${uid}-hpBand`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#A78BFA" />
+                <stop offset="100%" stopColor="#5B21B6" />
+              </linearGradient>
+              <linearGradient id={`${uid}-hpCup`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#38BDF8" />
+                <stop offset="100%" stopColor="#4F46E5" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M14 34v-2c0-10 8-18 18-18s18 8 18 18v2"
+              stroke={`url(#${uid}-hpBand)`}
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+            <rect x="9" y="31" width="11" height="19" rx="5.5" fill={`url(#${uid}-hpCup)`} />
+            <rect x="44" y="31" width="11" height="19" rx="5.5" fill={`url(#${uid}-hpCup)`} />
+            <rect x="12" y="35" width="3" height="8" rx="1.5" fill="#FFF" fillOpacity="0.45" />
+            <rect x="47" y="35" width="3" height="8" rx="1.5" fill="#FFF" fillOpacity="0.45" />
+            <path d="M27 38v6M32 34v14M37 38v6" stroke="#F59E0B" strokeWidth="3.2" strokeLinecap="round" />
+          </svg>
+        );
+
+      case "timer":
+        return (
+          <svg viewBox="0 0 64 64" className={sz.svg} fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id={`${uid}-tmBody`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FDE047" />
+                <stop offset="100%" stopColor="#D97706" />
+              </linearGradient>
+              <linearGradient id={`${uid}-tmFace`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="100%" stopColor="#FEF3C7" />
+              </linearGradient>
+            </defs>
+            <rect x="26" y="8" width="12" height="5" rx="2.5" fill="#D97706" />
+            <rect x="30" y="12" width="4" height="5" fill="#B45309" />
+            <path d="M46 18l4-4" stroke="#EA580C" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="32" cy="36" r="20" fill={`url(#${uid}-tmBody)`} />
+            <circle cx="32" cy="36" r="15" fill={`url(#${uid}-tmFace)`} />
+            <path d="M32 25v11l7 5" stroke="#B45309" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="32" cy="36" r="2.8" fill="#E11D48" />
           </svg>
         );
 

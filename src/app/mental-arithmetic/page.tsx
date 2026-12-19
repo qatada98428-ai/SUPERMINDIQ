@@ -254,7 +254,7 @@ export default function MentalArithmeticPage() {
       enDesc: "Head-to-head real-time Flash Anzan duel with synchronized numbers & timing, custom digits/speed/rounds studio, live VS scoreboard, speed bonuses, and sudden-death tiebreakers.",
       badge: "مبارزة مباشرة ⚔️",
       enBadge: "Live 1v1 Duel ⚔️",
-      icon: "trophy",
+      icon: "duel",
       tone: "pink",
       actionTheme: "rose",
       cardSurface:
@@ -398,7 +398,7 @@ export default function MentalArithmeticPage() {
       enDesc: "Dedicated auditory dictation generator: pick rule, digits, operations, and question count to get solved questions with per-item voice playback speaking only the question.",
       badge: "تدريب سماعي 🎧",
       enBadge: "Audio Dictation 🎧",
-      icon: "flash",
+      icon: "headphones",
       tone: "indigo",
       actionTheme: "purple",
       cardSurface:
@@ -434,7 +434,7 @@ export default function MentalArithmeticPage() {
       enDesc: "Professional live competition referee studio: countdown or stopwatch, instant click-to-stamp per student finish, batch grading, automatic Top-3 podium & PDF/Excel export.",
       badge: "للمشتركين والمدربين 👑",
       enBadge: "Subscribers & Trainers 👑",
-      icon: "trophy",
+      icon: "timer",
       tone: "gold",
       actionTheme: "gold",
       cardSurface:

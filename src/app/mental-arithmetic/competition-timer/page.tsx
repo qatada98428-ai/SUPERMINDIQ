@@ -24,6 +24,11 @@ import {
   Loader2,
   ListPlus,
   X,
+  Volume2,
+  VolumeX,
+  Music,
+  Zap,
+  Pencil,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { soundSynth } from "@/lib/audio-synthesizer";
@@ -39,10 +44,13 @@ import { downloadCompetitionResultsExcelXlsx } from "@/lib/excel-export";
 
 type TimerMode = "stopwatch" | "countdown";
 type RaceStatus = "idle" | "running" | "paused" | "ended";
+type TimerAudioMode = "off" | "tick" | "music";
+type PreStartSeconds = 0 | 3 | 5 | 10;
 
 interface TimerParticipant {
   id: string;
   name: string;
+  isAnonymous?: boolean;
   notes?: string;
   status: "waiting" | "finished" | "timed_out";
   finishElapsedMs: number | null;
@@ -66,6 +74,12 @@ export default function CompetitionTimerPage() {
   const [targetSecondsExtra, setTargetSecondsExtra] = useState<number>(0);
   const [totalQuestions, setTotalQuestions] = useState<number>(30);
   const [rankingMode, setRankingMode] = useState<LeaderboardRankingMode>("official");
+  const [preStartSeconds, setPreStartSeconds] = useState<PreStartSeconds>(3);
+  const [preCountdownLeft, setPreCountdownLeft] = useState<number | null>(null);
+  const [audioMode, setAudioMode] = useState<TimerAudioMode>("tick");
+  const [editingNameId, setEditingNameId] = useState<string | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const musicStepRef = useRef<number>(0);
 
   // Live Race State
   const [raceStatus, setRaceStatus] = useState<RaceStatus>("idle");
@@ -238,12 +252,163 @@ export default function CompetitionTimerPage() {
     }
   }, [raceStatus, timerMode, remainingMs, countdownLimitMs, showToast]);
 
+  // Lightweight Web Audio helper for pre-countdown beeps, clock ticks & upbeat competition music
+  const getAudioCtx = useCallback((): AudioContext | null => {
+    if (typeof window === "undefined") return null;
+    try {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtxRef.current) audioCtxRef.current = new AC();
+      if (audioCtxRef.current.state === "suspended") {
+        void audioCtxRef.current.resume();
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const playTone = useCallback(
+    (freq: number, durationSec: number, gainPeak = 0.12, type: OscillatorType = "sine") => {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationSec + 0.02);
+      } catch {}
+    },
+    [getAudioCtx]
+  );
+
+  // Pre-Start Countdown Timer Effect (10 / 5 / 3 -> Go!)
+  useEffect(() => {
+    if (preCountdownLeft === null) return;
+    if (preCountdownLeft <= 0) {
+      // Go whistle!
+      playTone(1046.5, 0.18, 0.18, "triangle");
+      setTimeout(() => playTone(1318.5, 0.28, 0.2, "triangle"), 110);
+      setPreCountdownLeft(null);
+      lastWarnSecondRef.current = null;
+      setRunStartEpochMs(Date.now());
+      setRaceStatus("running");
+      return;
+    }
+
+    // Play countdown beep (higher pitch in final 3 seconds)
+    playTone(preCountdownLeft <= 3 ? 820 : 540, 0.14, 0.16, "triangle");
+    const t = setTimeout(() => {
+      setPreCountdownLeft((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [preCountdownLeft, playTone]);
+
+  // Background Timer Audio Loop (Clock Tick OR Competitive Music) while running
+  useEffect(() => {
+    if (raceStatus !== "running" || audioMode === "off") return;
+
+    if (audioMode === "tick") {
+      const interval = setInterval(() => {
+        playTone(980, 0.035, 0.06, "triangle");
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+
+    // Upbeat, clean synth arpeggio pulse for competitive atmosphere
+    const melody = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0];
+    const interval = setInterval(() => {
+      const step = musicStepRef.current % melody.length;
+      const note = melody[step];
+      playTone(note, 0.16, 0.055, "triangle");
+      if (step % 2 === 0) {
+        playTone(130.81, 0.1, 0.05, "sine");
+      }
+      musicStepRef.current += 1;
+    }, 420);
+    return () => clearInterval(interval);
+  }, [raceStatus, audioMode, playTone]);
+
   // Controls
   const handleStartOrResume = () => {
+    if (preCountdownLeft !== null) return;
+    // Trigger pre-start countdown when starting fresh from idle
+    if (raceStatus === "idle" && preStartSeconds > 0) {
+      getAudioCtx();
+      setPreCountdownLeft(preStartSeconds);
+      return;
+    }
     lastWarnSecondRef.current = null;
     soundSynth.playFlashCue("ready");
     setRunStartEpochMs(Date.now());
     setRaceStatus("running");
+  };
+
+  const handleCancelPreCountdown = () => {
+    setPreCountdownLeft(null);
+    playFx("toggle");
+  };
+
+  // Quick Finish Button Without Name (stamps finish time immediately, name can be filled later)
+  const handleQuickAnonymousFinish = () => {
+    if (raceStatus === "idle") {
+      showToast("ابدأ المؤقت أولاً لتسجيل وقت انتهاء المتسابق.");
+      return;
+    }
+    const currentElapsed =
+      raceStatus === "running" && runStartEpochMs
+        ? accumulatedMs + Math.max(0, Date.now() - runStartEpochMs)
+        : accumulatedMs;
+    const stampedMs =
+      timerMode === "countdown"
+        ? Math.min(countdownLimitMs, Math.max(10, currentElapsed))
+        : Math.max(10, currentElapsed);
+
+    const finishedNum = finishedCount + 1;
+    const newId = `pt-anon-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const newParticipant: TimerParticipant = {
+      id: newId,
+      name: `المتسابق #${finishedNum} (بدون اسم)`,
+      isAnonymous: true,
+      status: "finished",
+      finishElapsedMs: stampedMs,
+      correctCount: 0,
+      wrongCount: 0,
+      graded: false,
+      finishedAtIso: new Date().toISOString(),
+    };
+
+    soundSynth.playSound("correct");
+    setParticipants((prev) => [...prev, newParticipant]);
+    showToast(
+      `⚡ تم تثبيت انتهاء المتسابق #${finishedNum} في ${formatDurationTimer(stampedMs, {
+        includeCentiseconds: true,
+      })} — يمكنك كتابة اسمه لاحقاً!`
+    );
+  };
+
+  const handleRenameStudent = (studentId: string, nextName: string) => {
+    setParticipants((prev) =>
+      prev.map((p) =>
+        p.id === studentId
+          ? {
+              ...p,
+              name: nextName,
+              isAnonymous: !nextName.trim() || nextName.includes("(بدون اسم)"),
+            }
+          : p
+      )
+    );
   };
 
   const handlePause = () => {
@@ -623,27 +788,92 @@ export default function CompetitionTimerPage() {
               </span>
             </div>
 
+            {/* Quick Audio Mode Strip inside Clock Card */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+              {(
+                [
+                  { id: "off", label: "صامت", icon: <VolumeX className="w-3.5 h-3.5" /> },
+                  { id: "tick", label: "صوت الوقت", icon: <Volume2 className="w-3.5 h-3.5" /> },
+                  { id: "music", label: "موسيقى حماسية", icon: <Music className="w-3.5 h-3.5" /> },
+                ] as { id: TimerAudioMode; label: string; icon: React.ReactNode }[]
+              ).map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => {
+                    getAudioCtx();
+                    setAudioMode(a.id);
+                  }}
+                  className={`px-3 py-1 rounded-full font-black inline-flex items-center gap-1 transition-all border ${
+                    audioMode === a.id
+                      ? "bg-amber-400 text-slate-950 border-amber-300"
+                      : "bg-white/10 text-slate-200 border-white/15 hover:bg-white/20"
+                  }`}
+                >
+                  {a.icon}
+                  <span>{a.label}</span>
+                </button>
+              ))}
+            </div>
+
             <div className="text-center py-2">
-              <div
-                dir="ltr"
-                className={`text-5xl sm:text-7xl font-mono font-black tracking-wider tabular-nums transition-colors ${
-                  isFinalTen
-                    ? "text-rose-400 animate-pulse"
-                    : raceStatus === "running"
-                    ? "text-emerald-300"
-                    : raceStatus === "ended"
-                    ? "text-amber-300"
-                    : "text-white"
-                }`}
-              >
-                {formatDurationTimer(mainClockMs, { includeCentiseconds: true })}
-              </div>
-              {timerMode === "countdown" && liveElapsedMs > 0 && (
-                <div className="mt-2 text-xs font-mono text-slate-300">
-                  الوقت المنقضي الفعلي: {formatDurationTimer(liveElapsedMs, { includeCentiseconds: true })}
+              {preCountdownLeft !== null ? (
+                <div className="space-y-2 py-2">
+                  <div className="text-xs sm:text-sm font-black text-amber-300 animate-pulse">
+                    🔔 استعد للانطلاق...
+                  </div>
+                  <div
+                    dir="ltr"
+                    className="text-7xl sm:text-8xl font-mono font-black text-amber-300 drop-shadow-lg animate-bounce"
+                  >
+                    {preCountdownLeft}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCancelPreCountdown}
+                    className="px-4 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
+                  >
+                    إلغاء العد التنازلي
+                  </button>
                 </div>
+              ) : (
+                <>
+                  <div
+                    dir="ltr"
+                    className={`text-5xl sm:text-7xl font-mono font-black tracking-wider tabular-nums transition-colors ${
+                      isFinalTen
+                        ? "text-rose-400 animate-pulse"
+                        : raceStatus === "running"
+                        ? "text-emerald-300"
+                        : raceStatus === "ended"
+                        ? "text-amber-300"
+                        : "text-white"
+                    }`}
+                  >
+                    {formatDurationTimer(mainClockMs, { includeCentiseconds: true })}
+                  </div>
+                  {timerMode === "countdown" && liveElapsedMs > 0 && (
+                    <div className="mt-2 text-xs font-mono text-slate-300">
+                      الوقت المنقضي الفعلي: {formatDurationTimer(liveElapsedMs, { includeCentiseconds: true })}
+                    </div>
+                  )}
+                </>
               )}
             </div>
+
+            {/* Quick Anonymous Finish Stamp Button Right Next to the Timer! */}
+            {(raceStatus === "running" || raceStatus === "paused") && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleQuickAnonymousFinish}
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-black text-sm shadow-xl inline-flex items-center justify-center gap-2 transition-transform active:scale-95 border-2 border-white/40"
+                >
+                  <Zap className="w-5 h-5 fill-current" />
+                  <span>انتهاء متسابق بدون اسم الآن (#{finishedCount + 1})</span>
+                </button>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {raceStatus !== "running" ? (
@@ -742,6 +972,30 @@ export default function CompetitionTimerPage() {
                 >
                   مؤقت مفتوح (تصاعدي)
                 </button>
+              </div>
+
+              {/* Pre-Start Countdown Selector (0 / 3 / 5 / 10 seconds with warning beeps) */}
+              <div className="space-y-1.5 pt-2">
+                <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
+                  عد تنازلي تنبيهي قبل البدء (مع صوت)
+                </label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {([0, 3, 5, 10] as PreStartSeconds[]).map((sec) => (
+                    <button
+                      key={`pre-${sec}`}
+                      type="button"
+                      disabled={raceStatus === "running" || preCountdownLeft !== null}
+                      onClick={() => setPreStartSeconds(sec)}
+                      className={`py-1.5 px-1 rounded-xl text-[11px] font-black border transition-all disabled:opacity-60 ${
+                        preStartSeconds === sec
+                          ? "bg-amber-500 text-slate-950 border-amber-500"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                      }`}
+                    >
+                      {sec === 0 ? "بدون" : `${sec} ثوانٍ`}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {timerMode === "countdown" && (
@@ -933,9 +1187,41 @@ export default function CompetitionTimerPage() {
                           <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-[11px] font-mono font-black flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
-                          <span className="text-base font-black text-slate-900 dark:text-white truncate">
-                            {p.name}
-                          </span>
+                          {editingNameId === p.id || p.isAnonymous ? (
+                            <input
+                              type="text"
+                              value={p.isAnonymous && p.name.includes("(بدون اسم)") ? "" : p.name}
+                              placeholder={`اكتب اسم المتسابق #${idx + 1} هنا...`}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => handleRenameStudent(p.id, e.target.value)}
+                              onBlur={() => setEditingNameId(null)}
+                              className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border-2 border-amber-400 bg-white dark:bg-slate-900 text-xs sm:text-sm font-black text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            />
+                          ) : (
+                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                              <span className="text-base font-black text-slate-900 dark:text-white truncate">
+                                {p.name}
+                              </span>
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                title="تعديل الاسم"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingNameId(p.id);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.stopPropagation();
+                                    setEditingNameId(p.id);
+                                  }
+                                }}
+                                className="p-1 rounded-md text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors shrink-0"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="mt-2 flex flex-wrap items-center gap-2">

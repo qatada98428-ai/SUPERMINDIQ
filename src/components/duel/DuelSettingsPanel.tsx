@@ -14,11 +14,14 @@ import {
 import {
   DUEL_DIFFICULTY_LABELS,
   DUEL_OPERATION_LABELS,
+  DUEL_SOROBAN_LEVEL_LABELS,
+  DuelChoicesCount,
   DuelDifficulty,
   DuelOperationMode,
   DuelSettings,
   DuelSpeedMode,
 } from "@/lib/duel-engine";
+import type { ArithmeticLevel } from "@/lib/soroban-engine";
 
 interface DuelSettingsPanelProps {
   settings: DuelSettings;
@@ -139,6 +142,60 @@ export default function DuelSettingsPanel({
         </div>
       </div>
 
+      {/* Always-Visible Answer Mode Toggle (Write vs Multiple Choice) */}
+      <div className="p-3 rounded-2xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/80 dark:border-brand-800/60 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-black text-brand-900 dark:text-brand-200">
+            طريقة الإجابة في المبارزة:
+          </span>
+          {settings.answerMode === "choices" && (
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 ml-1">
+                عدد الاختيارات:
+              </span>
+              {([2, 3, 4, 5] as DuelChoicesCount[]).map((cnt) => (
+                <button
+                  key={`top-ch-${cnt}`}
+                  type="button"
+                  onClick={() => patch({ choicesCount: cnt })}
+                  className={`w-7 h-7 rounded-lg text-xs font-mono font-black border ${
+                    settings.choicesCount === cnt
+                      ? "bg-brand-600 text-white border-brand-600"
+                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  {cnt}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => patch({ answerMode: "typing" })}
+            className={`py-2.5 px-3 rounded-xl text-xs font-black border-2 transition-all ${
+              settings.answerMode === "typing"
+                ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400"
+            }`}
+          >
+            ⌨️ كتابة الجواب
+          </button>
+          <button
+            type="button"
+            onClick={() => patch({ answerMode: "choices" })}
+            className={`py-2.5 px-3 rounded-xl text-xs font-black border-2 transition-all ${
+              settings.answerMode === "choices"
+                ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400"
+            }`}
+          >
+            🔘 اختيارات متعددة
+          </button>
+        </div>
+      </div>
+
       {/* Section Tabs */}
       <div className="grid grid-cols-3 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-2xl gap-1">
         <button
@@ -182,6 +239,98 @@ export default function DuelSettingsPanel({
       {/* TAB 1: Numbers & Operations */}
       {activeTab === "numbers" && (
         <div className="space-y-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/70">
+          {/* Rule System: Soroban Flash Anzan Rules vs Custom/Mixed */}
+          <div className="space-y-2">
+            <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
+              نظام قواعد الأعداد (مثل فلاش أنزان)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => patch({ ruleSystem: "soroban", useCustomRange: false })}
+                className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
+                  settings.ruleSystem === "soroban"
+                    ? "bg-brand-600 text-white border-brand-600"
+                    : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                🧮 قواعد السوروبان (فلاش أنزان)
+              </button>
+              <button
+                type="button"
+                onClick={() => patch({ ruleSystem: "custom" })}
+                className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
+                  settings.ruleSystem === "custom"
+                    ? "bg-brand-600 text-white border-brand-600"
+                    : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                ⚙️ مخصص / عمليات مختلطة
+              </button>
+            </div>
+          </div>
+
+          {settings.ruleSystem === "soroban" && (
+            <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+              <label className="text-xs font-black text-indigo-900 dark:text-indigo-200 block">
+                اختر القاعدة التدريبية (بسيط / مركب 5 / مركب 10 / عام):
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {(["simple", "complex_5", "complex_10", "mixed", "general"] as ArithmeticLevel[]).map(
+                  (lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => patch({ sorobanLevel: lvl, targetRules: [] })}
+                      className={`py-2 px-2 rounded-xl text-[11px] font-black border transition-all ${
+                        settings.sorobanLevel === lvl
+                          ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-indigo-200/80 dark:border-slate-700"
+                      }`}
+                    >
+                      {DUEL_SOROBAN_LEVEL_LABELS[lvl].split(" (")[0]}
+                    </button>
+                  )
+                )}
+              </div>
+
+              {(settings.sorobanLevel === "complex_5" || settings.sorobanLevel === "complex_10") && (
+                <div className="space-y-1.5 pt-1">
+                  <span className="text-[11px] font-bold text-indigo-800 dark:text-indigo-300 block">
+                    تحديد قاعدة معيّنة (أو اتركها فارغة لتشمل جميع قواعد المستوى):
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(settings.sorobanLevel === "complex_5"
+                      ? [1, 2, 3, 4]
+                      : [1, 2, 3, 4, 5, 6, 7, 8, 9]
+                    ).map((r) => {
+                      const active = settings.targetRules.includes(r);
+                      return (
+                        <button
+                          key={`rule-${r}`}
+                          type="button"
+                          onClick={() => {
+                            const next = active
+                              ? settings.targetRules.filter((x) => x !== r)
+                              : [...settings.targetRules, r];
+                            patch({ targetRules: next });
+                          }}
+                          className={`w-8 h-8 rounded-lg text-xs font-mono font-black border transition-all ${
+                            active
+                              ? "bg-indigo-600 text-white border-indigo-600"
+                              : "bg-white dark:bg-slate-900 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-slate-700"
+                          }`}
+                        >
+                          ±{r}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Digits Count */}
           <div className="space-y-2">
             <label className="text-xs font-black text-slate-700 dark:text-slate-200 block">
@@ -458,12 +607,27 @@ export default function DuelSettingsPanel({
             </div>
           )}
 
-          {/* Flash Visible vs Hidden Gap Info */}
-          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-brand-600 shrink-0" />
-            <span>
-              يظهر كل رقم لمدة <strong>{Math.round(settings.flashVisibleRatio * 100)}%</strong> من الزمن ثم يختفي بفاصل بصري واضح قبل الرقم التالي لمنع التداخل.
-            </span>
+          {/* Flash Visible Duration Ratio Control */}
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
+              <span className="flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-brand-600 shrink-0" />
+                <span>مدة ظهور الرقم قبل الإخفاء</span>
+              </span>
+              <span className="font-mono font-black text-brand-600">
+                {Math.round(settings.flashVisibleRatio * 100)}% (
+                {(settings.baseSpeedSeconds * settings.flashVisibleRatio).toFixed(2)}s)
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0.55}
+              max={0.9}
+              step={0.05}
+              value={settings.flashVisibleRatio}
+              onChange={(e) => patch({ flashVisibleRatio: Number(e.target.value) })}
+              className="w-full accent-brand-600"
+            />
           </div>
         </div>
       )}

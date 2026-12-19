@@ -15,9 +15,6 @@ import {
   ArrowRight,
   Clock,
   Send,
-  Flame,
-  Wifi,
-  WifiOff,
   Loader2,
   Trophy,
   KeyRound,
@@ -26,6 +23,10 @@ import {
   XCircle,
   Delete,
   MessageCircle,
+  Bot,
+  Monitor,
+  Globe,
+  WifiOff,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useApp } from "@/context/AppContext";
@@ -40,8 +41,27 @@ import {
   DuelSettings,
   getProblemFlashDurationMs,
 } from "@/lib/duel-engine";
+import {
+  CharacterAnimState,
+  DUEL_AI_PROFILES,
+  DuelAiDifficulty,
+  getDuelCharacterById,
+} from "@/lib/duel-characters";
 import DuelSettingsPanel from "@/components/duel/DuelSettingsPanel";
 import DuelResultsView from "@/components/duel/DuelResultsView";
+import SameScreenDuelArena from "@/components/duel/SameScreenDuelArena";
+import AiDuelArena from "@/components/duel/AiDuelArena";
+import CharacterSelector from "@/components/duel/CharacterSelector";
+import DuelBattleStage, { BattleAttackEffect } from "@/components/duel/DuelBattleStage";
+
+const ARABIC_OPTION_LETTERS = ["أ", "ب", "ج", "د", "هـ"];
+
+function normalizeDuelNumberInput(raw: string): string {
+  const converted = raw
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  return converted.replace(/[^0-9-]/g, "");
+}
 
 interface OnlineDuelPlayer {
   userId: string;
@@ -67,6 +87,18 @@ export default function SuperMindDuelPage() {
   const { playFx } = useApp();
 
   // Lobby & Match State
+  const [duelMode, setDuelMode] = useState<"vs_ai" | "same_screen" | "online">("vs_ai");
+  const [aiDuelActive, setAiDuelActive] = useState(false);
+  const [sameScreenActive, setSameScreenActive] = useState(false);
+  const [player1CharId, setPlayer1CharId] = useState("raed");
+  const [player2CharId, setPlayer2CharId] = useState("sara");
+  const [aiCharId, setAiCharId] = useState("karem");
+  const [aiDifficulty, setAiDifficulty] = useState<DuelAiDifficulty>("medium");
+  const [localP1Name, setLocalP1Name] = useState("");
+  const [localP2Name, setLocalP2Name] = useState("المنافس البطل");
+  const [pendingInviteTarget, setPendingInviteTarget] = useState<string | null>(null);
+  const [onlineSoundEnabled, setOnlineSoundEnabled] = useState(true);
+  const [onlineAttackFx, setOnlineAttackFx] = useState<BattleAttackEffect | null>(null);
   const [settings, setSettings] = useState<DuelSettings>(DEFAULT_DUEL_SETTINGS);
   const [activeMatch, setActiveMatch] = useState<DuelMatchPublicState | null>(null);
   const [openMatches, setOpenMatches] = useState<DuelMatchPublicState[]>([]);
@@ -115,11 +147,17 @@ export default function SuperMindDuelPage() {
     return data?.session?.access_token || null;
   }, []);
 
+  const clockInitializedRef = useRef<boolean>(false);
   const syncClockOffset = useCallback((serverNow?: string) => {
     if (!serverNow) return;
     const srv = new Date(serverNow).getTime();
-    if (Number.isFinite(srv)) {
-      setClockOffsetMs(srv - Date.now());
+    if (!Number.isFinite(srv)) return;
+    const nextOffset = srv - Date.now();
+    if (!clockInitializedRef.current) {
+      clockInitializedRef.current = true;
+      setClockOffsetMs(nextOffset);
+    } else {
+      setClockOffsetMs((prev) => (Math.abs(nextOffset - prev) > 1500 ? nextOffset : prev));
     }
   }, []);
 
@@ -232,6 +270,13 @@ export default function SuperMindDuelPage() {
         if (inv && inv.targetUserId === user.id && inv.fromUserId !== user.id) {
           setIncomingInvite(inv);
           playFx("click");
+        }
+      })
+      .on("broadcast", { event: "duel_invite_declined" }, ({ payload }) => {
+        const dec = payload as { targetUserId?: string; fromName?: string };
+        if (dec && dec.targetUserId === user.id) {
+          setPendingInviteTarget(null);
+          setErrorBanner(`اعتذر ${dec.fromName || "اللاعب"} عن قبول الدعوة حالياً.`);
         }
       })
       .subscribe(async (status) => {
@@ -378,7 +423,11 @@ export default function SuperMindDuelPage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          settings,
+          settings: {
+            ...settings,
+            hostCharacterId: player1CharId,
+            guestCharacterId: player2CharId,
+          },
           hostName: myName,
           hostAvatar: myAvatar,
           hostLevel: myLevel,
@@ -392,6 +441,7 @@ export default function SuperMindDuelPage() {
       setActiveMatch(data.match);
 
       if (inviteTarget && lobbyChannelRef.current) {
+        setPendingInviteTarget(inviteTarget.name);
         await lobbyChannelRef.current.send({
           type: "broadcast",
           event: "duel_invite",
@@ -434,6 +484,7 @@ export default function SuperMindDuelPage() {
           playerName: myName,
           playerAvatar: myAvatar,
           playerLevel: myLevel,
+          playerCharacterId: player1CharId,
         }),
       });
       const data = await resp.json();
@@ -487,9 +538,13 @@ export default function SuperMindDuelPage() {
     async (submittedVal: number | null, elapsedAnswerMs: number) => {
       if (!activeMatch || !user?.id || submittingAnswer) return;
       setSubmittingAnswer(true);
+      setErrorBanner(null);
       try {
         const token = await getToken();
-        if (!token) return;
+        if (!token) {
+          setErrorBanner("انتهت جلسة الدخول — يرجى إعادة تسجيل الدخول.");
+          return;
+        }
         const resp = await fetch("/api/duel/action", {
           method: "POST",
           headers: {
@@ -505,8 +560,18 @@ export default function SuperMindDuelPage() {
             responseTimeMs: Math.round(elapsedAnswerMs),
           }),
         });
-        const data = await resp.json();
-        if (resp.ok && data.match) {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          // If server already advanced, refresh match immediately; otherwise show error so player can retry!
+          if (data.match) {
+            syncClockOffset(data.match.serverNow);
+            setActiveMatch(data.match);
+          } else {
+            setErrorBanner(data.error || "تعذر إرسال الإجابة، حاول مرة أخرى.");
+          }
+          return;
+        }
+        if (data.match) {
           syncClockOffset(data.match.serverNow);
           setActiveMatch(data.match);
           if (data.graded) {
@@ -516,16 +581,65 @@ export default function SuperMindDuelPage() {
               points: Number(data.graded.totalPoints || 0),
               speedBonus: Number(data.graded.speedBonus || 0),
             });
-            playFx(data.graded.isCorrect ? "correct" : "wrong");
+            if (data.graded.isCorrect) {
+              const myPrior = (data.match as DuelMatchPublicState).answers.filter(
+                (a) => a.userId === user.id
+              );
+              let streak = 0;
+              for (let i = myPrior.length - 1; i >= 0; i--) {
+                if (myPrior[i].isCorrect) streak++;
+                else break;
+              }
+              const isSuper = streak > 0 && streak % 3 === 0;
+              const myChar = getDuelCharacterById(
+                activeMatch.host.id === user.id
+                  ? activeMatch.settings.hostCharacterId
+                  : activeMatch.settings.guestCharacterId
+              );
+              setOnlineAttackFx({
+                id: Date.now(),
+                from: 1,
+                type: isSuper ? "super" : "normal",
+                superLabel: isSuper ? myChar.superAttackNameAr : undefined,
+              });
+              setTimeout(() => setOnlineAttackFx(null), 950);
+              if (onlineSoundEnabled) playFx(isSuper ? "fanfare" : "correct");
+            } else if (onlineSoundEnabled) {
+              playFx("wrong");
+            }
           }
           broadcastRoomSync();
         }
+      } catch {
+        setErrorBanner("حدث خطأ في الاتصال أثناء إرسال الإجابة، حاول مجدداً.");
       } finally {
         setSubmittingAnswer(false);
       }
     },
-    [activeMatch, user?.id, submittingAnswer, getToken, syncClockOffset, playFx, broadcastRoomSync]
+    [activeMatch, user?.id, submittingAnswer, getToken, syncClockOffset, playFx, broadcastRoomSync, onlineSoundEnabled]
   );
+
+  const handleForceTimeoutAdvance = useCallback(async () => {
+    if (!activeMatch) return;
+    const token = await getToken();
+    if (!token) return;
+    try {
+      const resp = await fetch("/api/duel/action", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: "timeout_advance", matchId: activeMatch.id }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data.match) {
+        syncClockOffset(data.match.serverNow);
+        setActiveMatch(data.match);
+        broadcastRoomSync();
+      }
+    } catch {}
+  }, [activeMatch, getToken, syncClockOffset, broadcastRoomSync]);
 
   const handleLeaveMatch = async () => {
     if (!activeMatch) return;
@@ -701,7 +815,7 @@ export default function SuperMindDuelPage() {
     handleSubmitAnswer,
   ]);
 
-  // Auto-resolve if opponent disconnected / exceeded timeout + 1.5s grace period
+  // Auto-resolve if opponent disconnected / exceeded timeout + 1.5s grace period (retries every 2.5s so match never sticks!)
   useEffect(() => {
     if (!activeMatch || !currentProblem || !activeMatch.roundStartedAt) return;
     if (!myCurrentAnswer || opponentCurrentAnswer) return;
@@ -711,26 +825,13 @@ export default function SuperMindDuelPage() {
     const flashMs = getProblemFlashDurationMs(currentProblem, activeMatch.settings.prepSeconds);
     const deadlineMs = startMs + flashMs + activeMatch.settings.answerTimeoutSeconds * 1000 + 1500;
 
-    if (nowTick + clockOffsetMs >= deadlineMs && !autoTimeoutAdvanceRef.current.has(currentProblemKey)) {
-      autoTimeoutAdvanceRef.current.add(currentProblemKey);
-      void (async () => {
-        const token = await getToken();
-        if (!token) return;
-        const resp = await fetch("/api/duel/action", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ action: "timeout_advance", matchId: activeMatch.id }),
-        });
-        const data = await resp.json();
-        if (resp.ok && data.match) {
-          syncClockOffset(data.match.serverNow);
-          setActiveMatch(data.match);
-          broadcastRoomSync();
-        }
-      })();
+    if (nowTick + clockOffsetMs >= deadlineMs) {
+      const bucket = Math.floor((nowTick + clockOffsetMs - deadlineMs) / 2500);
+      const retryKey = `${currentProblemKey}:${bucket}`;
+      if (!autoTimeoutAdvanceRef.current.has(retryKey)) {
+        autoTimeoutAdvanceRef.current.add(retryKey);
+        void handleForceTimeoutAdvance();
+      }
     }
   }, [
     activeMatch,
@@ -740,9 +841,7 @@ export default function SuperMindDuelPage() {
     nowTick,
     clockOffsetMs,
     currentProblemKey,
-    getToken,
-    syncClockOffset,
-    broadcastRoomSync,
+    handleForceTimeoutAdvance,
   ]);
 
   const handleCopyCode = () => {
@@ -751,6 +850,49 @@ export default function SuperMindDuelPage() {
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
+
+  // ── VIEW 0A: PLAY VS AI ARENA ───────────────────────────────────────────
+  if (aiDuelActive) {
+    return (
+      <AiDuelArena
+        settings={settings}
+        player={{
+          id: user?.id || "local-p1",
+          name: myName,
+          avatarUrl: myAvatar,
+          level: myLevel,
+        }}
+        playerCharacterId={player1CharId}
+        aiCharacterId={aiCharId}
+        aiDifficulty={aiDifficulty}
+        onExit={() => setAiDuelActive(false)}
+      />
+    );
+  }
+
+  // ── VIEW 0B: SAME-SCREEN 2-PLAYER LIVE ARENA ────────────────────────────
+  if (sameScreenActive) {
+    return (
+      <SameScreenDuelArena
+        settings={settings}
+        player1={{
+          id: user?.id || "local-p1",
+          name: localP1Name.trim() || myName,
+          avatarUrl: myAvatar,
+          level: myLevel,
+        }}
+        player2={{
+          id: "local-p2",
+          name: localP2Name.trim() || "المنافس البطل",
+          avatarUrl: null,
+          level: "متحدّي مباشر",
+        }}
+        player1CharacterId={player1CharId}
+        player2CharacterId={player2CharId}
+        onExit={() => setSameScreenActive(false)}
+      />
+    );
+  }
 
   // ── VIEW 1: COMPLETED RESULTS ───────────────────────────────────────────
   if (activeMatch && activeMatch.status === "completed" && user?.id) {
@@ -1002,8 +1144,56 @@ export default function SuperMindDuelPage() {
     const myPlayer = isHost ? activeMatch.host : activeMatch.guest!;
     const oppPlayer = isHost ? activeMatch.guest! : activeMatch.host;
 
-    const totalScoreSum = Math.max(1, myPlayer.score + oppPlayer.score);
-    const myScorePct = Math.round((myPlayer.score / totalScoreSum) * 100);
+    const myChar = getDuelCharacterById(
+      isHost ? activeMatch.settings.hostCharacterId : activeMatch.settings.guestCharacterId
+    );
+    const oppChar = getDuelCharacterById(
+      isHost ? activeMatch.settings.guestCharacterId : activeMatch.settings.hostCharacterId
+    );
+
+    const totalStdProbs = Math.max(
+      1,
+      activeMatch.settings.roundsCount * activeMatch.settings.problemsPerRound
+    );
+    const dmgStep = Math.max(12, Math.round(75 / totalStdProbs));
+    const myCorrectCount = activeMatch.answers.filter(
+      (a) => a.userId === myPlayer.id && a.isCorrect
+    ).length;
+    const oppCorrectCount = activeMatch.answers.filter(
+      (a) => a.userId === oppPlayer.id && a.isCorrect
+    ).length;
+    const myHp = Math.max(5, 100 - oppCorrectCount * dmgStep);
+    const oppHp = Math.max(5, 100 - myCorrectCount * dmgStep);
+
+    const getStreak = (uid: string) => {
+      const list = activeMatch.answers.filter((a) => a.userId === uid);
+      let s = 0;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].isCorrect) s++;
+        else break;
+      }
+      return s;
+    };
+    const myCombo = getStreak(myPlayer.id);
+    const oppCombo = getStreak(oppPlayer.id);
+
+    const myAnimState: CharacterAnimState = onlineAttackFx
+      ? onlineAttackFx.type === "super"
+        ? "super_attack"
+        : "normal_attack"
+      : timeline?.phase === "flashing"
+      ? "thinking"
+      : timeline?.phase === "prep"
+      ? "ready"
+      : "idle";
+
+    const oppAnimState: CharacterAnimState = onlineAttackFx
+      ? "hit_reaction"
+      : timeline?.phase === "flashing"
+      ? "thinking"
+      : timeline?.phase === "prep"
+      ? "ready"
+      : "idle";
 
     const handleFormSubmit = (e: React.FormEvent) => {
       e.preventDefault();
@@ -1024,309 +1214,258 @@ export default function SuperMindDuelPage() {
       setAnswerInput((prev) => (prev.length < 12 ? `${prev}${ch}` : prev));
     };
 
-    return (
-      <div dir="rtl" className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5">
-        {/* Top Live VS Scoreboard */}
-        <div className="rounded-3xl bg-slate-950 text-white p-4 sm:p-5 shadow-2xl border border-indigo-500/30 space-y-4">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              {activeMatch.isTiebreaker ? (
-                <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black flex items-center gap-1 animate-pulse">
-                  <Flame className="w-3.5 h-3.5" />
-                  <span>جولة فاصلة حاسمة 🔥</span>
-                </span>
-              ) : (
-                <span className="px-3 py-1 rounded-full bg-brand-600 text-white font-black">
-                  الجولة {activeMatch.currentRound} / {activeMatch.settings.roundsCount} • المسألة{" "}
-                  {activeMatch.currentProblem} / {activeMatch.settings.problemsPerRound}
-                </span>
-              )}
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-amber-300 font-bold">
-                <Zap className="w-3 h-3" />
-                {currentProblem.speedSeconds}s / رقم
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLeaveMatch}
-              className="text-slate-400 hover:text-rose-400 font-bold flex items-center gap-1 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>انسحاب</span>
-            </button>
-          </div>
-
-          {/* Players VS Row */}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            {/* Me */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-brand-600 border-2 border-brand-400 overflow-hidden flex items-center justify-center font-black text-lg shrink-0">
-                {myPlayer.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={myPlayer.avatarUrl} alt={myPlayer.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span>{myPlayer.name.charAt(0)}</span>
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="font-black text-xs sm:text-sm truncate">{myPlayer.name} (أنت)</div>
-                <div className="text-[10px] text-indigo-300 truncate">{myPlayer.level}</div>
-                <div className="text-lg sm:text-2xl font-black text-amber-300 font-mono leading-tight">
-                  {myPlayer.score}
-                </div>
-              </div>
-            </div>
-
-            <div className="text-center">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-400 to-rose-600 font-black text-sm sm:text-base flex items-center justify-center shadow-lg">
-                VS
-              </div>
-              {activeMatch.settings.winCondition === "rounds" && (
-                <div className="text-[10px] font-mono font-bold text-slate-300 mt-1">
-                  {myPlayer.roundsWon} - {oppPlayer.roundsWon}
-                </div>
-              )}
-            </div>
-
-            {/* Opponent */}
-            <div className="flex items-center justify-end gap-2.5 sm:gap-3 text-left">
-              <div className="min-w-0">
-                <div className="font-black text-xs sm:text-sm truncate flex items-center justify-end gap-1">
-                  <Wifi className="w-3 h-3 text-emerald-400 shrink-0" />
-                  <span className="truncate">{oppPlayer.name}</span>
-                </div>
-                <div className="text-[10px] text-indigo-300 truncate">{oppPlayer.level}</div>
-                <div className="text-lg sm:text-2xl font-black text-cyan-300 font-mono leading-tight">
-                  {oppPlayer.score}
-                </div>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-cyan-600 border-2 border-cyan-400 overflow-hidden flex items-center justify-center font-black text-lg shrink-0">
-                {oppPlayer.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={oppPlayer.avatarUrl} alt={oppPlayer.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span>{oppPlayer.name.charAt(0)}</span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Live Tug-of-War Points Bar */}
-          <div className="h-2.5 rounded-full bg-cyan-500/40 overflow-hidden flex">
+    const onlineCenterContent =
+      !timeline || timeline.phase === "syncing" ? (
+        <div className="text-center space-y-2">
+          {lastGradedFeedback && (
             <div
-              className="h-full bg-gradient-to-r from-amber-400 to-brand-500 transition-all duration-500"
-              style={{ width: `${myPlayer.score === 0 && oppPlayer.score === 0 ? 50 : myScorePct}%` }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black ${
+                lastGradedFeedback.isCorrect
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-rose-100 text-rose-700"
+              }`}
+            >
+              {lastGradedFeedback.isCorrect
+                ? `صحيح! +${lastGradedFeedback.points} نقطة`
+                : "إجابة خاطئة"}
+            </div>
+          )}
+          <Loader2 className="w-8 h-8 mx-auto animate-spin text-brand-600" />
+          <div className="text-sm font-black text-slate-700 dark:text-slate-200">
+            جاري مزامنة المسألة التالية...
+          </div>
+        </div>
+      ) : timeline.phase === "prep" ? (
+        <motion.div
+          key={`prep-${timeline.countdown}`}
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="text-center space-y-1"
+        >
+          <div className="text-xs font-black text-brand-600">استعد للتركيز!</div>
+          <div className="text-7xl sm:text-8xl font-black font-mono text-slate-900 dark:text-white">
+            {timeline.countdown}
+          </div>
+        </motion.div>
+      ) : timeline.phase === "flashing" ? (
+        <div className="w-full flex flex-col items-center justify-center space-y-3">
+          <div className="text-[11px] font-black text-slate-400">
+            الرقم {timeline.termIndex + 1} من {timeline.totalTerms}
+          </div>
+          <div className="h-28 sm:h-36 flex items-center justify-center">
+            <AnimatePresence mode="wait">
+              {timeline.isVisible ? (
+                <motion.div
+                  key={`term-${timeline.termIndex}`}
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.08 }}
+                  dir="ltr"
+                  className={`text-6xl sm:text-8xl font-black font-mono tracking-tight ${
+                    timeline.term.operator === "-"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : timeline.term.operator === "×"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-slate-950 dark:text-white"
+                  }`}
+                >
+                  {timeline.term.display}
+                </motion.div>
+              ) : (
+                <div key="blank-gap" className="w-14 h-2 rounded-full bg-slate-200 dark:bg-slate-700" />
+              )}
+            </AnimatePresence>
+          </div>
+          <div className="w-full max-w-xs h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div
+              className="h-full bg-brand-600 transition-all duration-150"
+              style={{
+                width: `${Math.round(((timeline.termIndex + 1) / timeline.totalTerms) * 100)}%`,
+              }}
             />
           </div>
         </div>
+      ) : (
+        <div className="w-full space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-black">
+            <span className="text-brand-600 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-amber-500" />
+              <span>الوقت المتبقي</span>
+            </span>
+            <span
+              className={`font-mono text-sm ${
+                timeline.answerRemainingMs <= 4000 ? "text-rose-600 animate-pulse" : "text-brand-600"
+              }`}
+            >
+              {(timeline.answerRemainingMs / 1000).toFixed(1)}s
+            </span>
+          </div>
+          <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div
+              className={`h-full transition-all duration-100 ${
+                timeline.answerRemainingMs <= 4000 ? "bg-rose-500" : "bg-emerald-500"
+              }`}
+              style={{
+                width: `${Math.round(
+                  (timeline.answerRemainingMs / (timeline.answerTimeoutMs || 15000)) * 100
+                )}%`,
+              }}
+            />
+          </div>
 
-        {/* Center Stage: Flash Display / Countdown / Answer Input */}
-        <div className="min-h-[340px] sm:min-h-[380px] rounded-[2rem] bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-10 flex flex-col items-center justify-center relative overflow-hidden">
-          {!timeline || timeline.phase === "syncing" ? (
-            <div className="text-center space-y-4">
-              {lastGradedFeedback && (
-                <div
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-black ${
-                    lastGradedFeedback.isCorrect
-                      ? "bg-emerald-100 text-emerald-700"
-                      : "bg-rose-100 text-rose-700"
-                  }`}
-                >
-                  {lastGradedFeedback.isCorrect ? (
-                    <>
-                      <CheckCircle2 className="w-5 h-5" />
-                      <span>إجابة صحيحة! +{lastGradedFeedback.points} نقطة</span>
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="w-5 h-5" />
-                      <span>إجابة غير صحيحة — استعد للمسألة التالية!</span>
-                    </>
-                  )}
+          {myCurrentAnswer ? (
+            <div className="text-center py-2 space-y-1.5">
+              <div className="flex items-center justify-center gap-1.5 font-black text-sm text-slate-900 dark:text-white">
+                {myCurrentAnswer.isCorrect ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                ) : (
+                  <XCircle className="w-5 h-5 text-rose-500" />
+                )}
+                <span>
+                  {myCurrentAnswer.isCorrect
+                    ? `أحسنت! +${myCurrentAnswer.totalPoints} نقطة`
+                    : myCurrentAnswer.submittedAnswer === null
+                    ? "انتهى وقت الإجابة!"
+                    : "إجابة غير صحيحة"}
+                </span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                <div className="flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-500" />
+                  <span>بانتظار {oppPlayer.name}...</span>
                 </div>
-              )}
-              <Loader2 className="w-10 h-10 mx-auto animate-spin text-brand-600" />
-              <div className="text-lg font-black text-slate-800 dark:text-white">
-                جاري مزامنة المسألة التالية...
+                {timeline.answerRemainingMs <= 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleForceTimeoutAdvance()}
+                    className="px-3.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs"
+                  >
+                    متابعة الآن (انتهى وقت الخصم) ⏭️
+                  </button>
+                )}
               </div>
             </div>
-          ) : timeline.phase === "prep" ? (
-            <motion.div
-              key={`prep-${timeline.countdown}`}
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="text-center space-y-3"
-            >
-              <div className="text-sm font-black text-brand-600 dark:text-brand-400">
-                استعد... ستبدأ الأرقام الآن!
-              </div>
-              <div className="text-8xl sm:text-9xl font-black text-slate-900 dark:text-white font-mono">
-                {timeline.countdown}
-              </div>
-            </motion.div>
-          ) : timeline.phase === "flashing" ? (
-            <div className="w-full flex flex-col items-center justify-center space-y-6">
-              <div className="text-xs font-black text-slate-400">
-                الرقم {timeline.termIndex + 1} من {timeline.totalTerms}
-              </div>
-              <div className="h-44 sm:h-52 flex items-center justify-center">
-                <AnimatePresence mode="wait">
-                  {timeline.isVisible ? (
-                    <motion.div
-                      key={`term-${timeline.termIndex}`}
-                      initial={{ scale: 0.85, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.08 }}
-                      dir="ltr"
-                      className={`text-7xl sm:text-9xl font-black font-mono tracking-tight ${
-                        timeline.term.operator === "-"
-                          ? "text-rose-600 dark:text-rose-400"
-                          : timeline.term.operator === "×"
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-slate-950 dark:text-white"
-                      }`}
-                    >
-                      {timeline.term.display}
-                    </motion.div>
-                  ) : (
-                    <div key="blank-gap" className="w-16 h-2 rounded-full bg-slate-200 dark:bg-slate-800" />
-                  )}
-                </AnimatePresence>
-              </div>
-              {/* Sequence Progress Bar */}
-              <div className="w-full max-w-md h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                <div
-                  className="h-full bg-brand-600 transition-all duration-150"
-                  style={{
-                    width: `${Math.round(((timeline.termIndex + 1) / timeline.totalTerms) * 100)}%`,
-                  }}
-                />
+          ) : activeMatch.settings.answerMode === "choices" && currentProblem.choices?.length > 0 ? (
+            <div className="space-y-2 pt-1">
+              {errorBanner && (
+                <div className="p-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold text-center">
+                  {errorBanner}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                {currentProblem.choices.map((val, cIdx) => (
+                  <button
+                    key={`online-choice-${cIdx}`}
+                    type="button"
+                    disabled={submittingAnswer}
+                    onClick={() => void handleSubmitAnswer(val, timeline.answerElapsedMs)}
+                    className="py-3 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:bg-brand-50/60 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+                  >
+                    <span className="w-6 h-6 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-black flex items-center justify-center shrink-0">
+                      {ARABIC_OPTION_LETTERS[cIdx] || cIdx + 1}
+                    </span>
+                    <span dir="ltr" className="text-xl font-black font-mono text-slate-900 dark:text-white">
+                      {val}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           ) : (
-            /* ANSWERING PHASE */
-            <div className="w-full max-w-md space-y-5">
-              {/* Countdown Timer Bar */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-black">
-                  <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                    <Clock className="w-4 h-4 text-amber-500" />
-                    <span>الوقت المتبقي للإجابة</span>
-                  </span>
-                  <span
-                    className={`font-mono text-base ${
-                      timeline.answerRemainingMs <= 4000 ? "text-rose-600 animate-pulse" : "text-brand-600"
-                    }`}
-                  >
-                    {(timeline.answerRemainingMs / 1000).toFixed(1)}s
-                  </span>
+            <form onSubmit={handleFormSubmit} className="space-y-2 pt-1">
+              {errorBanner && (
+                <div className="p-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold text-center">
+                  {errorBanner}
                 </div>
-                <div className="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-100 ${
-                      timeline.answerRemainingMs <= 4000 ? "bg-rose-500" : "bg-emerald-500"
-                    }`}
-                    style={{
-                      width: `${Math.round(
-                        (timeline.answerRemainingMs / (timeline.answerTimeoutMs || 15000)) * 100
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              {myCurrentAnswer ? (
-                <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center space-y-3">
-                  <div
-                    className={`w-14 h-14 mx-auto rounded-2xl flex items-center justify-center ${
-                      myCurrentAnswer.isCorrect
-                        ? "bg-emerald-100 text-emerald-600"
-                        : "bg-rose-100 text-rose-600"
-                    }`}
-                  >
-                    {myCurrentAnswer.isCorrect ? (
-                      <CheckCircle2 className="w-8 h-8" />
-                    ) : (
-                      <XCircle className="w-8 h-8" />
-                    )}
-                  </div>
-                  <div className="font-black text-lg text-slate-900 dark:text-white">
-                    {myCurrentAnswer.isCorrect
-                      ? `أحسنت! +${myCurrentAnswer.totalPoints} نقطة`
-                      : myCurrentAnswer.submittedAnswer === null
-                      ? "انتهى وقت الإجابة!"
-                      : "إجابة غير صحيحة"}
-                  </div>
-                  {myCurrentAnswer.isCorrect && myCurrentAnswer.speedBonus > 0 && (
-                    <div className="text-xs font-bold text-amber-600">
-                      ⚡ مكافأة السرعة: +{myCurrentAnswer.speedBonus} نقطة
-                    </div>
-                  )}
-                  <div className="pt-2 flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
-                    <Loader2 className="w-4 h-4 animate-spin text-brand-500" />
-                    <span>بانتظار إنهاء {oppPlayer.name} للإجابة...</span>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleFormSubmit} className="space-y-4">
-                  <div className="text-center text-sm font-black text-slate-700 dark:text-slate-200">
-                    أدخل الناتج النهائي بأسرع وقت! ⚡
-                  </div>
-                  <input
-                    ref={answerInputRef}
-                    type="text"
-                    inputMode="numeric"
-                    dir="ltr"
-                    placeholder="؟"
-                    value={answerInput}
-                    onChange={(e) => {
-                      const v = e.target.value.replace(/[^0-9-]/g, "");
-                      setAnswerInput(v);
-                    }}
-                    className="w-full py-4 px-4 rounded-2xl border-2 border-brand-400 bg-slate-50 dark:bg-slate-800 text-center text-4xl font-black font-mono text-slate-900 dark:text-white focus:ring-4 focus:ring-brand-500/20 focus:outline-none"
-                  />
-
-                  {/* Touch-Friendly Mobile Keypad */}
-                  <div className="grid grid-cols-3 gap-2" dir="ltr">
-                    {["1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0"].map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => appendDigit(k)}
-                        className="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-black text-lg font-mono text-slate-900 dark:text-white active:scale-95 transition-all"
-                      >
-                        {k}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setAnswerInput((prev) => prev.slice(0, -1))}
-                      aria-label="حذف"
-                      className="py-3 rounded-xl bg-rose-100 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center active:scale-95 transition-all"
-                    >
-                      <Delete className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={submittingAnswer || !answerInput.trim()}
-                    className="w-full py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-black text-base shadow-xl shadow-brand-500/25 flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
-                  >
-                    {submittingAnswer ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <Send className="w-5 h-5" />
-                    )}
-                    <span>إرسال الإجابة الآن</span>
-                  </button>
-                </form>
               )}
-            </div>
+              <div className="flex gap-2">
+                <input
+                  ref={answerInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  placeholder="أدخل الناتج"
+                  value={answerInput}
+                  onChange={(e) => {
+                    setAnswerInput(normalizeDuelNumberInput(e.target.value));
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-xl border-2 border-brand-400 bg-slate-50 dark:bg-slate-800 text-center text-2xl font-black font-mono text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500/30 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={submittingAnswer || !answerInput.trim()}
+                  className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-black text-sm shadow-md flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                >
+                  {submittingAnswer ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                  <span>هجوم</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-6 gap-1" dir="ltr">
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-"].map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => appendDigit(k)}
+                    className="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-sm font-mono text-slate-900 dark:text-white active:scale-95"
+                  >
+                    {k}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setAnswerInput((prev) => prev.slice(0, -1))}
+                  aria-label="حذف"
+                  className="py-1.5 rounded-lg bg-rose-100 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center active:scale-95"
+                >
+                  <Delete className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
           )}
         </div>
+      );
+
+    return (
+      <div dir="rtl" className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+        <DuelBattleStage
+          modeBadge="🌐 مبارزة أونلاين (ONLINE DUEL)"
+          roundBadge={`الجولة ${activeMatch.currentRound}/${activeMatch.settings.roundsCount} • س${activeMatch.currentProblem}`}
+          speedLabel={`${currentProblem.speedSeconds}s / رقم`}
+          isTiebreaker={activeMatch.isTiebreaker}
+          showRoundsCount={activeMatch.settings.winCondition === "rounds"}
+          fighter1={{
+            name: `${myPlayer.name} (أنت)`,
+            level: myPlayer.level,
+            avatarUrl: myPlayer.avatarUrl,
+            character: myChar,
+            hp: myHp,
+            score: myPlayer.score,
+            roundsWon: myPlayer.roundsWon,
+            combo: myCombo,
+            animState: myAnimState,
+          }}
+          fighter2={{
+            name: oppPlayer.name,
+            level: oppPlayer.level,
+            avatarUrl: oppPlayer.avatarUrl,
+            character: oppChar,
+            hp: oppHp,
+            score: oppPlayer.score,
+            roundsWon: oppPlayer.roundsWon,
+            combo: oppCombo,
+            animState: oppAnimState,
+          }}
+          attackEffect={onlineAttackFx}
+          soundEnabled={onlineSoundEnabled}
+          onToggleSound={() => setOnlineSoundEnabled((s) => !s)}
+          onExit={handleLeaveMatch}
+          centerContent={onlineCenterContent}
+        />
       </div>
     );
   }
@@ -1393,10 +1532,22 @@ export default function SuperMindDuelPage() {
             </button>
             <button
               type="button"
-              onClick={() => setIncomingInvite(null)}
-              className="px-3 py-2.5 rounded-xl bg-white/30 text-slate-950 text-xs font-black"
+              onClick={() => {
+                if (lobbyChannelRef.current && incomingInvite) {
+                  void lobbyChannelRef.current.send({
+                    type: "broadcast",
+                    event: "duel_invite_declined",
+                    payload: {
+                      targetUserId: incomingInvite.fromUserId,
+                      fromName: myName,
+                    },
+                  });
+                }
+                setIncomingInvite(null);
+              }}
+              className="px-3.5 py-2.5 rounded-xl bg-white/30 hover:bg-white/45 text-slate-950 text-xs font-black"
             >
-              تجاهل
+              رفض
             </button>
           </div>
         </motion.div>
@@ -1431,8 +1582,91 @@ export default function SuperMindDuelPage() {
         </div>
       )}
 
+      {/* THREE MAIN GAME MODE CARDS */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          {
+            id: "vs_ai" as const,
+            title: "اللعب ضد الجهاز",
+            en: "PLAY VS AI",
+            desc: "اختر شخصيتك وخصمك ومستوى ذكاء الجهاز (سهل، متوسط، صعب، محترف)",
+            icon: <Bot className="w-6 h-6" />,
+            gradient: "from-violet-600 to-indigo-700",
+          },
+          {
+            id: "same_screen" as const,
+            title: "اللعب مع صديق على نفس الشاشة",
+            en: "LOCAL DUEL",
+            desc: "شخصان على نفس الجهاز — اختر شخصية لكل لاعب وتنافسا بالوقت نفسه",
+            icon: <Monitor className="w-6 h-6" />,
+            gradient: "from-amber-500 to-orange-600",
+          },
+          {
+            id: "online" as const,
+            title: "اللعب عبر الإنترنت",
+            en: "ONLINE DUEL",
+            desc: "تحدَّ صديقك برمز خاص أو ادعُ أي لاعب متصل مباشرةً أونلاين",
+            icon: <Globe className="w-6 h-6" />,
+            gradient: "from-emerald-600 to-teal-700",
+          },
+        ].map((card) => {
+          const active = duelMode === card.id;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => {
+                playFx("toggle");
+                setDuelMode(card.id);
+              }}
+              className={`p-5 rounded-3xl border-2 text-right transition-all flex flex-col gap-2.5 ${
+                active
+                  ? "border-brand-600 bg-white dark:bg-slate-900 shadow-xl scale-[1.01] ring-4 ring-brand-500/15"
+                  : "border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 hover:border-brand-400"
+              }`}
+            >
+              <div className="flex items-center justify-between w-full">
+                <div
+                  className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${card.gradient} text-white flex items-center justify-center shadow-lg`}
+                >
+                  {card.icon}
+                </div>
+                <span className="text-[10px] font-mono font-black px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  {card.en}
+                </span>
+              </div>
+              <div>
+                <h2 className="font-black text-base text-slate-900 dark:text-white">
+                  {card.title}
+                </h2>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                  {card.desc}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Waiting for Invite Acceptance Status */}
+      {pendingInviteTarget && !activeMatch && (
+        <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-300 dark:border-indigo-800 flex items-center justify-between text-xs font-black text-indigo-800 dark:text-indigo-200">
+          <div className="flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>بانتظار قبول الدعوة من {pendingInviteTarget}...</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPendingInviteTarget(null)}
+            className="text-rose-600 hover:underline"
+          >
+            إلغاء
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left/Main Column: Create Duel Settings Studio (7 cols) */}
+        {/* Left/Main Column: Characters + Settings Studio + Launch (7 cols) */}
         <div className="lg:col-span-7 clay-card p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-2.5">
@@ -1441,30 +1675,146 @@ export default function SuperMindDuelPage() {
               </div>
               <div>
                 <h2 className="font-black text-lg text-slate-900 dark:text-white">
-                  إنشاء مبارزة جديدة
+                  {duelMode === "vs_ai"
+                    ? "إعداد مبارزة ضد الذكاء الاصطناعي 🤖"
+                    : duelMode === "same_screen"
+                    ? "إعداد مبارزة على نفس الشاشة 👥"
+                    : "إعداد مبارزة أونلاين 🌐"}
                 </h2>
                 <p className="text-xs font-bold text-slate-500">
-                  خصّص الأرقام والسرعة والجولات ثم ادعُ خصمك
+                  اختر الشخصيات واضبط قواعد Flash Anzan ثم انطلق للمواجهة!
                 </p>
               </div>
             </div>
           </div>
 
+          {/* Character Pickers & Mode-Specific Setup */}
+          <CharacterSelector
+            label={duelMode === "same_screen" ? "اختر شخصية اللاعب الأول (اليمين):" : "اختر شخصيتك في الساحة:"}
+            selectedId={player1CharId}
+            onSelect={setPlayer1CharId}
+            side="right"
+          />
+
+          {duelMode === "vs_ai" && (
+            <div className="space-y-4 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60">
+              <CharacterSelector
+                label="اختر شخصية خصم الذكاء الاصطناعي (اليسار):"
+                selectedId={aiCharId}
+                onSelect={setAiCharId}
+                side="left"
+              />
+              <div className="space-y-2">
+                <div className="text-xs font-black text-indigo-900 dark:text-indigo-200">
+                  مستوى ذكاء الخصم (AI):
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(["easy", "medium", "hard", "pro"] as DuelAiDifficulty[]).map((lvl) => {
+                    const prof = DUEL_AI_PROFILES[lvl];
+                    const active = aiDifficulty === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => setAiDifficulty(lvl)}
+                        className={`p-2.5 rounded-xl border-2 text-center transition-all ${
+                          active
+                            ? "border-indigo-600 bg-indigo-600 text-white shadow-md"
+                            : "border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                        }`}
+                      >
+                        <div className="font-black text-xs">{prof.labelAr}</div>
+                        <div className={`text-[9px] mt-0.5 ${active ? "text-indigo-100" : "text-slate-500"}`}>
+                          {prof.descAr.split(" • ")[0]}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {duelMode === "same_screen" && (
+            <div className="space-y-3 p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50">
+              <CharacterSelector
+                label="اختر شخصية اللاعب الثاني (اليسار):"
+                selectedId={player2CharId}
+                onSelect={setPlayer2CharId}
+                side="left"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div>
+                  <label className="text-[11px] font-black text-slate-700 dark:text-slate-300 block mb-1">
+                    اسم اللاعب الأول
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={myName}
+                    value={localP1Name}
+                    onChange={(e) => setLocalP1Name(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-black text-slate-700 dark:text-slate-300 block mb-1">
+                    اسم اللاعب الثاني
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="المنافس البطل"
+                    value={localP2Name}
+                    onChange={(e) => setLocalP2Name(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Preserved Full Flash Anzan Settings Panel */}
           <DuelSettingsPanel settings={settings} onChange={setSettings} />
 
-          <button
-            type="button"
-            onClick={() => handleCreateDuel()}
-            disabled={busyAction === "create"}
-            className="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-black text-base shadow-xl shadow-brand-500/25 flex items-center justify-center gap-2.5 transition-all disabled:opacity-60"
-          >
-            {busyAction === "create" ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
+          {/* Primary Launch Button for Selected Mode */}
+          {duelMode === "vs_ai" ? (
+            <button
+              type="button"
+              onClick={() => {
+                playFx("fanfare");
+                setAiDuelActive(true);
+              }}
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-black text-base shadow-xl flex items-center justify-center gap-2 transition-all"
+            >
+              <Bot className="w-5 h-5" />
+              <span>ابدأ المبارزة ضد الذكاء الاصطناعي الآن ⚔️</span>
+            </button>
+          ) : duelMode === "same_screen" ? (
+            <button
+              type="button"
+              onClick={() => {
+                playFx("fanfare");
+                setSameScreenActive(true);
+              }}
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-base shadow-xl flex items-center justify-center gap-2 transition-all"
+            >
               <Swords className="w-5 h-5" />
-            )}
-            <span>إنشاء غرفة المبارزة والحصول على الرمز ⚔️</span>
-          </button>
+              <span>ابدأ المبارزة المباشرة على نفس الشاشة الآن ⚔️</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleCreateDuel()}
+              disabled={busyAction === "create"}
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-base shadow-xl flex items-center justify-center gap-2.5 transition-all disabled:opacity-60"
+            >
+              {busyAction === "create" ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Swords className="w-5 h-5" />
+              )}
+              <span>إنشاء غرفة أونلاين وتوليد رمز المبارزة ⚔️</span>
+            </button>
+          )}
         </div>
 
         {/* Right Column: Join by Code + Online Players + Open Rooms (5 cols) */}
