@@ -46,6 +46,7 @@ import {
 } from "@/lib/soroban-engine";
 import { soundSynth } from "@/lib/audio-synthesizer";
 import { useAuth } from "@/context/AuthContext";
+import { getSupabaseClient } from "@/lib/supabase/client";
 import { getWhatsAppLink } from "@/lib/constants";
 import {
   PlatformAssignment,
@@ -193,6 +194,7 @@ export default function MentalMathCompetitionPage() {
     profile: authProfile,
     extendedProfile: authExtProfile,
     isSubscribed: authIsSubscribed,
+    isVerifiedTrainer: authIsVerifiedTrainer,
     role: authRole,
     isGuest,
     recordProgressAnswer,
@@ -229,8 +231,10 @@ export default function MentalMathCompetitionPage() {
   const isTrainerOrAdminUser =
     authRole === "trainer" ||
     authRole === "admin" ||
+    authIsVerifiedTrainer ||
     authProfile?.role === "trainer" ||
-    authProfile?.role === "admin";
+    authProfile?.role === "admin" ||
+    authExtProfile?.isVerifiedTrainer === true;
 
   useEffect(() => {
     if (!isTrainerOrAdminUser) return;
@@ -240,7 +244,7 @@ export default function MentalMathCompetitionPage() {
         ? all
         : all.filter((a) => a.creatorId === activeUserId || a.creatorId === "trainer-qatada");
     setTrainerTournamentsCount(mine.length);
-  }, [isTrainerOrAdminUser, authRole, authProfile?.role, activeUserId, tournamentsRefreshTick]);
+  }, [isTrainerOrAdminUser, authRole, authProfile?.role, authIsVerifiedTrainer, authExtProfile?.isVerifiedTrainer, activeUserId, tournamentsRefreshTick]);
 
   // ── Setup Configuration State ──────────────────────────────
   const [timeMode, setTimeMode] = useState<TimeMode>("countdown");
@@ -571,6 +575,8 @@ export default function MentalMathCompetitionPage() {
       });
     let subEval = evaluateSubscription(extProf.subscription);
     const isTrainerOrAdmin =
+      authIsVerifiedTrainer ||
+      extProf.isVerifiedTrainer === true ||
       extProf.role === "trainer" ||
       extProf.role === "admin" ||
       authProfile?.role === "trainer" ||
@@ -584,7 +590,7 @@ export default function MentalMathCompetitionPage() {
       isTrainerOrAdmin ||
       (activeAssignment !== null && isOfficialAccount);
 
-    // Final live cloud check before EVER gating a logged-in student
+    // Final live cloud check before EVER gating a logged-in user (covers verified trainers & activated subscribers)
     if (!hasUnlimitedAccess && !isGuest && activeUserId && activeUserId !== "guest-local") {
       const freshProf = await syncExtendedProfileFromSupabase(activeUserId);
       if (freshProf) {
@@ -593,8 +599,38 @@ export default function MentalMathCompetitionPage() {
         setProfileSyncTick((t) => t + 1);
         hasUnlimitedAccess =
           subEval.isActive ||
+          freshProf.isVerifiedTrainer === true ||
           freshProf.role === "trainer" ||
           freshProf.role === "admin";
+      }
+      if (!hasUnlimitedAccess) {
+        try {
+          const supabase = getSupabaseClient();
+          const token = supabase ? (await supabase.auth.getSession()).data?.session?.access_token : null;
+          if (token) {
+            const resp = await fetch("/api/auth/entitlements", {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: "no-store",
+            });
+            if (resp.ok) {
+              const ent = (await resp.json()) as {
+                isVerifiedTrainer?: boolean;
+                isSubscribed?: boolean;
+                role?: string;
+              };
+              if (
+                ent.isVerifiedTrainer ||
+                ent.isSubscribed ||
+                ent.role === "trainer" ||
+                ent.role === "admin"
+              ) {
+                hasUnlimitedAccess = true;
+              }
+            }
+          }
+        } catch {
+          // Non-blocking fallback
+        }
       }
     }
 
@@ -1284,14 +1320,23 @@ export default function MentalMathCompetitionPage() {
 
             if (
               authIsSubscribed ||
+              authIsVerifiedTrainer ||
               subEval.isActive ||
+              extProf.isVerifiedTrainer === true ||
               extProf.role === "trainer" ||
               extProf.role === "admin" ||
               authProfile?.role === "trainer" ||
               authProfile?.role === "admin" ||
+              authRole === "trainer" ||
+              authRole === "admin" ||
               user?.email?.toLowerCase() === "qatada98@gmail.com"
             ) {
-              const isTrainer = extProf.role === "trainer" || authProfile?.role === "trainer";
+              const isTrainer =
+                authIsVerifiedTrainer ||
+                extProf.isVerifiedTrainer === true ||
+                extProf.role === "trainer" ||
+                authProfile?.role === "trainer" ||
+                authRole === "trainer";
               return (
                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3 text-xs sm:text-sm">
                   <div className="font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-2">

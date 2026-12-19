@@ -13,6 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { getSupabaseClient } from "@/lib/supabase/client";
 import { getWhatsAppLink } from "@/lib/constants";
 import {
   ExtendedUserProfile,
@@ -46,10 +47,12 @@ export default function PaidToolGate({
     extendedProfile: authExtProfile,
     role: authRole,
     isSubscribed: authIsSubscribed,
+    isVerifiedTrainer: authIsVerifiedTrainer,
     isLoading: authLoading,
   } = useAuth();
 
   const [liveExtProfile, setLiveExtProfile] = useState<ExtendedUserProfile | null>(null);
+  const [serverTrainerAllowed, setServerTrainerAllowed] = useState<boolean>(false);
   const [checkingCloud, setCheckingCloud] = useState<boolean>(false);
 
   useEffect(() => {
@@ -58,6 +61,7 @@ export default function PaidToolGate({
 
     if (!uid) {
       setLiveExtProfile(null);
+      setServerTrainerAllowed(false);
       setCheckingCloud(false);
       return;
     }
@@ -71,24 +75,57 @@ export default function PaidToolGate({
 
     const alreadyAllowedLocally =
       authIsSubscribed ||
+      authIsVerifiedTrainer ||
       authRole === "admin" ||
       authRole === "trainer" ||
       profile?.role === "admin" ||
       profile?.role === "trainer" ||
+      local.isVerifiedTrainer === true ||
       user.email?.toLowerCase() === ADMIN_EMAIL ||
       evaluateSubscription(local.subscription).isActive;
 
     if (!alreadyAllowedLocally) {
       setCheckingCloud(true);
-      syncExtendedProfileFromSupabase(uid)
-        .then((fresh) => {
+      const checkEntitlements = async () => {
+        try {
+          const [fresh] = await Promise.all([
+            syncExtendedProfileFromSupabase(uid),
+            (async () => {
+              const supabase = getSupabaseClient();
+              if (!supabase) return;
+              const { data: sData } = await supabase.auth.getSession();
+              const token = sData?.session?.access_token;
+              if (!token) return;
+              const resp = await fetch("/api/auth/entitlements", {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: "no-store",
+              });
+              if (resp.ok) {
+                const ent = (await resp.json()) as {
+                  isVerifiedTrainer?: boolean;
+                  isSubscribed?: boolean;
+                  role?: string;
+                };
+                if (
+                  active &&
+                  (ent.isVerifiedTrainer ||
+                    ent.isSubscribed ||
+                    ent.role === "trainer" ||
+                    ent.role === "admin")
+                ) {
+                  setServerTrainerAllowed(true);
+                }
+              }
+            })(),
+          ]);
           if (active && fresh) {
             setLiveExtProfile(fresh);
           }
-        })
-        .finally(() => {
+        } finally {
           if (active) setCheckingCloud(false);
-        });
+        }
+      };
+      void checkEntitlements();
     }
 
     const onProfileUpdated = () => {
@@ -100,21 +137,36 @@ export default function PaidToolGate({
       active = false;
       window.removeEventListener("supermind:profile-updated", onProfileUpdated);
     };
-  }, [user?.id, user?.email, profile?.email, profile?.name, profile?.role, authIsSubscribed, authRole]);
+  }, [
+    user?.id,
+    user?.email,
+    profile?.email,
+    profile?.name,
+    profile?.role,
+    authIsSubscribed,
+    authIsVerifiedTrainer,
+    authRole,
+  ]);
 
   const extProf = liveExtProfile || authExtProfile || (user?.id ? getExtendedProfile(user.id) : null);
   const resolvedRole =
     user?.email?.toLowerCase() === ADMIN_EMAIL ||
     authRole === "admin" ||
-    profile?.role === "admin" ||
-    extProf?.role === "admin"
+    profile?.role === "admin"
       ? "admin"
-      : authRole === "trainer" || profile?.role === "trainer" || extProf?.role === "trainer"
+      : authIsVerifiedTrainer ||
+        serverTrainerAllowed ||
+        authRole === "trainer" ||
+        profile?.role === "trainer" ||
+        extProf?.role === "trainer" ||
+        extProf?.isVerifiedTrainer === true
       ? "trainer"
       : "student";
 
   const subActive =
     authIsSubscribed ||
+    authIsVerifiedTrainer ||
+    serverTrainerAllowed ||
     Boolean(extProf && evaluateSubscription(extProf.subscription).isActive);
 
   const decision = checkFeatureAccess({

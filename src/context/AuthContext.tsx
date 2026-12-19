@@ -26,6 +26,7 @@ interface AuthContextValue {
   profile: UserProfile | null;
   extendedProfile: ExtendedUserProfile | null;
   isSubscribed: boolean;
+  isVerifiedTrainer: boolean;
   refreshProfile: () => Promise<ExtendedUserProfile | null>;
   role: UserRole | "guest";
   isGuest: boolean;
@@ -114,11 +115,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         let effectiveRole: UserRole =
           rawRow.role === "admin"
             ? "admin"
-            : rawRow.role === "trainer"
+            : rawRow.role === "trainer" ||
+              unpacked.meta?.role === "trainer" ||
+              unpacked.meta?.isVerifiedTrainer === true
             ? "trainer"
             : "student";
 
-        // If profiles.role wasn't promoted directly (due to column GRANT limits), verify active admin-approved trainer_applications record in DB
+        let serverVerifiedTrainer =
+          effectiveRole === "admin" ||
+          effectiveRole === "trainer" ||
+          Boolean(resolvedExt.isVerifiedTrainer);
+
+        // Authoritative server check across profiles, admin_audit_logs, and active trainer_applications (email or phone)
+        try {
+          const { data: sessionRes } = await supabase.auth.getSession();
+          const accessToken = sessionRes?.session?.access_token;
+          if (accessToken && typeof window !== "undefined") {
+            const entResp = await fetch("/api/auth/entitlements", {
+              headers: { Authorization: `Bearer ${accessToken}` },
+              cache: "no-store",
+            });
+            if (entResp.ok) {
+              const ent = (await entResp.json()) as {
+                authenticated?: boolean;
+                role?: UserRole;
+                isVerifiedTrainer?: boolean;
+              };
+              if (ent.authenticated) {
+                if (ent.role === "admin") {
+                  effectiveRole = "admin";
+                  serverVerifiedTrainer = true;
+                } else if (ent.role === "trainer" || ent.isVerifiedTrainer) {
+                  effectiveRole = "trainer";
+                  serverVerifiedTrainer = true;
+                }
+              }
+            }
+          }
+        } catch {
+          // Non-blocking fallback below
+        }
+
+        // Direct DB fallback if entitlements route couldn't run
         if (effectiveRole === "student" && rawRow.email) {
           try {
             const { data: approvedApp } = await supabase
@@ -130,6 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               .maybeSingle();
             if (approvedApp?.id) {
               effectiveRole = "trainer";
+              serverVerifiedTrainer = true;
             }
           } catch {
             // Non-blocking fallback
@@ -138,7 +177,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const safeExt =
           effectiveRole === "admin" || effectiveRole === "trainer"
-            ? { ...resolvedExt, role: effectiveRole }
+            ? {
+                ...resolvedExt,
+                role: effectiveRole,
+                isVerifiedTrainer: serverVerifiedTrainer || effectiveRole === "trainer",
+              }
             : { ...resolvedExt, role: "student" as const };
 
         setExtendedProfile(safeExt);
@@ -591,9 +634,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveIsGuest = localAdminActive ? false : isGuest;
 
+  const isVerifiedTrainer = Boolean(
+    effectiveRole === "admin" ||
+      effectiveRole === "trainer" ||
+      extendedProfile?.isVerifiedTrainer === true
+  );
+
   const isSubscribed = Boolean(
     effectiveRole === "admin" ||
       effectiveRole === "trainer" ||
+      isVerifiedTrainer ||
       (extendedProfile && evaluateSubscription(extendedProfile.subscription).isActive)
   );
 
@@ -607,6 +657,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profile: effectiveProfile,
         extendedProfile,
         isSubscribed,
+        isVerifiedTrainer,
         refreshProfile,
         role: effectiveRole,
         isGuest: effectiveIsGuest,
