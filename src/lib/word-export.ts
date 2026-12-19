@@ -14,6 +14,7 @@ import {
   WorksheetMetadata,
   WorksheetQuestion,
   WorksheetStyleConfig,
+  WORKSHEET_PAPER_SIZES,
   formatAlignedSorobanLines,
 } from "./worksheet-engine";
 
@@ -61,8 +62,10 @@ export async function buildWordDocxBlob(
   const rawHalfPt = Math.max(20, Math.min(44, Math.round(opts.styleConfig.questionFontSize * 1.6)));
   const fontHalfPt =
     cols >= 13 ? Math.min(rawHalfPt, 18) : cols >= 8 ? Math.min(rawHalfPt, 22) : rawHalfPt;
+  const paperSpec =
+    WORKSHEET_PAPER_SIZES[opts.styleConfig.paperSize || "a4"] || WORKSHEET_PAPER_SIZES.a4;
   const sideMarginTwips = cols >= 11 ? 340 : 567;
-  const totalWidthTwips = 11906 - sideMarginTwips * 2;
+  const totalWidthTwips = paperSpec.wordWidthTwips - sideMarginTwips * 2;
 
   const solidBorder = (color: string, size = 6) => ({
     style: BorderStyle.SINGLE,
@@ -535,9 +538,12 @@ export async function buildWordDocxBlob(
         properties: {
           page: {
             size: {
-              width: 11906,
-              height: 16838,
-              orientation: PageOrientation.PORTRAIT,
+              width: paperSpec.wordWidthTwips,
+              height: paperSpec.wordHeightTwips,
+              orientation:
+                paperSpec.orientation === "landscape"
+                  ? PageOrientation.LANDSCAPE
+                  : PageOrientation.PORTRAIT,
             },
             margin: {
               top: 567,

@@ -41,11 +41,14 @@ import {
   WorksheetMetadata,
   WorksheetOperationType,
   WorksheetOrderMode,
+  WorksheetPaperSize,
   WorksheetQuestion,
   WorksheetRuleGroup,
   WorksheetStyleConfig,
+  WORKSHEET_PAPER_SIZES,
   buildAutoLevelDescription,
   computeAutoColumnsPerRow,
+  computeWorksheetCardMetrics,
   generateWorksheetChoices,
   generateWorksheetQuestions,
   paginateWorksheetQuestions,
@@ -90,13 +93,15 @@ export default function WorksheetsStudioPage() {
   const [answerStyle, setAnswerStyle] = useState<WorksheetAnswerStyle>("write");
   const [choicesCount, setChoicesCount] = useState<WorksheetChoicesCount>(4);
   const [layoutStyle, setLayoutStyle] = useState<WorksheetLayoutStyle>("vertical");
+  const [paperSize, setPaperSize] = useState<WorksheetPaperSize>("a4");
   const [columnsMode, setColumnsMode] = useState<"auto" | "custom">("auto");
-  const [customColumnsPerRow, setCustomColumnsPerRow] = useState<number>(5);
+  const [customColumnsPerRow, setCustomColumnsPerRow] = useState<number>(10);
   const [orderMode, setOrderMode] = useState<WorksheetOrderMode>("sequential");
 
   // Professional Question Design & Typography Settings
   const [cardTheme, setCardTheme] = useState<WorksheetCardTheme>("championship");
-  const [questionFontSize, setQuestionFontSize] = useState<number>(15);
+  const [autoFontSize, setAutoFontSize] = useState<boolean>(true);
+  const [questionFontSize, setQuestionFontSize] = useState<number>(13);
   const [questionNumberColor, setQuestionNumberColor] = useState<string>("#4F46E5");
   const [questionTextColor, setQuestionTextColor] = useState<string>("#0F172A");
   const [answerBoxColor, setAnswerBoxColor] = useState<string>("#059669");
@@ -192,9 +197,11 @@ export default function WorksheetsStudioPage() {
     [questions]
   );
 
+  const paperSpec = WORKSHEET_PAPER_SIZES[paperSize] || WORKSHEET_PAPER_SIZES.a4;
+
   const autoColumnsCount = useMemo(
-    () => computeAutoColumnsPerRow(questions, layoutStyle, answerStyle),
-    [questions, layoutStyle, answerStyle]
+    () => computeAutoColumnsPerRow(questions, layoutStyle, answerStyle, paperSize),
+    [questions, layoutStyle, answerStyle, paperSize]
   );
 
   const effectiveColumnsPerRow = useMemo(
@@ -205,6 +212,18 @@ export default function WorksheetsStudioPage() {
     [columnsMode, autoColumnsCount, customColumnsPerRow]
   );
 
+  const cardMetrics = useMemo(
+    () =>
+      computeWorksheetCardMetrics({
+        paperSize,
+        columnsPerRow: effectiveColumnsPerRow,
+        requestedFontSize: questionFontSize,
+        autoFontSize,
+        answerStyle,
+      }),
+    [paperSize, effectiveColumnsPerRow, questionFontSize, autoFontSize, answerStyle]
+  );
+
   const questionPages = useMemo(
     () =>
       paginateWorksheetQuestions(questions, {
@@ -213,19 +232,38 @@ export default function WorksheetsStudioPage() {
         layoutStyle,
         maxTerms,
         questionFontSize,
+        autoFontSize,
+        paperSize,
       }),
-    [questions, effectiveColumnsPerRow, answerStyle, layoutStyle, maxTerms, questionFontSize]
+    [
+      questions,
+      effectiveColumnsPerRow,
+      answerStyle,
+      layoutStyle,
+      maxTerms,
+      questionFontSize,
+      autoFontSize,
+      paperSize,
+    ]
   );
 
   const styleConfig: WorksheetStyleConfig = useMemo(
     () => ({
       cardTheme,
-      questionFontSize,
+      questionFontSize: cardMetrics.effectiveFontSize,
       questionNumberColor,
       questionTextColor,
       answerBoxColor,
+      paperSize,
     }),
-    [cardTheme, questionFontSize, questionNumberColor, questionTextColor, answerBoxColor]
+    [
+      cardTheme,
+      cardMetrics.effectiveFontSize,
+      questionNumberColor,
+      questionTextColor,
+      answerBoxColor,
+      paperSize,
+    ]
   );
 
   const totalPagesCount =
@@ -508,13 +546,9 @@ export default function WorksheetsStudioPage() {
     }
   };
 
-  const isDenseCols = effectiveColumnsPerRow >= 8 && effectiveColumnsPerRow <= 12;
-  const isUltraDenseCols = effectiveColumnsPerRow >= 13;
-  const effectiveCardFontSize = isUltraDenseCols
-    ? Math.min(questionFontSize, effectiveColumnsPerRow >= 16 ? 10 : 12)
-    : isDenseCols
-    ? Math.min(questionFontSize, 13)
-    : questionFontSize;
+  const isDenseCols = cardMetrics.compactNumberLabel;
+  const isUltraDenseCols = cardMetrics.ultraCompactLabel;
+  const effectiveCardFontSize = cardMetrics.effectiveFontSize;
 
   return (
     <PaidToolGate
@@ -523,6 +557,7 @@ export default function WorksheetsStudioPage() {
       toolSubtitle="تصميم وطباعة أوراق تدريبات واختبارات السوروبان والضرب والقسمة بجودة احترافية وتصديرها بصيغ PDF وWord وExcel مع مفتاح الإجابات."
       nextPath="/mental-arithmetic/worksheets"
     >
+    <style>{`@media print { @page { size: ${paperSpec.cssPageSize}; margin: 0; } }`}</style>
     <div className="worksheet-print-shell max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Top Studio Header + Quick Export Bar (Hidden on Print) */}
       <div className="no-print clay-banner-lavender text-white p-6 sm:p-8 rounded-[2rem] shadow-xl space-y-5">
@@ -865,7 +900,7 @@ export default function WorksheetsStudioPage() {
 
               <div className="space-y-1.5">
                 <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 block">
-                  ترتيب المسائل في الصف
+                  عدد الأسئلة في الصف الواحد
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
@@ -894,18 +929,19 @@ export default function WorksheetsStudioPage() {
                         : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                     }`}
                   >
-                    حر (1–20)
+                    اختيارات / حر ({customColumnsPerRow})
                   </button>
                 </div>
               </div>
             </div>
 
-            {columnsMode === "custom" && (
-              <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-black text-indigo-900 dark:text-indigo-200">
-                    عدد المسائل في كل صف (حتى 20 سؤال)
-                  </span>
+            {/* Quick Presets for Questions per Row (Official 10/row highlighted) */}
+            <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-indigo-900 dark:text-indigo-200">
+                  اختيار سريع لعدد الأسئلة بالصف (الرسمي: 10)
+                </span>
+                {columnsMode === "custom" && (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -939,26 +975,72 @@ export default function WorksheetsStudioPage() {
                       +
                     </button>
                   </div>
-                </div>
+                )}
+              </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {[4, 5, 6, 8, 10, 12, 15, 20].map((c) => (
+              <div className="flex flex-wrap gap-1.5">
+                {[4, 5, 6, 8, 10, 12, 15, 20].map((c) => {
+                  const isActive =
+                    (columnsMode === "custom" && customColumnsPerRow === c) ||
+                    (columnsMode === "auto" && autoColumnsCount === c);
+                  return (
                     <button
                       key={`col-preset-${c}`}
                       type="button"
-                      onClick={() => setCustomColumnsPerRow(c)}
+                      onClick={() => {
+                        playFx("toggle");
+                        setColumnsMode("custom");
+                        setCustomColumnsPerRow(c);
+                      }}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-black border transition-all ${
-                        customColumnsPerRow === c
-                          ? "bg-indigo-600 text-white border-indigo-600"
+                        isActive
+                          ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                           : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
                       }`}
                     >
-                      {c}
+                      {c === 10 ? "10 ★ رسمي" : c}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            )}
+
+              <div className="text-[10px] font-bold text-indigo-700/80 dark:text-indigo-300/80">
+                أبعاد صندوق السؤال تتكيّف تلقائياً: عرض الصندوق ~{Math.round(cardMetrics.cardWidthMm)} مم • خط متناسب {cardMetrics.effectiveFontSize}px
+              </div>
+            </div>
+
+            {/* Paper Size Selector (Official A4 + Other Sizes) */}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between text-[11px] font-black text-slate-600 dark:text-slate-300">
+                <span>حجم ورقة الأسئلة (الرسمي A4)</span>
+                <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+                  {paperSpec.dimensionsLabel}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {(Object.keys(WORKSHEET_PAPER_SIZES) as WorksheetPaperSize[]).map((psId) => {
+                  const spec = WORKSHEET_PAPER_SIZES[psId];
+                  const active = paperSize === psId;
+                  return (
+                    <button
+                      key={psId}
+                      type="button"
+                      onClick={() => {
+                        playFx("toggle");
+                        setPaperSize(psId);
+                      }}
+                      className={`py-2 px-1.5 rounded-xl text-[10px] font-black border transition-all text-center ${
+                        active
+                          ? "bg-brand-600 text-white border-brand-600 shadow-xs"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400"
+                      }`}
+                    >
+                      {spec.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="space-y-1.5">
@@ -1043,35 +1125,58 @@ export default function WorksheetsStudioPage() {
                 </div>
               </div>
 
-              {/* Question Font Size Slider + Presets */}
+              {/* Question Font Size Slider + Auto-Fit + Presets */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] font-black text-slate-600 dark:text-slate-300">
                   <span className="inline-flex items-center gap-1">
                     <Type className="w-3.5 h-3.5 text-brand-600" />
-                    <span>حجم خط أرقام المسألة</span>
+                    <span>حجم الخط (يتكيّف الصندوق تلقائياً معه)</span>
                   </span>
-                  <span className="font-mono text-brand-700 dark:text-brand-300">
-                    {questionFontSize} px
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playFx("toggle");
+                        setAutoFontSize(true);
+                        setQuestionFontSize(cardMetrics.recommendedFontSize);
+                      }}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-black border ${
+                        autoFontSize
+                          ? "bg-emerald-600 text-white border-emerald-600"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                      }`}
+                    >
+                      تلقائي ({cardMetrics.recommendedFontSize}px)
+                    </button>
+                    <span className="font-mono text-brand-700 dark:text-brand-300">
+                      {effectiveCardFontSize} px
+                    </span>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <input
                     type="range"
-                    min={12}
+                    min={9}
                     max={23}
                     step={1}
-                    value={questionFontSize}
-                    onChange={(e) => setQuestionFontSize(Number(e.target.value))}
+                    value={autoFontSize ? cardMetrics.effectiveFontSize : questionFontSize}
+                    onChange={(e) => {
+                      setAutoFontSize(false);
+                      setQuestionFontSize(Number(e.target.value));
+                    }}
                     className="flex-1 accent-brand-600 cursor-pointer"
                   />
                   <div className="flex items-center gap-1">
-                    {[13, 15, 18, 21].map((sz) => (
+                    {[10, 12, 14, 17, 20].map((sz) => (
                       <button
                         key={sz}
                         type="button"
-                        onClick={() => setQuestionFontSize(sz)}
+                        onClick={() => {
+                          setAutoFontSize(false);
+                          setQuestionFontSize(sz);
+                        }}
                         className={`px-2 py-1 rounded-lg text-[10px] font-mono font-black border ${
-                          questionFontSize === sz
+                          !autoFontSize && questionFontSize === sz
                             ? "bg-brand-600 text-white border-brand-600"
                             : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                         }`}
@@ -1445,10 +1550,10 @@ export default function WorksheetsStudioPage() {
           <div className="no-print flex items-center justify-between px-1">
             <div className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200 flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-500" />
-              <span>معاينة حيّة مطابقة للطباعة وملف الـ PDF (حجم A4)</span>
+              <span>معاينة حيّة مطابقة للطباعة وملف الـ PDF ({paperSpec.labelAr})</span>
             </div>
             <span className="text-[11px] font-bold text-slate-500">
-              {totalPagesCount} صفحات جاهزة
+              {totalPagesCount} صفحات جاهزة • {effectiveColumnsPerRow} أسئلة/صف
             </span>
           </div>
 
@@ -1459,7 +1564,11 @@ export default function WorksheetsStudioPage() {
                 <article
                   key={`page-${pageNumber}`}
                   dir="rtl"
-                  className="worksheet-print-page w-full max-w-[210mm] h-[294mm] bg-white text-slate-900 border border-slate-300 rounded-2xl shadow-xl p-[8mm] flex flex-col justify-between gap-2 overflow-hidden"
+                  className="worksheet-print-page w-full bg-white text-slate-900 border border-slate-300 rounded-2xl shadow-xl p-[8mm] flex flex-col justify-between gap-2 overflow-hidden"
+                  style={{
+                    maxWidth: `${paperSpec.widthMm}mm`,
+                    height: `${paperSpec.printHeightMm}mm`,
+                  }}
                 >
                   <div className="space-y-3">
                     {/* Sheet Header */}
@@ -1539,11 +1648,10 @@ export default function WorksheetsStudioPage() {
 
                     {/* Questions Grid */}
                     <div
-                      className={`grid ${
-                        isUltraDenseCols ? "gap-1" : isDenseCols ? "gap-1.5" : "gap-2"
-                      }`}
+                      className="grid"
                       style={{
                         gridTemplateColumns: `repeat(${effectiveColumnsPerRow}, minmax(0, 1fr))`,
+                        gap: `${cardMetrics.gridGapPx}px`,
                       }}
                     >
                       {pageQuestions.map((q) => {
@@ -1554,61 +1662,63 @@ export default function WorksheetsStudioPage() {
                             key={q.id}
                             className={`bg-white overflow-hidden flex flex-col justify-between break-inside-avoid ${
                               isMinimal || isUltraDenseCols
-                                ? "rounded-lg border border-slate-300"
+                                ? "border border-slate-300"
                                 : isBadge
-                                ? "rounded-2xl border-2 border-slate-200 shadow-xs"
-                                : "rounded-xl border border-slate-300 shadow-[0_1px_4px_rgba(15,23,42,0.06)]"
+                                ? "border-2 border-slate-200 shadow-xs"
+                                : "border border-slate-300 shadow-[0_1px_4px_rgba(15,23,42,0.06)]"
                             }`}
-                            style={
-                              isBadge
-                                ? { borderColor: `${questionNumberColor}33` }
-                                : undefined
-                            }
+                            style={{
+                              borderRadius: `${cardMetrics.borderRadiusPx}px`,
+                              ...(isBadge ? { borderColor: `${questionNumberColor}33` } : {}),
+                            }}
                           >
                             {/* Question Number Header */}
                             {isBadge ? (
                               <div
-                                className={`flex items-center justify-center ${
-                                  isUltraDenseCols
-                                    ? "px-0.5 pt-1 pb-0.5"
-                                    : "px-2 pt-1.5 pb-0.5"
-                                }`}
+                                className="flex items-center justify-center"
+                                style={{
+                                  paddingTop: `${cardMetrics.headerPadY + 1}px`,
+                                  paddingBottom: `${cardMetrics.headerPadY}px`,
+                                  paddingLeft: `${cardMetrics.bodyPadX}px`,
+                                  paddingRight: `${cardMetrics.bodyPadX}px`,
+                                }}
                               >
                                 <span
-                                  className={`inline-flex items-center justify-center rounded-full text-white font-black shadow-xs ${
-                                    isUltraDenseCols
-                                      ? "min-w-[18px] h-4 px-1 text-[8px]"
-                                      : "min-w-[24px] h-5 px-2 text-[10px]"
-                                  }`}
-                                  style={{ backgroundColor: questionNumberColor }}
+                                  className="inline-flex items-center justify-center rounded-full text-white font-black shadow-xs"
+                                  style={{
+                                    backgroundColor: questionNumberColor,
+                                    fontSize: `${cardMetrics.headerFontSize}px`,
+                                    padding: `${Math.max(1, cardMetrics.headerPadY - 1)}px ${isUltraDenseCols ? 4 : 7}px`,
+                                    minWidth: `${isUltraDenseCols ? 18 : 24}px`,
+                                  }}
                                 >
                                   {isUltraDenseCols ? q.id : `س ${q.id}`}
                                 </span>
                               </div>
                             ) : isMinimal ? (
                               <div
-                                className={`border-b border-slate-200 text-center font-black ${
-                                  isUltraDenseCols
-                                    ? "px-0.5 py-0.5 text-[8px]"
-                                    : "px-2 py-0.5 text-[10px]"
-                                }`}
+                                className="border-b border-slate-200 text-center font-black"
                                 style={{
                                   color: questionNumberColor,
                                   backgroundColor: `${questionNumberColor}12`,
+                                  fontSize: `${cardMetrics.headerFontSize}px`,
+                                  paddingTop: `${cardMetrics.headerPadY}px`,
+                                  paddingBottom: `${cardMetrics.headerPadY}px`,
                                 }}
                               >
                                 {q.id}
                               </div>
                             ) : (
                               <div
-                                className={`text-white flex items-center justify-center font-black tracking-wide ${
-                                  isUltraDenseCols
-                                    ? "px-0.5 py-0.5 text-[8px]"
-                                    : isDenseCols
-                                    ? "px-1 py-0.5 text-[9px]"
-                                    : "px-2 py-0.5 text-[10px]"
-                                }`}
-                                style={{ backgroundColor: questionNumberColor }}
+                                className="text-white flex items-center justify-center font-black tracking-wide"
+                                style={{
+                                  backgroundColor: questionNumberColor,
+                                  fontSize: `${cardMetrics.headerFontSize}px`,
+                                  paddingTop: `${cardMetrics.headerPadY}px`,
+                                  paddingBottom: `${cardMetrics.headerPadY}px`,
+                                  paddingLeft: "2px",
+                                  paddingRight: "2px",
+                                }}
                               >
                                 <span>{isUltraDenseCols ? q.id : isDenseCols ? `س ${q.id}` : `سؤال ${q.id}`}</span>
                               </div>
@@ -1616,13 +1726,13 @@ export default function WorksheetsStudioPage() {
 
                             {/* Problem Numbers Body (Centered column, minus sign outside left) */}
                             <div
-                              className={`flex-1 flex flex-col items-center justify-center text-center ${
-                                isUltraDenseCols
-                                  ? "px-0.5 py-1"
-                                  : isDenseCols
-                                  ? "px-1 py-1"
-                                  : "px-2 py-1.5"
-                              }`}
+                              className="flex-1 flex flex-col items-center justify-center text-center"
+                              style={{
+                                paddingLeft: `${cardMetrics.bodyPadX}px`,
+                                paddingRight: `${cardMetrics.bodyPadX}px`,
+                                paddingTop: `${cardMetrics.bodyPadY}px`,
+                                paddingBottom: `${cardMetrics.bodyPadY}px`,
+                              }}
                             >
                               {layoutStyle === "vertical" && q.operation === "soroban" ? (
                                 <div className="flex flex-col items-center justify-center w-full">
@@ -1650,14 +1760,11 @@ export default function WorksheetsStudioPage() {
                                     })}
                                   </div>
                                   <span
-                                    className={`mt-1 block h-[2px] rounded-full opacity-75 ${
-                                      isUltraDenseCols
-                                        ? "w-5"
-                                        : isDenseCols
-                                        ? "w-8"
-                                        : "w-12"
-                                    }`}
-                                    style={{ backgroundColor: questionNumberColor }}
+                                    className="mt-1 block h-[2px] rounded-full opacity-75"
+                                    style={{
+                                      backgroundColor: questionNumberColor,
+                                      width: `${cardMetrics.dividerWidthPx}px`,
+                                    }}
                                   />
                                 </div>
                               ) : layoutStyle === "vertical" && q.numbers.length === 2 ? (
@@ -1680,14 +1787,11 @@ export default function WorksheetsStudioPage() {
                                     <span aria-hidden="true" />
                                   </div>
                                   <span
-                                    className={`mt-1 block h-[2px] rounded-full opacity-75 ${
-                                      isUltraDenseCols
-                                        ? "w-5"
-                                        : isDenseCols
-                                        ? "w-8"
-                                        : "w-12"
-                                    }`}
-                                    style={{ backgroundColor: questionNumberColor }}
+                                    className="mt-1 block h-[2px] rounded-full opacity-75"
+                                    style={{
+                                      backgroundColor: questionNumberColor,
+                                      width: `${cardMetrics.dividerWidthPx}px`,
+                                    }}
                                   />
                                 </div>
                               ) : (
@@ -1742,23 +1846,21 @@ export default function WorksheetsStudioPage() {
                               </div>
                             ) : (
                               <div
-                                className={`flex items-center justify-center ${
-                                  isUltraDenseCols
-                                    ? "px-1 pb-1 pt-0.5"
-                                    : "px-2.5 pb-2 pt-0.5"
-                                }`}
+                                className="flex items-center justify-center"
+                                style={{
+                                  paddingLeft: `${Math.max(3, cardMetrics.bodyPadX)}px`,
+                                  paddingRight: `${Math.max(3, cardMetrics.bodyPadX)}px`,
+                                  paddingBottom: `${cardMetrics.answerPadBottom}px`,
+                                  paddingTop: "2px",
+                                }}
                               >
                                 <div
-                                  className={`mx-auto rounded-full flex items-center justify-center shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_3px_rgba(15,23,42,0.04)] ${
-                                    isUltraDenseCols
-                                      ? "w-[92%] h-4 border-[1.5px]"
-                                      : isDenseCols
-                                      ? "w-[88%] h-6 border-[1.5px]"
-                                      : isMinimal
-                                      ? "w-[84%] h-6 border-2"
-                                      : "w-[84%] h-7 border-2"
-                                  }`}
+                                  className="mx-auto rounded-full flex items-center justify-center shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_3px_rgba(15,23,42,0.04)]"
                                   style={{
+                                    width: isUltraDenseCols ? "94%" : "88%",
+                                    height: `${cardMetrics.answerHeightPx}px`,
+                                    borderWidth: isUltraDenseCols ? "1.5px" : "2px",
+                                    borderStyle: "solid",
                                     borderColor: answerBoxColor,
                                     backgroundColor: `${answerBoxColor}0D`,
                                   }}
@@ -1789,11 +1891,15 @@ export default function WorksheetsStudioPage() {
               );
             })}
 
-            {/* Optional Answer Key A4 Page (Always on its own dedicated A4 sheet) */}
+            {/* Optional Answer Key Page (Always on its own dedicated sheet matching selected paper size) */}
             {includeAnswerKey && questions.length > 0 && (
               <article
                 dir="rtl"
-                className="worksheet-print-page w-full max-w-[210mm] h-[294mm] bg-white text-slate-900 border border-slate-300 rounded-2xl shadow-xl p-[8mm] flex flex-col justify-between gap-2 overflow-hidden"
+                className="worksheet-print-page w-full bg-white text-slate-900 border border-slate-300 rounded-2xl shadow-xl p-[8mm] flex flex-col justify-between gap-2 overflow-hidden"
+                style={{
+                  maxWidth: `${paperSpec.widthMm}mm`,
+                  height: `${paperSpec.printHeightMm}mm`,
+                }}
               >
                 <div className="space-y-4">
                   <div className="rounded-2xl bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">

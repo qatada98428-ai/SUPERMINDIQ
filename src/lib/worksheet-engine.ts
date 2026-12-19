@@ -19,13 +19,122 @@ export type WorksheetChoicesCount = 2 | 3 | 4 | 5;
 export type WorksheetLayoutStyle = "vertical" | "horizontal";
 export type WorksheetOrderMode = "sequential" | "shuffled";
 export type WorksheetCardTheme = "championship" | "modern_badge" | "minimal_exam";
+export type WorksheetPaperSize = "a4" | "a4_landscape" | "a3" | "a5" | "letter";
+
+export interface WorksheetPaperSpec {
+  id: WorksheetPaperSize;
+  labelAr: string;
+  shortLabel: string;
+  dimensionsLabel: string;
+  widthMm: number;
+  heightMm: number;
+  printHeightMm: number;
+  cssPageSize: string;
+  orientation: "portrait" | "landscape";
+  /** Twips (1mm = 56.6929 twips) for Microsoft Word (.docx) */
+  wordWidthTwips: number;
+  wordHeightTwips: number;
+  /** OOXML paperSize enum for ExcelJS */
+  excelPaperSize: number;
+}
+
+export const WORKSHEET_PAPER_SIZES: Record<WorksheetPaperSize, WorksheetPaperSpec> = {
+  a4: {
+    id: "a4",
+    labelAr: "A4 عمودي (الرسمي)",
+    shortLabel: "A4 (رسمي)",
+    dimensionsLabel: "210 × 297 مم",
+    widthMm: 210,
+    heightMm: 297,
+    printHeightMm: 294,
+    cssPageSize: "A4 portrait",
+    orientation: "portrait",
+    wordWidthTwips: 11906,
+    wordHeightTwips: 16838,
+    excelPaperSize: 9,
+  },
+  a4_landscape: {
+    id: "a4_landscape",
+    labelAr: "A4 أفقي (عريض)",
+    shortLabel: "A4 أفقي",
+    dimensionsLabel: "297 × 210 مم",
+    widthMm: 297,
+    heightMm: 210,
+    printHeightMm: 207,
+    cssPageSize: "A4 landscape",
+    orientation: "landscape",
+    wordWidthTwips: 16838,
+    wordHeightTwips: 11906,
+    excelPaperSize: 9,
+  },
+  a3: {
+    id: "a3",
+    labelAr: "A3 كبير",
+    shortLabel: "A3",
+    dimensionsLabel: "297 × 420 مم",
+    widthMm: 297,
+    heightMm: 420,
+    printHeightMm: 416,
+    cssPageSize: "A3 portrait",
+    orientation: "portrait",
+    wordWidthTwips: 16838,
+    wordHeightTwips: 23811,
+    excelPaperSize: 8,
+  },
+  a5: {
+    id: "a5",
+    labelAr: "A5 صغير (كتيّب)",
+    shortLabel: "A5",
+    dimensionsLabel: "148 × 210 مم",
+    widthMm: 148,
+    heightMm: 210,
+    printHeightMm: 207,
+    cssPageSize: "A5 portrait",
+    orientation: "portrait",
+    wordWidthTwips: 8391,
+    wordHeightTwips: 11906,
+    excelPaperSize: 11,
+  },
+  letter: {
+    id: "letter",
+    labelAr: "Letter (أمريكي)",
+    shortLabel: "Letter",
+    dimensionsLabel: "216 × 279 مم",
+    widthMm: 216,
+    heightMm: 279,
+    printHeightMm: 276,
+    cssPageSize: "letter portrait",
+    orientation: "portrait",
+    wordWidthTwips: 12240,
+    wordHeightTwips: 15840,
+    excelPaperSize: 1,
+  },
+};
+
+export interface WorksheetCardMetrics {
+  recommendedFontSize: number;
+  effectiveFontSize: number;
+  headerFontSize: number;
+  headerPadY: number;
+  bodyPadX: number;
+  bodyPadY: number;
+  answerHeightPx: number;
+  answerPadBottom: number;
+  gridGapPx: number;
+  borderRadiusPx: number;
+  dividerWidthPx: number;
+  compactNumberLabel: boolean;
+  ultraCompactLabel: boolean;
+  cardWidthMm: number;
+}
 
 export interface WorksheetStyleConfig {
   cardTheme: WorksheetCardTheme;
-  questionFontSize: number; // px (12..24)
+  questionFontSize: number; // px (9..24)
   questionNumberColor: string; // #hex e.g. "#4F46E5"
   questionTextColor: string; // #hex e.g. "#0F172A"
   answerBoxColor?: string; // #hex e.g. "#059669"
+  paperSize?: WorksheetPaperSize;
 }
 
 export interface WorksheetRuleGroup {
@@ -331,36 +440,111 @@ export function formatAlignedSorobanLines(numbers: number[]): string[] {
 export function computeAutoColumnsPerRow(
   questions: WorksheetQuestion[],
   layoutStyle: WorksheetLayoutStyle,
-  answerStyle: WorksheetAnswerStyle
+  answerStyle: WorksheetAnswerStyle,
+  paperSize: WorksheetPaperSize = "a4"
 ): number {
-  if (questions.length === 0) return 5;
+  const paper = WORKSHEET_PAPER_SIZES[paperSize] || WORKSHEET_PAPER_SIZES.a4;
+  if (questions.length === 0) return 10;
   const maxDigits = Math.max(
     1,
     ...questions.flatMap((q) => q.numbers.map((n) => String(Math.abs(n)).length))
   );
-  const count = questions.length;
 
   if (layoutStyle === "horizontal") {
+    if (paper.widthMm >= 290) return answerStyle === "choices" ? 3 : 4;
+    if (paper.widthMm <= 160) return 1;
     if (answerStyle === "choices") return 2;
     return maxDigits >= 3 ? 2 : 3;
   }
 
-  if (maxDigits >= 4) return 4;
-  if (maxDigits === 3) return answerStyle === "choices" ? 4 : 5;
-
-  // 1-2 digits vertical: pack cleanly & symmetrically on A4
-  if (answerStyle === "choices") {
-    return count >= 24 && count % 6 === 0 && count !== 30 ? 6 : 5;
+  // Narrow A5 sheet
+  if (paper.widthMm <= 160) {
+    if (maxDigits >= 4) return 3;
+    return answerStyle === "choices" ? 4 : 5;
   }
-  if (count <= 12) return 4;
-  if (count <= 25) return 5;
-  if (count <= 36) return count % 6 === 0 || count > 25 ? 6 : 5;
-  if (count <= 50) return count % 10 === 0 && maxDigits === 1 ? 10 : 8;
-  return maxDigits === 1 ? 10 : 8;
+
+  // Wide A4 Landscape or A3 sheet
+  if (paper.widthMm >= 290) {
+    if (maxDigits >= 4) return 6;
+    return answerStyle === "choices" ? 8 : 10;
+  }
+
+  // Official A4 / Letter vertical standard: 10 questions per row!
+  if (maxDigits >= 4) return 5;
+  if (maxDigits === 3) return answerStyle === "choices" ? 5 : 8;
+  if (answerStyle === "choices") return 5;
+  return 10;
 }
 
 /**
- * Splits questions cleanly into A4 page chunks so cards never clip or split across page edges.
+ * Dynamically computes proportional question box dimensions & font size
+ * based on paper width, columns per row, and user font size preference.
+ */
+export function computeWorksheetCardMetrics(options: {
+  paperSize: WorksheetPaperSize;
+  columnsPerRow: number;
+  requestedFontSize: number;
+  autoFontSize: boolean;
+  answerStyle: WorksheetAnswerStyle;
+}): WorksheetCardMetrics {
+  const paper = WORKSHEET_PAPER_SIZES[options.paperSize] || WORKSHEET_PAPER_SIZES.a4;
+  const cols = Math.max(1, Math.min(20, options.columnsPerRow));
+  const gridGapPx = cols >= 14 ? 3 : cols >= 10 ? 4 : cols >= 7 ? 6 : 8;
+  const gapMm = gridGapPx * 0.2646;
+  const usableWidthMm = Math.max(100, paper.widthMm - 16); // 8mm padding each side
+  const cardWidthMm = (usableWidthMm - (cols - 1) * gapMm) / cols;
+
+  // Ideal proportional font size based on actual physical card width in mm
+  let recommendedFontSize = 15;
+  if (cardWidthMm < 12) recommendedFontSize = 9;
+  else if (cardWidthMm < 15) recommendedFontSize = 10;
+  else if (cardWidthMm < 18.5) recommendedFontSize = 12;
+  else if (cardWidthMm < 23) recommendedFontSize = 13;
+  else if (cardWidthMm < 30) recommendedFontSize = 15;
+  else if (cardWidthMm < 42) recommendedFontSize = 16;
+  else recommendedFontSize = 18;
+
+  // Safe max font that won't overflow the card width horizontally
+  const maxSafeFontForWidth = Math.max(9, Math.min(23, Math.round(cardWidthMm * 0.72)));
+  const effectiveFontSize = options.autoFontSize
+    ? recommendedFontSize
+    : Math.max(9, Math.min(maxSafeFontForWidth, options.requestedFontSize));
+
+  // Scale box dimensions proportionally with BOTH card width and effective font size
+  const fontScale = effectiveFontSize / 14;
+  const headerFontSize = Math.max(7.5, Math.min(11, Math.round(effectiveFontSize * 0.72 * 10) / 10));
+  const headerPadY = cardWidthMm < 16 ? 2 : Math.max(2, Math.min(5, Math.round(2.5 * fontScale)));
+  const bodyPadX = cardWidthMm < 16 ? 2 : cardWidthMm < 22 ? 4 : Math.max(4, Math.min(10, Math.round(6 * fontScale)));
+  const bodyPadY = cardWidthMm < 16 ? 3 : Math.max(3, Math.min(8, Math.round(4.5 * fontScale)));
+  const answerHeightPx =
+    options.answerStyle === "choices"
+      ? Math.max(18, Math.round(20 * fontScale))
+      : Math.max(16, Math.min(30, Math.round(effectiveFontSize * 1.55)));
+  const answerPadBottom = cardWidthMm < 16 ? 3 : Math.max(4, Math.min(8, Math.round(5 * fontScale)));
+  const borderRadiusPx = cardWidthMm < 18 ? 6 : cardWidthMm < 26 ? 9 : 12;
+  const dividerWidthPx = Math.max(18, Math.min(52, Math.round(cardWidthMm * 1.65)));
+
+  return {
+    recommendedFontSize,
+    effectiveFontSize,
+    headerFontSize,
+    headerPadY,
+    bodyPadX,
+    bodyPadY,
+    answerHeightPx,
+    answerPadBottom,
+    gridGapPx,
+    borderRadiusPx,
+    dividerWidthPx,
+    compactNumberLabel: cardWidthMm < 24,
+    ultraCompactLabel: cardWidthMm < 17,
+    cardWidthMm,
+  };
+}
+
+/**
+ * Splits questions cleanly into page chunks matching the selected paper size
+ * and proportional card metrics so cards never clip or leave blank pages.
  */
 export function paginateWorksheetQuestions(
   questions: WorksheetQuestion[],
@@ -370,33 +554,43 @@ export function paginateWorksheetQuestions(
     layoutStyle: WorksheetLayoutStyle;
     maxTerms: number;
     questionFontSize?: number;
+    autoFontSize?: boolean;
+    paperSize?: WorksheetPaperSize;
   }
 ): WorksheetQuestion[][] {
   if (questions.length === 0) return [];
 
+  const paper = WORKSHEET_PAPER_SIZES[options.paperSize || "a4"] || WORKSHEET_PAPER_SIZES.a4;
   const cols = Math.max(1, Math.min(20, options.columnsPerRow));
   const isVertical = options.layoutStyle === "vertical";
   const hasChoices = options.answerStyle === "choices";
-  const rawFont = options.questionFontSize ?? 15;
-  const effectiveFont =
-    cols >= 13 ? Math.min(rawFont, 11) : cols >= 8 ? Math.min(rawFont, 13) : rawFont;
-  const lineH = Math.round(effectiveFont * 1.28) + 1;
 
-  // True row heights inside 294mm A4 sheet (~855px grid height on page 1, ~965px on page 2+)
-  const headerAndAnswerH =
-    cols >= 13
-      ? 24 + (hasChoices ? 48 : 22)
-      : cols >= 8
-      ? 32 + (hasChoices ? 52 : 26)
-      : 40 + (hasChoices ? 56 : 32);
+  const metrics = computeWorksheetCardMetrics({
+    paperSize: paper.id,
+    columnsPerRow: cols,
+    requestedFontSize: options.questionFontSize ?? 14,
+    autoFontSize: options.autoFontSize ?? true,
+    answerStyle: options.answerStyle,
+  });
+
+  const lineH = Math.round(metrics.effectiveFontSize * 1.26) + 1;
+  const headerH = metrics.headerFontSize + metrics.headerPadY * 2 + 4;
+  const answerAreaH = hasChoices
+    ? (metrics.ultraCompactLabel ? 52 : 44)
+    : metrics.answerHeightPx + metrics.answerPadBottom + 6;
 
   const estimatedCardHeight = isVertical
-    ? headerAndAnswerH + options.maxTerms * lineH
-    : 58 + Math.max(0, effectiveFont - 14) * 2 + (hasChoices ? 50 : 30);
+    ? headerH + metrics.bodyPadY * 2 + options.maxTerms * lineH + 6 + answerAreaH
+    : headerH + metrics.bodyPadY * 2 + Math.round(metrics.effectiveFontSize * 1.6) + answerAreaH;
 
-  const rowGap = cols >= 13 ? 4 : cols >= 8 ? 6 : 8;
-  const firstPageRows = Math.max(1, Math.floor(855 / (estimatedCardHeight + rowGap)));
-  const nextPageRows = Math.max(1, Math.floor(965 / (estimatedCardHeight + rowGap)));
+  // Convert printable page height (mm -> px at 96dpi: 1mm = 3.7795px), minus page padding, header, and footer
+  const totalPagePx = Math.round(paper.printHeightMm * 3.7795);
+  const firstPageAvailablePx = Math.max(260, totalPagePx - 255);
+  const nextPageAvailablePx = Math.max(320, totalPagePx - 145);
+
+  const rowGap = metrics.gridGapPx;
+  const firstPageRows = Math.max(1, Math.floor(firstPageAvailablePx / (estimatedCardHeight + rowGap)));
+  const nextPageRows = Math.max(1, Math.floor(nextPageAvailablePx / (estimatedCardHeight + rowGap)));
 
   const pages: WorksheetQuestion[][] = [];
   let cursor = 0;

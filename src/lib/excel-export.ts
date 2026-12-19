@@ -12,6 +12,7 @@ import {
   WorksheetMetadata,
   WorksheetQuestion,
   WorksheetStyleConfig,
+  WORKSHEET_PAPER_SIZES,
   formatAlignedSorobanLines,
 } from "./worksheet-engine";
 import type { RankedCompetitionEntry, LeaderboardRankingMode } from "./competition-leaderboard";
@@ -153,11 +154,14 @@ export async function buildWorksheetXlsxBuffer(
   const rawFontPt = Math.max(10, Math.min(20, Math.round(opts.styleConfig.questionFontSize * 0.85)));
   const fontPt = cols >= 13 ? Math.min(rawFontPt, 10) : cols >= 8 ? Math.min(rawFontPt, 12) : rawFontPt;
 
+  const paperSpec =
+    WORKSHEET_PAPER_SIZES[opts.styleConfig.paperSize || "a4"] || WORKSHEET_PAPER_SIZES.a4;
+
   const ws = workbook.addWorksheet("ورقة التدريب", {
     views: [{ rightToLeft: true }],
     pageSetup: {
-      paperSize: 9, // A4
-      orientation: "portrait",
+      paperSize: paperSpec.excelPaperSize,
+      orientation: paperSpec.orientation,
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 0,
