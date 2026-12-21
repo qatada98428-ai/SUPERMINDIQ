@@ -171,6 +171,6 @@ export const RUBIKS_QUALITY_PRESETS: Record<
   { dpr: [number, number]; shadows: boolean; antialias: boolean; smoothness: number }
 > = {
   low: { dpr: [1, 1], shadows: false, antialias: false, smoothness: 2 },
-  medium: { dpr: [1, 1.5], shadows: true, antialias: true, smoothness: 3 },
-  high: { dpr: [1, 2], shadows: true, antialias: true, smoothness: 4 },
+  medium: { dpr: [1, 1.25], shadows: true, antialias: true, smoothness: 2 },
+  high: { dpr: [1, 1.5], shadows: true, antialias: true, smoothness: 3 },
 };

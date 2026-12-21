@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import {
   TUG_3D_CHARACTERS,
   TUG_QUALITY_PRESETS,
@@ -164,7 +164,7 @@ function Tug3DWorld({
       <pointLight position={[8, 5, -1]} intensity={1.6} distance={18} color="#FDE68A" />
       <pointLight position={[-8, 5, -1]} intensity={1.6} distance={18} color="#BAE6FD" />
 
-      <Environment resolution={128}>
+      <Environment resolution={64} frames={1}>
         <Lightformer
           form="rect"
           intensity={2.2}
@@ -205,18 +205,6 @@ function Tug3DWorld({
         particleCount={preset.particleCount}
         shadows={preset.shadows}
       />
-
-      {/* Soft Contact Shadows on Medium/High Quality */}
-      {preset.shadows && (
-        <ContactShadows
-          position={[0, 0.01, 0]}
-          opacity={0.42}
-          scale={18}
-          blur={1.8}
-          far={4}
-          resolution={256}
-        />
-      )}
 
       {/* Interactive 3D Braided Rope + Center Red Ribbon */}
       <Tug3DRope

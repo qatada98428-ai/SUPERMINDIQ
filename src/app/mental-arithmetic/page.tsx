@@ -78,8 +78,10 @@ export default function MentalArithmeticPage() {
   const [hubInfoItem, setHubInfoItem] = useState<GlassInfoItem | null>(null);
   const [activeVedicLesson, setActiveVedicLesson] = useState<VedicLesson | null>(null);
   const [devAdminOverride, setDevAdminOverride] = useState(false);
+  const [isClientDev, setIsClientDev] = useState(false);
 
   useEffect(() => {
+    setIsClientDev(isLocalDevMode());
     setDevAdminOverride(isLocalAdminAutoEnabled());
   }, []);
 
@@ -95,7 +97,7 @@ export default function MentalArithmeticPage() {
     window.location.reload();
   };
 
-  const effectiveRole = isLocalDevMode() && devAdminOverride ? "admin" : role;
+  const effectiveRole = isClientDev && devAdminOverride ? "admin" : role;
 
   // Module access evaluations
   const secAccess = checkModuleAccess("secrets-of-numbers", effectiveRole, user?.email);
@@ -606,7 +608,7 @@ export default function MentalArithmeticPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0 self-end md:self-auto">
-          {isLocalDevMode() && (
+          {isClientDev && (
             <button
               type="button"
               onClick={toggleDevAdmin}

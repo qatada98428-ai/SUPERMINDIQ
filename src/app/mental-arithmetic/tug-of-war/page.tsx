@@ -366,7 +366,7 @@ export default function SuperMindTugOfWarPage() {
     playGameCorrectAudio(ev.isPowerPull, audioPrefs, onlineSoundEnabled);
     const t = setTimeout(() => setOnlinePullFx(null), 1100);
     return () => clearTimeout(t);
-  }, [onlineRopeSnap.lastEvent, activeMatch?.id, onlineSoundEnabled, playFx]);
+  }, [onlineRopeSnap.lastEvent, activeMatch?.id, onlineSoundEnabled, audioPrefs]);
 
   // Record completed online match
   useEffect(() => {

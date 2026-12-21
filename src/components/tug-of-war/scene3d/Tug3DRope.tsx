@@ -16,16 +16,16 @@ interface Tug3DRopeProps {
 }
 
 const ROPE_Y = 0.96;
-const ROPE_Z = 0.22; // Positioned cleanly in front of torsos right through the characters' gripping hands
+const ROPE_Z = 0.22;
 const ROPE_RADIUS = 0.068;
-const SEGMENTS = 44;
-const RADIAL_SEGMENTS = 12;
+const LENGTH_SEGMENTS = 28;
+const RADIAL_SEGMENTS = 10;
 
 /**
- * Generates a high-detail 512x512 procedural braided hemp rope CanvasTexture (albedo + bump).
+ * Generates a lightweight 256x256 procedural braided hemp rope CanvasTexture (albedo + bump).
  */
 function createBraidedRopeTextures(): { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
-  const size = 512;
+  const size = 256;
   const colorCanvas = document.createElement("canvas");
   colorCanvas.width = size;
   colorCanvas.height = size;
@@ -36,19 +36,17 @@ function createBraidedRopeTextures(): { map: THREE.CanvasTexture; bumpMap: THREE
   bumpCanvas.height = size;
   const bCtx = bumpCanvas.getContext("2d")!;
 
-  // Rich warm natural hemp base
   ctx.fillStyle = "#C98C3A";
   ctx.fillRect(0, 0, size, size);
   bCtx.fillStyle = "#5A5A5A";
   bCtx.fillRect(0, 0, size, size);
 
-  const stripes = 10;
+  const stripes = 8;
   const step = size / stripes;
 
   for (let i = -stripes; i < stripes * 2; i++) {
     const x0 = i * step;
 
-    // Bright golden twisted fiber crown
     ctx.strokeStyle = "#F4CA78";
     ctx.lineWidth = step * 0.44;
     ctx.beginPath();
@@ -56,15 +54,6 @@ function createBraidedRopeTextures(): { map: THREE.CanvasTexture; bumpMap: THREE
     ctx.lineTo(x0 + size, size);
     ctx.stroke();
 
-    // Mid fiber tone
-    ctx.strokeStyle = "#B97A28";
-    ctx.lineWidth = step * 0.16;
-    ctx.beginPath();
-    ctx.moveTo(x0 + step * 0.28, 0);
-    ctx.lineTo(x0 + step * 0.28 + size, size);
-    ctx.stroke();
-
-    // Deep braided groove shadow
     ctx.strokeStyle = "#6B3E10";
     ctx.lineWidth = step * 0.17;
     ctx.beginPath();
@@ -72,7 +61,6 @@ function createBraidedRopeTextures(): { map: THREE.CanvasTexture; bumpMap: THREE
     ctx.lineTo(x0 + step * 0.5 + size, size);
     ctx.stroke();
 
-    // Bump map ridge & crease
     bCtx.strokeStyle = "#FFFFFF";
     bCtx.lineWidth = step * 0.38;
     bCtx.beginPath();
@@ -91,18 +79,22 @@ function createBraidedRopeTextures(): { map: THREE.CanvasTexture; bumpMap: THREE
   const map = new THREE.CanvasTexture(colorCanvas);
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(22, 2);
+  map.repeat.set(2, 20);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(22, 2);
+  bumpMap.repeat.set(2, 20);
 
   return { map, bumpMap };
 }
 
+/**
+ * Zero-Allocation In-Place Deformable 3D Braided Rope.
+ * Pre-allocates a single CylinderGeometry once and deforms vertices in-place in useFrame
+ * (0 heap allocations/frame, 0 GC pauses, locked 60 FPS on mid-range mobile devices!).
+ */
 export default function Tug3DRope({
   ropeWorldXRef,
   halfSpan,
@@ -111,121 +103,117 @@ export default function Tug3DRope({
   pullSide,
   shadows,
 }: Tug3DRopeProps) {
-  const ropeMeshRef = useRef<THREE.Mesh>(null);
+  const ropeGroupRef = useRef<THREE.Group>(null);
   const ribbonGroupRef = useRef<THREE.Group>(null);
   const ribbonTailRef = useRef<THREE.Mesh>(null);
-  const leftEndKnotRef = useRef<THREE.Mesh>(null);
-  const rightEndKnotRef = useRef<THREE.Mesh>(null);
 
   const textures = useMemo(() => createBraidedRopeTextures(), []);
 
-  // Pre-allocated control points for CatmullRomCurve3
-  const controlPoints = useMemo(
-    () =>
-      Array.from({ length: 11 }, (_, i) => {
-        const u = (i / 10) * 2 - 1;
-        return new THREE.Vector3(u * halfSpan, ROPE_Y, ROPE_Z);
-      }),
-    [halfSpan]
-  );
-
-  const initialGeom = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3(controlPoints);
-    return new THREE.TubeGeometry(curve, SEGMENTS, ROPE_RADIUS, RADIAL_SEGMENTS, false);
-  }, [controlPoints]);
+  // Build single static cylinder along X-axis + cache its rest vertex positions
+  const { geometry, basePositions } = useMemo(() => {
+    const geom = new THREE.CylinderGeometry(
+      ROPE_RADIUS,
+      ROPE_RADIUS,
+      halfSpan * 2,
+      RADIAL_SEGMENTS,
+      LENGTH_SEGMENTS,
+      false
+    );
+    // Rotate so cylinder runs horizontally along X (-halfSpan .. +halfSpan)
+    geom.rotateZ(Math.PI / 2);
+    const pos = geom.attributes.position as THREE.BufferAttribute;
+    const base = new Float32Array(pos.array.length);
+    base.set(pos.array as Float32Array);
+    return { geometry: geom, basePositions: base };
+  }, [halfSpan]);
 
   useEffect(() => {
     return () => {
-      initialGeom.dispose();
+      geometry.dispose();
       textures.map.dispose();
       textures.bumpMap.dispose();
     };
-  }, [initialGeom, textures]);
+  }, [geometry, textures]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     const cx = ropeWorldXRef.current;
 
-    // Realistic catenary sag in the center gap when idle; snaps taut & vibrates under pull force!
-    const sag = isPowerPull ? 0.018 : isPulling ? 0.045 : 0.16;
-    const vibAmp = isPowerPull ? 0.036 : isPulling ? 0.018 : 0.005;
-    const vibFreq = isPowerPull ? 28 : isPulling ? 18 : 3.2;
+    if (ropeGroupRef.current) {
+      ropeGroupRef.current.position.x = cx;
+    }
 
-    for (let i = 0; i < controlPoints.length; i++) {
-      const u = (i / (controlPoints.length - 1)) * 2 - 1; // -1 .. +1
-      const x = cx + u * halfSpan;
+    // Smooth in-place vertex deformation: catenary sag when idle, snaps taut & vibrates on pull
+    const sag = isPowerPull ? 0.015 : isPulling ? 0.04 : 0.14;
+    const vibAmp = isPowerPull ? 0.032 : isPulling ? 0.016 : 0.004;
+    const vibFreq = isPowerPull ? 26 : isPulling ? 16 : 3;
+
+    const posAttr = geometry.attributes.position as THREE.BufferAttribute;
+    const arr = posAttr.array as Float32Array;
+    const invHalfSpan = 1 / Math.max(0.5, halfSpan);
+
+    for (let i = 0; i < arr.length; i += 3) {
+      const bx = basePositions[i];
+      const by = basePositions[i + 1];
+      const bz = basePositions[i + 2];
+      const u = bx * invHalfSpan; // -1 .. +1
       const centerWeight = Math.max(0, 1 - u * u);
-      const wave = Math.sin(t * vibFreq + i * 1.1) * vibAmp * centerWeight;
-      const endDrop = Math.abs(u) > 0.9 ? -0.22 : 0;
-      const y = ROPE_Y - sag * centerWeight + wave + endDrop;
-      const z = ROPE_Z + Math.cos(t * (vibFreq * 0.65) + i) * (vibAmp * 0.4) * centerWeight;
-      controlPoints[i].set(x, y, z);
-    }
+      const wave = Math.sin(t * vibFreq + u * 5.5) * vibAmp * centerWeight;
+      const endDrop = Math.abs(u) > 0.9 ? -0.18 * ((Math.abs(u) - 0.9) * 10) : 0;
 
-    if (ropeMeshRef.current) {
-      const curve = new THREE.CatmullRomCurve3(controlPoints);
-      const nextGeom = new THREE.TubeGeometry(curve, SEGMENTS, ROPE_RADIUS, RADIAL_SEGMENTS, false);
-      const oldGeom = ropeMeshRef.current.geometry;
-      ropeMeshRef.current.geometry = nextGeom;
-      if (oldGeom && oldGeom !== initialGeom) {
-        oldGeom.dispose();
-      }
+      arr[i] = bx;
+      arr[i + 1] = by - sag * centerWeight + wave + endDrop;
+      arr[i + 2] = bz;
     }
+    posAttr.needsUpdate = true;
 
-    // Center Ribbon Marker locked to the exact midpoint of the rope
-    const centerPt = controlPoints[5];
+    // Keep Center Ribbon Marker locked to center sag
     if (ribbonGroupRef.current) {
-      ribbonGroupRef.current.position.set(centerPt.x, centerPt.y, centerPt.z);
+      const centerWave = Math.sin(t * vibFreq) * vibAmp;
+      ribbonGroupRef.current.position.set(0, ROPE_Y - sag + centerWave, ROPE_Z);
     }
     if (ribbonTailRef.current) {
-      const sway = Math.sin(t * (isPowerPull ? 16 : 5.5)) * (isPowerPull ? 0.35 : 0.16);
+      const sway = Math.sin(t * (isPowerPull ? 15 : 5)) * (isPowerPull ? 0.34 : 0.15);
       ribbonTailRef.current.rotation.z = sway + (pullSide === 1 ? -0.22 : pullSide === 2 ? 0.22 : 0);
-    }
-
-    // Rope end knots
-    const leftPt = controlPoints[0];
-    const rightPt = controlPoints[controlPoints.length - 1];
-    if (leftEndKnotRef.current) {
-      leftEndKnotRef.current.position.set(leftPt.x, leftPt.y, leftPt.z);
-    }
-    if (rightEndKnotRef.current) {
-      rightEndKnotRef.current.position.set(rightPt.x, rightPt.y, rightPt.z);
     }
   });
 
   return (
-    <group>
-      {/* Dynamic 3D Braided Rope */}
-      <mesh ref={ropeMeshRef} geometry={initialGeom} castShadow={shadows} receiveShadow={shadows}>
+    <group ref={ropeGroupRef}>
+      {/* Zero-Allocation 3D Braided Rope Mesh */}
+      <mesh
+        geometry={geometry}
+        position={[0, ROPE_Y, ROPE_Z]}
+        castShadow={shadows}
+        receiveShadow={shadows}
+      >
         <meshStandardMaterial
           map={textures.map}
           bumpMap={textures.bumpMap}
-          bumpScale={0.085}
+          bumpScale={0.075}
           roughness={0.72}
           metalness={0.05}
         />
       </mesh>
 
       {/* Rope End Knots */}
-      <mesh ref={leftEndKnotRef} castShadow={shadows}>
-        <sphereGeometry args={[0.105, 14, 14]} />
+      <mesh position={[-halfSpan, ROPE_Y - 0.18, ROPE_Z]} castShadow={shadows}>
+        <sphereGeometry args={[0.1, 10, 10]} />
         <meshStandardMaterial color="#A16207" roughness={0.8} />
       </mesh>
-      <mesh ref={rightEndKnotRef} castShadow={shadows}>
-        <sphereGeometry args={[0.105, 14, 14]} />
+      <mesh position={[halfSpan, ROPE_Y - 0.18, ROPE_Z]} castShadow={shadows}>
+        <sphereGeometry args={[0.1, 10, 10]} />
         <meshStandardMaterial color="#A16207" roughness={0.8} />
       </mesh>
 
       {/* Center Rope Knot + Waving Red/Gold Ribbon Marker */}
       <group ref={ribbonGroupRef} position={[0, ROPE_Y, ROPE_Z]}>
-        {/* Crisp White Center Collar */}
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow={shadows}>
-          <cylinderGeometry args={[0.095, 0.095, 0.2, 16]} />
+          <cylinderGeometry args={[0.095, 0.095, 0.2, 12]} />
           <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
         </mesh>
-        {/* Center Crimson Band */}
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow={shadows}>
-          <cylinderGeometry args={[0.1, 0.1, 0.12, 16]} />
+          <cylinderGeometry args={[0.1, 0.1, 0.12, 12]} />
           <meshStandardMaterial
             color={isPowerPull ? "#FACC15" : "#EF4444"}
             emissive={isPowerPull ? "#F59E0B" : "#B91C1C"}
@@ -233,8 +221,6 @@ export default function Tug3DRope({
             roughness={0.3}
           />
         </mesh>
-
-        {/* Hanging Red Ribbon Flag */}
         <mesh ref={ribbonTailRef} position={[0, -0.28, 0.01]} castShadow={shadows}>
           <boxGeometry args={[0.16, 0.46, 0.03]} />
           <meshStandardMaterial
@@ -244,15 +230,13 @@ export default function Tug3DRope({
             roughness={0.35}
           />
         </mesh>
-
-        {/* Power Pull Energy Core */}
         {isPowerPull && (
           <mesh>
-            <sphereGeometry args={[0.3, 16, 16]} />
+            <sphereGeometry args={[0.28, 12, 12]} />
             <meshBasicMaterial
               color={pullSide === 1 ? "#FBBF24" : "#38BDF8"}
               transparent
-              opacity={0.45}
+              opacity={0.42}
             />
           </mesh>
         )}

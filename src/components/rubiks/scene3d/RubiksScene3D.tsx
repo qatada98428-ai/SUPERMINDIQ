@@ -422,7 +422,7 @@ export default function RubiksScene3D({
         />
         <directionalLight position={[-6, -4, -6]} intensity={0.65} color="#93C5FD" />
 
-        <Environment resolution={128}>
+        <Environment resolution={64} frames={1}>
           <Lightformer
             form="rect"
             intensity={2.4}
@@ -460,11 +460,12 @@ export default function RubiksScene3D({
         {preset.shadows && (
           <ContactShadows
             position={[0, -1.78, 0]}
-            opacity={0.55}
+            frames={1}
+            opacity={0.5}
             scale={9}
             blur={2.2}
             far={4.5}
-            resolution={256}
+            resolution={128}
           />
         )}
 

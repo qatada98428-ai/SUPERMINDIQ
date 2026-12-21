@@ -400,6 +400,8 @@ export default function TugOfWarLocalOrAiArena({
       team1Id,
       team2Id,
       pullStrength,
+      audioPrefs,
+      soundEnabled,
       tieRule,
       playSound,
       isTiebreaker,

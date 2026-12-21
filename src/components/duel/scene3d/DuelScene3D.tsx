@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import type { BattleAttackEffect, BattleFighterHUD } from "../DuelBattleStage";
 import {
   DUEL_QUALITY_PRESETS,
@@ -162,7 +162,7 @@ export default function DuelScene3D({
           <pointLight position={[5, 4.5, 2]} intensity={1.7} distance={15} color={fighter1.character.accentColor} />
           <pointLight position={[-5, 4.5, 2]} intensity={1.7} distance={15} color={fighter2.character.accentColor} />
 
-          <Environment resolution={128}>
+          <Environment resolution={64} frames={1}>
             <Lightformer
               form="rect"
               intensity={2.2}
@@ -191,17 +191,6 @@ export default function DuelScene3D({
             particleCount={preset.particleCount}
             shadows={preset.shadows}
           />
-
-          {preset.shadows && (
-            <ContactShadows
-              position={[0, 0.02, 0]}
-              opacity={0.48}
-              scale={14}
-              blur={1.8}
-              far={4}
-              resolution={256}
-            />
-          )}
 
           {/* Fighter 1 (Right Side +X, Facing Left -X) */}
           <Duel3DCharacter

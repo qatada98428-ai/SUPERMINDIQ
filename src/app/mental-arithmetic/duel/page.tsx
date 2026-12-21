@@ -633,7 +633,7 @@ export default function SuperMindDuelPage() {
         setSubmittingAnswer(false);
       }
     },
-    [activeMatch, user?.id, submittingAnswer, getToken, syncClockOffset, playFx, broadcastRoomSync, onlineSoundEnabled]
+    [activeMatch, user?.id, submittingAnswer, getToken, syncClockOffset, playFx, broadcastRoomSync, onlineSoundEnabled, audioPrefs]
   );
 
   const handleForceTimeoutAdvance = useCallback(async () => {

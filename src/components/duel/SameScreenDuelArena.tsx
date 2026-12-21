@@ -417,6 +417,8 @@ export default function SameScreenDuelArena({
       player1.id,
       player2.id,
       settings,
+      audioPrefs,
+      soundEnabled,
       isTiebreaker,
       currentProblem?.roundNumber,
       seed,

@@ -455,6 +455,8 @@ export default function AiDuelArena({
       aiCombo,
       superDamage,
       normalDamage,
+      audioPrefs,
+      soundEnabled,
       playerChar.superAttackNameAr,
       aiChar.superAttackNameAr,
       playSound,
