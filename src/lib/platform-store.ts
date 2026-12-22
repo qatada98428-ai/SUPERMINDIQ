@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { recordCompletedTrainingSession } from "@/lib/rating-trigger";
+import { recordGuestQuestionsSolved } from "@/lib/guest-nudge";
 
 export type SubscriptionPlanId =
   | "free"
@@ -1249,6 +1250,9 @@ export async function recordRealTrainingSession(params: {
       localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(list.slice(0, 500)));
       if (params.totalQuestions >= 2) {
         recordCompletedTrainingSession();
+      }
+      if (!params.userId || params.userId === "guest" || params.userId.startsWith("guest")) {
+        recordGuestQuestionsSolved(Math.max(1, params.totalQuestions));
       }
     } catch (e) {
       console.error("Failed saving training session:", e);
@@ -2843,12 +2847,19 @@ export function checkFeatureAccess(params: {
   }
 
   if (feature === "worksheets") {
+    if (params.userId && params.userId !== "guest") {
+      return {
+        allowed: true,
+        reason: "free_trial_available",
+        message: "متاح بحد يومي 100 سؤال للطالب والمدرب (غير محدود للإدارة).",
+      };
+    }
     return {
       allowed: false,
       isLocked: true,
       reason: "locked_feature",
       message:
-        "مولّد أوراق التدريب الاحترافية (PDF / Word / Excel) متاح حصرياً للمشتركين والمدربين المعتمدين.",
+        "سجّل دخولك مجاناً لاستخدام مولّد أوراق التدريب الاحترافية (متاح 100 سؤال يومياً للطالب والمدرب).",
     };
   }
 

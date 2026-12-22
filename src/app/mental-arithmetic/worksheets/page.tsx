@@ -22,6 +22,9 @@ import {
   Palette,
   Type,
   Loader2,
+  ShieldAlert,
+  Infinity as InfinityIcon,
+  Info,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
@@ -55,7 +58,44 @@ import {
 } from "@/lib/worksheet-engine";
 
 const PLATFORM_URL = "https://supermindiq.com";
+const ADMIN_EMAIL = "qatada98@gmail.com";
+const DAILY_WORKSHEET_QUESTION_LIMIT = 100;
 const MODEL_CODES = ["A", "B", "C", "D"];
+
+function getLocalQuotaDateKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getQuotaStorageKey(userId: string): string {
+  return `supermind_ws_daily_quota_${userId}_${getLocalQuotaDateKey()}`;
+}
+
+function readDailyUsedQuestions(userId: string): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem(getQuotaStorageKey(userId));
+    const n = Number(raw || "0");
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeDailyUsedQuestions(userId: string, used: number): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      getQuotaStorageKey(userId),
+      String(Math.max(0, Math.floor(used)))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
 const CHOICES_COUNTS: WorksheetChoicesCount[] = [2, 3, 4, 5];
 
 const NUMBER_COLOR_PRESETS = [
@@ -78,7 +118,57 @@ const TEXT_COLOR_PRESETS = [
 
 export default function WorksheetsStudioPage() {
   const { playFx } = useApp();
-  const { profile, extendedProfile } = useAuth();
+  const { user, profile, extendedProfile, role } = useAuth();
+
+  const isAdmin = useMemo(() => {
+    const emailLower = (user?.email || profile?.email || "").toLowerCase();
+    return (
+      role === "admin" ||
+      profile?.role === "admin" ||
+      emailLower === ADMIN_EMAIL
+    );
+  }, [role, profile?.role, profile?.email, user?.email]);
+
+  const quotaUserId = user?.id || "guest";
+  const [dailyUsedQuestions, setDailyUsedQuestions] = useState<number>(0);
+  const [quotaError, setQuotaError] = useState<string>("");
+  const currentSheetChargedRef = React.useRef<boolean>(false);
+
+  useEffect(() => {
+    setDailyUsedQuestions(readDailyUsedQuestions(quotaUserId));
+  }, [quotaUserId]);
+
+  const remainingDailyQuestions = isAdmin
+    ? Number.POSITIVE_INFINITY
+    : Math.max(0, DAILY_WORKSHEET_QUESTION_LIMIT - dailyUsedQuestions);
+
+  const chargeQuotaIfNeeded = useCallback(
+    (questionCount: number): boolean => {
+      if (isAdmin) return true;
+      if (currentSheetChargedRef.current) return true;
+      const needed = Math.max(0, Math.floor(questionCount));
+      if (needed === 0) return true;
+      const currentUsed = readDailyUsedQuestions(quotaUserId);
+      const remaining = Math.max(0, DAILY_WORKSHEET_QUESTION_LIMIT - currentUsed);
+      if (needed > remaining) {
+        setDailyUsedQuestions(currentUsed);
+        setQuotaError(
+          remaining === 0
+            ? "لقد استنفدت حدّك اليومي (100 سؤال). يتجدد رصيدك تلقائياً غداً."
+            : `عدد الأسئلة المطلوب (${needed}) يتجاوز المتبقي من رصيدك اليومي (${remaining} سؤال). قلّل عدد الأسئلة إلى ${remaining} أو أقل.`
+        );
+        playFx("click");
+        return false;
+      }
+      const nextUsed = currentUsed + needed;
+      writeDailyUsedQuestions(quotaUserId, nextUsed);
+      setDailyUsedQuestions(nextUsed);
+      setQuotaError("");
+      currentSheetChargedRef.current = true;
+      return true;
+    },
+    [isAdmin, quotaUserId, playFx]
+  );
 
   // Header & Metadata Settings
   const [title, setTitle] = useState("ورقة تدريب احترافية في الحساب الذهني");
@@ -163,17 +253,68 @@ export default function WorksheetsStudioPage() {
       ? customTotalMarks
       : questions.length || totalQuestionsPlanned;
 
-  const regenerateSheet = useCallback(() => {
-    const generated = generateWorksheetQuestions(ruleGroups, {
-      orderMode,
-      choicesCount,
-    });
-    setQuestions(generated);
-  }, [ruleGroups, orderMode, choicesCount]);
+  const regenerateSheet = useCallback(
+    (options?: { chargeNow?: boolean }) => {
+      const chargeNow = options?.chargeNow === true;
+      if (!isAdmin) {
+        const currentUsed = readDailyUsedQuestions(quotaUserId);
+        const remaining = Math.max(0, DAILY_WORKSHEET_QUESTION_LIMIT - currentUsed);
+        setDailyUsedQuestions(currentUsed);
 
-  // Auto-regenerate on rule group / order changes
+        if (remaining <= 0) {
+          setQuestions([]);
+          currentSheetChargedRef.current = false;
+          setQuotaError(
+            "لقد استنفدت حدّك اليومي (100 سؤال) لتوليد أوراق الاختبارات. يتجدد رصيدك تلقائياً غداً."
+          );
+          if (chargeNow) playFx("click");
+          return;
+        }
+
+        const planned = ruleGroups.reduce(
+          (s, g) => s + Math.max(1, Math.floor(g.count || 1)),
+          0
+        );
+        if (chargeNow && planned > remaining) {
+          setQuotaError(
+            `عدد الأسئلة المطلوب (${planned}) يتجاوز رصيدك المتبقي اليوم (${remaining} سؤال). قلّل عدد الأسئلة إلى ${remaining} أو أقل.`
+          );
+          playFx("click");
+          return;
+        }
+
+        const generated = generateWorksheetQuestions(ruleGroups, {
+          orderMode,
+          choicesCount,
+        }).slice(0, remaining);
+
+        setQuestions(generated);
+        setQuotaError("");
+
+        if (chargeNow) {
+          const nextUsed = currentUsed + generated.length;
+          writeDailyUsedQuestions(quotaUserId, nextUsed);
+          setDailyUsedQuestions(nextUsed);
+          currentSheetChargedRef.current = true;
+        } else {
+          currentSheetChargedRef.current = false;
+        }
+        return;
+      }
+
+      const generated = generateWorksheetQuestions(ruleGroups, {
+        orderMode,
+        choicesCount,
+      });
+      setQuestions(generated);
+      setQuotaError("");
+    },
+    [ruleGroups, orderMode, choicesCount, isAdmin, quotaUserId, playFx]
+  );
+
+  // Auto-regenerate preview on rule group / order changes (charged once on explicit regenerate or export)
   useEffect(() => {
-    regenerateSheet();
+    regenerateSheet({ chargeNow: false });
   }, [regenerateSheet]);
 
   // Update choices in-place when user toggles choicesCount without losing numbers
@@ -493,6 +634,7 @@ export default function WorksheetsStudioPage() {
   };
 
   const handlePrintPdf = () => {
+    if (!chargeQuotaIfNeeded(questions.length)) return;
     playFx("pop");
     window.print();
     showNotice("تم فتح نافذة الطباعة / الحفظ كـ PDF بتنسيق A4 الاحترافي!");
@@ -500,6 +642,7 @@ export default function WorksheetsStudioPage() {
 
   const handleDownloadWord = async () => {
     if (exportingKind) return;
+    if (!chargeQuotaIfNeeded(questions.length)) return;
     setExportingKind("word");
     playFx("pop");
     try {
@@ -524,6 +667,7 @@ export default function WorksheetsStudioPage() {
 
   const handleDownloadExcel = async () => {
     if (exportingKind) return;
+    if (!chargeQuotaIfNeeded(questions.length)) return;
     setExportingKind("excel");
     playFx("pop");
     try {
@@ -590,9 +734,10 @@ export default function WorksheetsStudioPage() {
               type="button"
               onClick={() => {
                 playFx("pop");
-                regenerateSheet();
+                regenerateSheet({ chargeNow: true });
               }}
-              className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-black text-xs inline-flex items-center gap-2 transition-colors"
+              disabled={!isAdmin && remainingDailyQuestions <= 0}
+              className="px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-black text-xs inline-flex items-center gap-2 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <RefreshCw className="w-4 h-4" />
               <span>أرقام جديدة</span>
@@ -601,7 +746,8 @@ export default function WorksheetsStudioPage() {
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg transition-transform active:scale-95"
+              disabled={questions.length === 0}
+              className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg transition-transform active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة / PDF</span>
@@ -609,9 +755,9 @@ export default function WorksheetsStudioPage() {
 
             <button
               type="button"
-              disabled={exportingKind !== null}
+              disabled={exportingKind !== null || questions.length === 0}
               onClick={handleDownloadWord}
-              className="px-4 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-xs inline-flex items-center gap-2 shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+              className="px-4 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-xs inline-flex items-center gap-2 shadow-lg transition-transform active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {exportingKind === "word" ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -623,9 +769,9 @@ export default function WorksheetsStudioPage() {
 
             <button
               type="button"
-              disabled={exportingKind !== null}
+              disabled={exportingKind !== null || questions.length === 0}
               onClick={handleDownloadExcel}
-              className="px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+              className="px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg transition-transform active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {exportingKind === "excel" ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -658,6 +804,80 @@ export default function WorksheetsStudioPage() {
           ))}
         </div>
       </div>
+
+      {/* Daily Quota Status & Platform Cost Notice (Hidden on Print) */}
+      <div className="no-print rounded-2xl border p-4 sm:p-5 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+        {isAdmin ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-300">
+              <InfinityIcon className="w-5 h-5 shrink-0" />
+              <span>صلاحية الإدارة (Admin): توليد أوراق اختبارات غير محدود يومياً بدون حد أقصى</span>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-[11px] font-black">
+              غير محدود ∞
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                <Info className="w-4 h-4 text-brand-600 shrink-0" />
+                <span>
+                  رصيدك اليومي في مولّد أوراق الاختبارات:{" "}
+                  <strong className="text-brand-600 dark:text-brand-400 font-mono">
+                    {remainingDailyQuestions}
+                  </strong>{" "}
+                  متبقي من أصل{" "}
+                  <strong className="font-mono">{DAILY_WORKSHEET_QUESTION_LIMIT}</strong> سؤال
+                </span>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-[11px] font-black ${
+                  remainingDailyQuestions === 0
+                    ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300"
+                    : remainingDailyQuestions <= 20
+                    ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                    : "bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300"
+                }`}
+              >
+                المستخدم اليوم: {dailyUsedQuestions} / {DAILY_WORKSHEET_QUESTION_LIMIT} سؤال
+              </span>
+            </div>
+
+            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  remainingDailyQuestions === 0
+                    ? "bg-rose-500"
+                    : remainingDailyQuestions <= 20
+                    ? "bg-amber-500"
+                    : "bg-gradient-to-l from-brand-600 to-indigo-500"
+                }`}
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round((dailyUsedQuestions / DAILY_WORKSHEET_QUESTION_LIMIT) * 100)
+                  )}%`,
+                }}
+              />
+            </div>
+
+            <p className="text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed flex items-start gap-2 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 rounded-xl px-3.5 py-2.5">
+              <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <span>
+                <strong>ملاحظة:</strong> توليد أكثر من <strong>100 سؤال يومياً</strong> يشكّل تكلفة تشغيلية إضافية على المنصة، لذلك تم تحديد الحد الأعلى اليومي بـ <strong>100 سؤال للطالب أو المدرب</strong> (ويتجدد الرصيد تلقائياً كل يوم).
+              </span>
+            </p>
+          </>
+        )}
+      </div>
+
+      {quotaError && (
+        <div className="no-print p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 text-xs font-black flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{quotaError}</span>
+        </div>
+      )}
 
       {exportNotice && (
         <div className="no-print p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-xs font-black flex items-center gap-2">
@@ -720,7 +940,7 @@ export default function WorksheetsStudioPage() {
                       onClick={() => {
                         playFx("toggle");
                         setModelCode(code);
-                        regenerateSheet();
+                        regenerateSheet({ chargeNow: true });
                       }}
                       className={`py-2 rounded-xl text-xs font-black border transition-all ${
                         modelCode === code
@@ -1558,6 +1778,19 @@ export default function WorksheetsStudioPage() {
           </div>
 
           <div id="worksheet-print-root" className="space-y-6 flex flex-col items-center">
+            {questions.length === 0 && !isAdmin && remainingDailyQuestions === 0 && (
+              <div className="no-print w-full max-w-xl rounded-3xl border-2 border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 p-8 text-center shadow-lg space-y-3">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <ShieldAlert className="w-7 h-7" />
+                </div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  وصلت إلى الحد الأعلى اليومي (100 سؤال)
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  توليد أكثر من 100 سؤال يومياً يشكّل تكلفة تشغيلية إضافية على المنصة، لذلك الحد الأعلى هو 100 سؤال في اليوم للطالب أو المدرب. يتجدد رصيدك تلقائياً غداً!
+                </p>
+              </div>
+            )}
             {questionPages.map((pageQuestions, pageIdx) => {
               const pageNumber = pageIdx + 1;
               return (

@@ -328,11 +328,12 @@ export default function FlashAnzanPage() {
       setCurrentIndex(idx + 1);
       setSessionState("showing");
 
-      if (
-        prefsSnapshot.flashTimingMode === "synced" &&
+      const autoSyncedSpeech =
         liveGlobalSoundRef.current &&
-        prefsSnapshot.voiceMode !== "off"
-      ) {
+        prefsSnapshot.voiceMode !== "off" &&
+        showMs >= 700;
+
+      if (autoSyncedSpeech) {
         cancelAsyncSpeechRef.current = speakSorobanNumberAsync(numToFlash, prefsSnapshot.voiceMode, {
           speedMs: showMs,
           minVisibleMs: Math.min(showMs, 350),
@@ -1033,15 +1034,15 @@ export default function FlashAnzanPage() {
               </div>
             </div>
 
-            {/* Speed Presets & Easy Fine-Grained Timing Controls */}
-            <div className="space-y-4 pt-2">
+            {/* Speed Presets (Show Time, Clear Delay & Timing Mode are set automatically) */}
+            <div className="space-y-3 pt-2">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-slate-700">
-                    سرعات جاهزة متنوعة (من البطيء إلى فائق السرعة):
+                    سرعة ظهور الأرقام (تُضبط التوقيتات والفواصل تلقائياً مع السرعة):
                   </span>
                   <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 border border-brand-200">
-                    الإيقاع الكلي للرقم: {((showDelayMs + clearDelayMs) / 1000).toFixed(2)}s
+                    السرعة المختارة: {(showDelayMs / 1000).toFixed(2)}s
                   </span>
                 </div>
 
@@ -1078,91 +1079,6 @@ export default function FlashAnzanPage() {
                       </button>
                     );
                   })}
-                </div>
-              </div>
-
-              {/* Sliders for Show Delay & Clear Delay */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {/* Show Delay */}
-                <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <div className="flex justify-between items-center text-xs font-bold text-slate-700">
-                    <span>وقت ظهور الرقم (Show Time):</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setShowDelayMs((v) => Math.max(80, v - 50))}
-                        className="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black hover:bg-slate-100"
-                        aria-label="تسريع"
-                      >
-                        −
-                      </button>
-                      <span className="font-mono text-brand-600 font-black min-w-[48px] text-center">
-                        {(showDelayMs / 1000).toFixed(2)}s
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowDelayMs((v) => Math.min(3000, v + 50))}
-                        className="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black hover:bg-slate-100"
-                        aria-label="إبطاء"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min="80"
-                    max="3000"
-                    step="10"
-                    value={showDelayMs}
-                    onChange={(e) => setShowDelayMs(Number(e.target.value))}
-                    className="w-full accent-brand-600 cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] font-semibold text-slate-400">
-                    <span>0.08s (فائق السرعة)</span>
-                    <span>3.00s (بطيء جدًا)</span>
-                  </div>
-                </div>
-
-                {/* Clear Delay */}
-                <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <div className="flex justify-between items-center text-xs font-bold text-slate-700">
-                    <span>زمن الفراغ بين الأرقام (Clear Delay):</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setClearDelayMs((v) => Math.max(50, v - 25))}
-                        className="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black hover:bg-slate-100"
-                        aria-label="تقليل الفاصل"
-                      >
-                        −
-                      </button>
-                      <span className="font-mono text-brand-600 font-black min-w-[48px] text-center">
-                        {(clearDelayMs / 1000).toFixed(2)}s
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setClearDelayMs((v) => Math.min(1500, v + 25))}
-                        className="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black hover:bg-slate-100"
-                        aria-label="زيادة الفاصل"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min="50"
-                    max="1500"
-                    step="25"
-                    value={clearDelayMs}
-                    onChange={(e) => setClearDelayMs(Number(e.target.value))}
-                    className="w-full accent-brand-600 cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] font-semibold text-slate-400">
-                    <span>0.05s (سريع)</span>
-                    <span>1.50s (مريح)</span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -1240,14 +1156,12 @@ export default function FlashAnzanPage() {
               </div>
             </div>
 
-            {/* Soft 3D Voice, Speech Speed/Pitch & Independent Flash Cue Studio */}
+            {/* Soft 3D Voice & Independent Flash Cue Studio (Timing Modes handled automatically) */}
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
               <VoiceSettingsPanel
                 prefs={speechPrefs}
                 onChangePrefs={handleChangeSpeechPrefs}
-                clearDelayMs={clearDelayMs}
-                onChangeClearDelayMs={setClearDelayMs}
-                showFlashTimingModes
+                showFlashTimingModes={false}
               />
             </div>
           </div>
